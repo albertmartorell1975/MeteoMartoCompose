@@ -213,11 +213,11 @@
     "id": "auth-splash-overhaul",
     "area": "auth",
     "title": "Rebuild Splash welcome screen and passive session startup routing",
-    "user_visible_behavior": "App launch renders the Stitch Splash welcome layout under static DayBaselinePalette while passively resolving authentication session state into Auth or Dashboard.",
+    "user_visible_behavior": "App launch presents the native Android 12+ SplashScreen API with ic_logo on static DayBaselinePalette (#F8F9FA) while passively resolving authentication session state directly into Auth or Dashboard with zero double-splash or artificial delay.",
     "depends_on": [
       "navigation-shell-unification"
     ],
-    "status": "accepted",
+    "status": "in_progress",
     "require_review_after": "planner",
     "spec_path": "docs/features/auth-splash-overhaul/spec.md",
     "validation_path": "docs/features/auth-splash-overhaul/validator/validation-report.md",

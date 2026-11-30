@@ -77,3 +77,29 @@
      - `<item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>`
      - `<item name="android:windowLightStatusBar">true</item>`
   4. **Strict Scope Boundaries:** Zero edits to `.kt` files, `spec.md`, `AndroidManifest.xml`, `strings.xml`, `ui/designsystem/**`, `app/build.gradle.kts`, `gradle/libs.versions.toml`, or `app/src/test/snapshots/**` (`60/60` PNGs untouched); `0` new `@Test` methods.
+
+
+---
+
+## PR Review Round #3 (Explicit Contract Decision — Option 2: Android 12+ `core-splashscreen`)
+
+- **Date:** `2026-11-30`
+- **PR:** `#17` (`feature/auth-splash-overhaul` -> `feature/MM-02-design-system`)
+- **Reviewed Commit:** `9549aaf`
+- **Reviewer Decision:** `@albertmartorell1975` explicitly selected **Option 2** (*"seguim el model més simple, que pel que expliques és la opció 2"*) to adopt the official Android 12+ SplashScreen API (`androidx.core:core-splashscreen:1.2.0`) with `ic_logo`, retiring the duplicate Compose `SplashScreen` and artificial `2.seconds` delay for instant, single-splash, zero-jump startup.
+
+### Required Changes (Supersedes Compose Splash Screen Contract)
+1. **Dependency (`gradle/libs.versions.toml` & `app/build.gradle.kts`)**: Add `androidx-core-splashscreen = "1.2.0"` and `implementation(libs.androidx.core.splashscreen)`.
+2. **Splash Theme & Icon (`:app/src/main/res/`)**:
+   - Create `drawable/ic_logo_splash.xml` (`<inset android:drawable="@drawable/ic_logo" android:inset="17%" />` so `ic_logo.webp` sits cleanly inside Android 12's `2/3` circular mask with zero cropping).
+   - Update `values/themes.xml` with `Theme.MeteoMartoCompose` (`android:windowBackground=@color/splash_background`, `android:windowLightStatusBar=true`) and `Theme.MeteoMartoCompose.Starting` (`parent="Theme.SplashScreen"`, `windowSplashScreenBackground=@color/splash_background`, `windowSplashScreenAnimatedIcon=@drawable/ic_logo_splash`, `postSplashScreenTheme=@style/Theme.MeteoMartoCompose`).
+   - Delete `values-v31/themes.xml` (fully handled by `Theme.SplashScreen` across API 30 and API 31+).
+   - Update `AndroidManifest.xml`: set `android:theme="@style/Theme.MeteoMartoCompose.Starting"` on `MainActivity` (keeping `android:windowSoftInputMode="adjustResize"`).
+3. **Retire Compose `SplashScreen` & Artificial Delay**:
+   - Delete `ui/screens/splash/SplashScreen.kt`.
+   - Remove unused `SPLASH_DISPLAY_DURATION` (and `kotlin.time.Duration` imports + KDoc) from `AppConstants.kt`.
+   - Simplify `MainViewModel.kt`: keep passive `flow { ... }.stateIn(viewModelScope, SharingStarted.Lazily, MainUiState.Loading)` and `@Immutable sealed interface MainUiState`; remove `SavedStateHandle`, `delay`, `shouldSkipDelay`, `skipSplashDelay()`, and `KEY_*` (zero dead code, instant resolution on cold start, deep link, and LMK process death).
+   - Update `MainActivity.kt`: call `val splashScreen = installSplashScreen()` before `super.onCreate(savedInstanceState)`, call `enableEdgeToEdge()` then `window.isNavigationBarContrastEnforced = false`, keep splash on screen via `splashScreen.setKeepOnScreenCondition { viewModel.state.value is MainUiState.Loading }`, and remove unused `AppConstants` / `skipSplashDelay()` check.
+   - Update `Navigation.kt`: remove `SplashScreen` import/call; keep single root `MeteoMartoComposeLayout(fontScale = fontScale)` and hoisted `appState: AppState = rememberAppState()`, rendering a clean `Box(Modifier.fillMaxSize().background(MeteoMartoTheme.colors.background))` while `startDestination == null` (covered by the native Android splash screen) and `NavigationShell(...)` once resolved.
+4. **Update `MainViewModelTest.kt`**: Keep `2` cohesive pure-JVM `@Test` methods (`<= 3`/class, `0` MockK, `0` Robolectric) proving passive initialization (`userLoggedCallCount == 0` pre-subscription), `Authenticated`/`Unauthenticated` resolution, and `SharingStarted.Lazily` one-shot non-re-execution on re-subscription.
+5. **Untouched**: `strings.xml`, `ui/designsystem/**`, `app/src/test/snapshots/**` (`60/60` PNGs intact), `:domain`, `:data`, `:usecases`.
