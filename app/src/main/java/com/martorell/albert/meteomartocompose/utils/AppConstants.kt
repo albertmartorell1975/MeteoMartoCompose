@@ -1,5 +1,8 @@
 package com.martorell.albert.meteomartocompose.utils
 
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
+
 /**
  * Global constants for the application to avoid magic strings and literals.
  * Following kotlin-style and android-intent-security skills.
@@ -37,6 +40,6 @@ object AppConstants {
      */
     const val DEBUG_TAG = "MeteoMartoDebug"
 
-    /** Minimum splash welcome display duration in milliseconds before routing past startup. */
-    const val SPLASH_DISPLAY_DURATION_MS = 2_000L
+    /** Minimum splash welcome display duration before routing past startup. */
+    val SPLASH_DISPLAY_DURATION: Duration = 2.seconds
 }

@@ -39,7 +39,7 @@ class MainViewModel @Inject constructor(
     val state: StateFlow<MainUiState> = flow {
         val isLoggedIn = splashInteractors.userLoggedUseCase()
         if (!shouldSkipDelay) {
-            delay(AppConstants.SPLASH_DISPLAY_DURATION_MS)
+            delay(AppConstants.SPLASH_DISPLAY_DURATION)
         }
         savedStateHandle[KEY_STARTUP_RESOLVED] = true
         emit(
