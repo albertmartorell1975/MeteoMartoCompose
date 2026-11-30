@@ -36,4 +36,7 @@ object AppConstants {
      * Logging tags.
      */
     const val DEBUG_TAG = "MeteoMartoDebug"
+
+    /** Minimum splash welcome display duration in milliseconds before routing past startup. */
+    const val SPLASH_DISPLAY_DURATION_MS = 2_000L
 }
