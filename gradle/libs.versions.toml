@@ -41,9 +41,12 @@ dokka = "2.2.0"
 androidx-datastore = "1.2.1"
 # Enables smart switching between navigation bar and rail based on device orientation
 androidx-compose-material3-adaptive = "1.3.0"
+# Enables the native Android 12+ SplashScreen API
+androidx-core-splashscreen = "1.2.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "androidx-core" }
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "androidx-core-splashscreen" }
 javax-inject = { module = "javax.inject:javax.inject", version.ref = "javax-inject" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "androidx-lifecycle" }
