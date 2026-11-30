@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import com.martorell.albert.meteomartocompose.ui.MainUiState
 import com.martorell.albert.meteomartocompose.ui.MainViewModel
 import com.martorell.albert.meteomartocompose.ui.navigation.Navigation
 import dagger.hilt.android.AndroidEntryPoint
@@ -15,14 +17,16 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-
+        val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
-        // Skip the artificial splash delay if the activity was started with deep link data
-        val isDeepLink = intent?.data != null
-        viewModel.checkAuthStatus(skipDelay = isDeepLink)
-
         enableEdgeToEdge()
+        window.isNavigationBarContrastEnforced = false
+
+        splashScreen.setKeepOnScreenCondition {
+            viewModel.state.value is MainUiState.Loading
+        }
+
         setContent {
             Navigation(mainViewModel = viewModel)
         }

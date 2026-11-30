@@ -10,11 +10,13 @@ All navigation contracts, state holders, sub-graphs, and shell chrome live under
 
 ```mermaid
 flowchart TD
-    MainActivity["MainActivity"] --> Navigation["Navigation.kt (Shell Root)"]
-    Navigation --> AppState["AppState / rememberAppState()"]
-    Navigation --> MmNavigation["MmNavigation (Adaptive BottomBar / Rail)"]
-    Navigation --> TopAppBarCustom["TopAppBarCustom (Stateless)"]
-    Navigation --> NavHost["NavHost"]
+    MainActivity["MainActivity (installSplashScreen + Edge-to-Edge)"] --> MainViewModel["MainViewModel (Passive SharingStarted.Lazily)"]
+    MainActivity --> Navigation["Navigation.kt (Single MeteoMartoComposeLayout + Hoisted AppState)"]
+    Navigation --> NavigationShell["NavigationShell (Authenticated / Unauthenticated)"]
+    NavigationShell --> AppState["AppState / rememberAppState()"]
+    NavigationShell --> MmNavigation["MmNavigation (Adaptive BottomBar / Rail)"]
+    NavigationShell --> TopAppBarCustom["TopAppBarCustom (Stateless)"]
+    NavigationShell --> NavHost["NavHost"]
 
     AppState --> NavController["NavHostController"]
     AppState --> AppShellState["AppShellState (Pure Chrome Mapper)"]
@@ -32,7 +34,9 @@ flowchart TD
 
 | File | Role | Owns State / Runtime? |
 | :--- | :--- | :---: |
-| `ui/navigation/Navigation.kt` | Root composable assembling `AppState`, `MmNavigation`, `TopAppBarCustom`, `FloatingActionButton`, `MmSnackbarHost`, and `NavHost`. | Yes (Compose lifecycle boundary) |
+| `MainActivity.kt` | Single-activity entry point installing the native Android 12+ SplashScreen API (`installSplashScreen().setKeepOnScreenCondition { viewModel.state.value is MainUiState.Loading }`), configuring `enableEdgeToEdge()`, `window.isNavigationBarContrastEnforced = false`, and `adjustResize` (`AndroidManifest.xml`). | Yes (Activity window boundary) |
+| `ui/MainViewModel.kt` | Passive startup session resolver exposing `StateFlow<MainUiState>` (`Loading`, `Authenticated`, `Unauthenticated`) via `SharingStarted.Lazily` with zero artificial delay. | Yes (ViewModel) |
+| `ui/navigation/Navigation.kt` | Root composable hoisting `appState: AppState = rememberAppState()`, wrapping startup and `NavigationShell` inside a single `MeteoMartoComposeLayout(fontScale = fontScale)`, and assembling `MmNavigation`, `TopAppBarCustom`, `FloatingActionButton`, `MmSnackbarHost`, and `NavHost`. | Yes (Compose lifecycle boundary) |
 | `ui/navigation/AppState.kt` | `@Stable` hoisted navigation state holder created by `rememberAppState()`. Owns `NavHostController`, `SnackbarHostState`, `CoroutineScope`, `WindowSizeClass`, and intent-driven navigation methods. | Yes (Compose/Navigation runtime) |
 | `ui/navigation/AppShellState.kt` | Pure, stateless mapper translating `NavBackStackEntry?` into `@Immutable AppShellChrome` and top-level tab selection (`isTopLevelRouteSelected`). Directly unit-tested on the JVM (`AppShellStateTest`). | **No** (pure Kotlin logic) |
 | `ui/navigation/Destinations.kt` | Type-safe Kotlinx Serialization route definitions (`SubGraphs`, `AuthScreens`, `DashboardScreens`) and tab-switching helper `navigatePoppingUpToStartDestination<T>`. | **No** (contracts only) |
@@ -103,5 +107,10 @@ When an app launches logged out (`startDestination = SubGraphs.Auth`) and then c
 ### Shared `TopAppBarState` Scroll Reset
 `Navigation.kt` shares a single `TopAppBarDefaults.enterAlwaysScrollBehavior(scrollState)` across destinations. A `LaunchedEffect(currentBackStackEntry?.id)` resets `scrollState.heightOffset = 0f` and `scrollState.contentOffset = 0f` on every destination transition so that collapsing the top bar by scrolling on one screen (e.g., `Favorites`) never leaves the top bar collapsed or hidden upon navigating to another screen (e.g., `CityForecast`).
 
+### Native Android 12+ Splash, Passive Startup Routing & Edge-to-Edge Hardening
+* **`MainActivity`, `Theme.MeteoMartoCompose.Starting` & `AndroidManifest.xml`**: `MainActivity` launches with `Theme.MeteoMartoCompose.Starting` (`parent="Theme.SplashScreen"`, `#F8F9FA` background, `@drawable/ic_logo_splash` `17%` inset, `postSplashScreenTheme="@style/Theme.MeteoMartoCompose"`), declares `android:windowSoftInputMode="adjustResize"`, calls `installSplashScreen()` before `super.onCreate(...)`, configures `enableEdgeToEdge()` followed immediately by `window.isNavigationBarContrastEnforced = false`, and holds the native system splash on screen via `splashScreen.setKeepOnScreenCondition { viewModel.state.value is MainUiState.Loading }` until the passive session resolves — eliminating any duplicate Compose splash screen or artificial delay.
+* **Passive `MainViewModel` (`SharingStarted.Lazily`)**: Resolves startup authentication passively once `Navigation.kt` subscribes via `collectAsStateWithLifecycle()`. Using `SharingStarted.Lazily` avoids re-executing the one-shot startup flow after >5 seconds in the background (preventing mid-session auth changes from mutating `NavHost.startDestination` and wiping the backstack).
+* **Single `MeteoMartoComposeLayout` & Hoisted `rememberAppState()`**: `Navigation(mainViewModel, designSystemViewModel, appState = rememberAppState())` wraps startup and private `NavigationShell` (`MainUiState.Authenticated` / `Unauthenticated`) inside a single root `MeteoMartoComposeLayout(fontScale = fontScale)` — pinning `DayBaselinePalette`, preventing double `FndDensityProvider` scaling, and keeping `rememberNavController()` at an invariant root composition slot across startup transitions and process-death restoration.
+
 ### Lifecycle-Aware State Collection (`collectAsStateWithLifecycle`)
-`Navigation.kt` collects `mainViewModel.state` and `designSystemViewModel.fontScale` with `collectAsStateWithLifecycle()` instead of `collectAsState()`. Unlike `collectAsState()`, which keeps collecting upstream `Flow`s even while the app is backgrounded (`Lifecycle.State.STOPPED`), `collectAsStateWithLifecycle()` automatically cancels upstream collection below `STARTED` and resumes seamlessly on foreground return, saving resources and pairing cleanly with `SharingStarted.WhileSubscribed(5_000)`.
+`Navigation.kt` collects `mainViewModel.state` and `designSystemViewModel.fontScale` with `collectAsStateWithLifecycle()` instead of `collectAsState()`. Unlike `collectAsState()`, which keeps collecting upstream `Flow`s even while the app is backgrounded (`Lifecycle.State.STOPPED`), `collectAsStateWithLifecycle()` automatically cancels upstream collection below `STARTED` and resumes seamlessly on foreground return, saving resources and pairing cleanly with both `SharingStarted.WhileSubscribed(5_000)` (continuous streams like `fontScale`) and `SharingStarted.Lazily` (one-shot passive startup in `MainViewModel`).
