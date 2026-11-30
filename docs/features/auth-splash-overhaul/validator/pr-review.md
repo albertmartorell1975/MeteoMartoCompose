@@ -48,3 +48,32 @@
 ### Clarifying Review Questions (Answered Directly — No Code Change Needed)
 - **`MainActivity.kt:24`** (*"hem previst, o encara no està fet, quan entrarem en aquest if?"*): Already active on cold start when tapping a `TemperatureCheckWorker` / `NotificationServiceImpl` high-temperature notification (`meteomarto://alert/high-temperature/<temp>`). Warm `onNewIntent` handling remains deferred to `high-temp-alert-screen-overhaul`.
 - **`Navigation.kt:39`** (*"cada quan es comprova en quin punt estem de la navegació (loading, autenticated, unauthenticated)?"*): Evaluated once per process on first subscription to `MainViewModel.state` (`SharingStarted.Lazily`); not re-run on rotation, recomposition, or >5s background return.
+
+
+---
+
+## PR Review Round #2
+
+- **Date:** `2026-11-30`
+- **PR:** `#17` (`feature/auth-splash-overhaul` -> `feature/MM-02-design-system`)
+- **Reviewed Commit:** `7008d80`
+- **Reviewer:** `@albertmartorell1975` (screen recording of cold launch showing Android 12+ system splash icon `@mipmap/meteo_marto` flashing before Compose `SplashScreen`)
+
+### Actionable Findings
+
+#### Finding 1 — Eliminate Double Splash / Legacy Icon Flash on Android 12+ Cold Launch (Option 1)
+- **Location:**
+  - `app/src/main/res/values/colors.xml`
+  - `app/src/main/res/values/themes.xml`
+  - `app/src/main/res/values-v31/themes.xml` *(new)*
+- **Reviewer Instruction:**
+  > *"No acabo d'entendre per què hi ha dues pantalles o imatge diferents quan iniciem l'app. Hauriem de tenir sempre la mateixa, en aquest cas la segona."* -> Confirmed **Option 1**: neutral `#F8F9FA` (`DayBaselinePalette.background`) OS starting window with transparent system splash icon (`@android:color/transparent`), so the user sees zero legacy `@mipmap/meteo_marto` icon flash and zero size/position jump when Compose `SplashScreen` enters.
+- **Required Fix (XML Resources Only — Zero `.kt` Changes, Zero New Dependencies):**
+  1. `app/src/main/res/values/colors.xml`: add `<color name="splash_background">#F8F9FA</color>` (matching `DayBaselinePalette.background` `#F8F9FA`).
+  2. `app/src/main/res/values/themes.xml`: set `<item name="android:windowBackground">@color/splash_background</item>` inside `Theme.MeteoMartoCompose` so API 30 cold-start also opens on `#F8F9FA`.
+  3. `app/src/main/res/values-v31/themes.xml` (create): define `Theme.MeteoMartoCompose` (`parent="android:Theme.Material.Light.NoActionBar"`) with:
+     - `<item name="android:windowBackground">@color/splash_background</item>`
+     - `<item name="android:windowSplashScreenBackground">@color/splash_background</item>`
+     - `<item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>`
+     - `<item name="android:windowLightStatusBar">true</item>`
+  4. **Strict Scope Boundaries:** Zero edits to `.kt` files, `spec.md`, `AndroidManifest.xml`, `strings.xml`, `ui/designsystem/**`, `app/build.gradle.kts`, `gradle/libs.versions.toml`, or `app/src/test/snapshots/**` (`60/60` PNGs untouched); `0` new `@Test` methods.
