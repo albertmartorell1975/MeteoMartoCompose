@@ -1,5 +1,7 @@
 package com.martorell.albert.meteomartocompose.ui.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
@@ -23,9 +25,9 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmNavig
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmNavigationItem
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmSnackbarHost
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndDesignSystemViewModel
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.navigation.shared.TopAppBarCustom
 import com.martorell.albert.meteomartocompose.ui.screens.city.CityWeatherViewModel
-import com.martorell.albert.meteomartocompose.ui.screens.splash.SplashScreen
 
 @Composable
 fun Navigation(
@@ -44,7 +46,11 @@ fun Navigation(
 
     MeteoMartoComposeLayout(fontScale = fontScale) {
         if (startDestination == null) {
-            SplashScreen(modifier = Modifier.fillMaxSize())
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MeteoMartoTheme.colors.background),
+            )
         } else {
             NavigationShell(
                 appState = appState,
