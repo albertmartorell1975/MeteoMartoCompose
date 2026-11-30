@@ -17,6 +17,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainViewModelTest {
@@ -49,11 +50,11 @@ class MainViewModelTest {
                 runCurrent()
                 assertEquals(1, authenticatedRepo.userLoggedCallCount)
 
-                advanceTimeBy(AppConstants.SPLASH_DISPLAY_DURATION_MS - 1L)
+                advanceTimeBy(AppConstants.SPLASH_DISPLAY_DURATION - 1.milliseconds)
                 runCurrent()
                 expectNoEvents()
 
-                advanceTimeBy(1L)
+                advanceTimeBy(1.milliseconds)
                 runCurrent()
                 assertEquals(MainUiState.Authenticated, awaitItem())
                 assertTrue(authenticatedSavedState.get<Boolean>(MainViewModel.KEY_STARTUP_RESOLVED) == true)
@@ -71,11 +72,11 @@ class MainViewModelTest {
                 runCurrent()
                 assertEquals(1, unauthenticatedRepo.userLoggedCallCount)
 
-                advanceTimeBy(AppConstants.SPLASH_DISPLAY_DURATION_MS - 1L)
+                advanceTimeBy(AppConstants.SPLASH_DISPLAY_DURATION - 1.milliseconds)
                 runCurrent()
                 expectNoEvents()
 
-                advanceTimeBy(1L)
+                advanceTimeBy(1.milliseconds)
                 runCurrent()
                 assertEquals(MainUiState.Unauthenticated, awaitItem())
                 assertTrue(unauthenticatedSavedState.get<Boolean>(MainViewModel.KEY_STARTUP_RESOLVED) == true)
