@@ -6,7 +6,7 @@
 * **`id`:** `auth-splash-overhaul`
 * **`area`:** `auth`
 * **`depends_on`:** `["navigation-shell-unification"]`
-* **`status`:** `in_progress`
+* **`status`:** `accepted`
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
 * **GitHub Issue:** `#16` (`https://github.com/albertmartorell1975/MeteoMartoCompose/issues/16`)
 * **Base Branch:** `feature/MM-02-design-system` (`base_sha`: `ed7bab4eef0c492249fefb64789c2a8009cbae72`)
