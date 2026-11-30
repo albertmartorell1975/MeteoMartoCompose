@@ -6,7 +6,7 @@
 * **`id`:** `auth-splash-overhaul`
 * **`area`:** `auth`
 * **`depends_on`:** `["navigation-shell-unification"]`
-* **`status`:** `in_progress`
+* **`status`:** `accepted`
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
 * **GitHub Issue:** `#16` (`https://github.com/albertmartorell1975/MeteoMartoCompose/issues/16`)
 * **Base Branch:** `feature/MM-02-design-system` (`base_sha`: `ed7bab4eef0c492249fefb64789c2a8009cbae72`)
@@ -155,21 +155,21 @@ No persistence changes required (uses existing `SavedStateHandle` primitive bool
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Read `AGENTS.md`, `CONSTRAINTS.md`, `DESIGN.md`, `viewmodel-architecture-governance`, `compose-state-hoisting`, `compose-modifier-and-layout-style`, `compose-side-effects`, `compose-navigation-architecture`, `edge-to-edge`, `design-system-governance`, `kotlin-flow-state-event-modeling`, `kotlin-coroutines-structured-concurrency`, `android-intent-security`, `testing-setup`, and `kotlin-style`. Confirm `git status` is clean in the isolated implementation worktree and do **NOT** write any `/** ... */` KDoc comments (strictly deferred to `workflow-documenter`). Do **NOT** touch `ui/designsystem/**`, `ui/MeteoMartoComposeLayout.kt`, `ui/screens/auth/**`, `ui/screens/city/**`, `ui/screens/favorites/**`, `:domain`, `:data`, `:usecases`, or `app/src/test/snapshots/**`.
-- [ ] **Database / Models / Domain / Data / UseCase:** `N/A` — zero changes to `:domain`, `:data`, `:usecases`, `di/**`, or Room persistence.
-- [ ] **Constants & Resources (`:app`):**
+- [x] **MANDATORY Pre-Check:** Read `AGENTS.md`, `CONSTRAINTS.md`, `DESIGN.md`, `viewmodel-architecture-governance`, `compose-state-hoisting`, `compose-modifier-and-layout-style`, `compose-side-effects`, `compose-navigation-architecture`, `edge-to-edge`, `design-system-governance`, `kotlin-flow-state-event-modeling`, `kotlin-coroutines-structured-concurrency`, `android-intent-security`, `testing-setup`, and `kotlin-style`. Confirm `git status` is clean in the isolated implementation worktree and do **NOT** write any `/** ... */` KDoc comments (strictly deferred to `workflow-documenter`). Do **NOT** touch `ui/designsystem/**`, `ui/MeteoMartoComposeLayout.kt`, `ui/screens/auth/**`, `ui/screens/city/**`, `ui/screens/favorites/**`, `:domain`, `:data`, `:usecases`, or `app/src/test/snapshots/**`.
+- [x] **Database / Models / Domain / Data / UseCase:** `N/A` — zero changes to `:domain`, `:data`, `:usecases`, `di/**`, or Room persistence.
+- [x] **Constants & Resources (`:app`):**
   - Update `app/src/main/java/com/martorell/albert/meteomartocompose/utils/AppConstants.kt`: add `const val SPLASH_DISPLAY_DURATION_MS = 2_000L` (no KDoc; deferred to `workflow-documenter`).
   - Delete orphaned `app/src/main/res/drawable/ic_splash.xml`.
   - Update `app/src/main/res/values/dimens.xml`: remove orphaned `<dimen name="standard_height">40dp</dimen>` (sole consumer was `SplashUI.kt`).
   - Keep `app/src/main/res/values/strings.xml` untouched (reuse existing `R.string.login_title` and `R.string.loading_content_description`; do NOT add Stitch's fabricated `"DYNAMIC FORECASTS & RADAR"` subtitle).
-- [ ] **Activity & Manifest Edge-to-Edge Hardening (`:app`):**
+- [x] **Activity & Manifest Edge-to-Edge Hardening (`:app`):**
   - Update `app/src/main/AndroidManifest.xml`: add `android:windowSoftInputMode="adjustResize"` to `<activity android:name=".MainActivity" ...>`.
   - Update `app/src/main/java/com/martorell/albert/meteomartocompose/MainActivity.kt`:
     - Call `enableEdgeToEdge()` first, then immediately set `window.isNavigationBarContrastEnforced = false` (must follow `enableEdgeToEdge()`, zero version check needed since `minSdk = 30`).
     - Remove imperative `viewModel.checkAuthStatus(skipDelay = isDeepLink)`.
     - Validate incoming deep-link scheme (`if (intent?.data?.scheme == AppConstants.DEEP_LINK_SCHEME) { viewModel.skipSplashDelay() }`) before `setContent`.
     - Keep `setContent { Navigation(mainViewModel = viewModel) }`.
-- [ ] **Passive `MainViewModel` (`:app` — `ui/MainViewModel.kt`):**
+- [x] **Passive `MainViewModel` (`:app` — `ui/MainViewModel.kt`):**
   - Declare `@Immutable sealed interface MainUiState` with `data object Loading`, `data object Authenticated`, and `data object Unauthenticated`.
   - Update `@HiltViewModel class MainViewModel @Inject constructor(private val splashInteractors: SplashInteractors, private val savedStateHandle: SavedStateHandle) : ViewModel()`:
     - Zero `init {}` block and zero `viewModelScope.launch` calls.
@@ -177,13 +177,13 @@ No persistence changes required (uses existing `SavedStateHandle` primitive bool
     - Expose `val state: StateFlow<MainUiState> = flow { val isLoggedIn = splashInteractors.userLoggedUseCase(); if (!shouldSkipDelay) { delay(AppConstants.SPLASH_DISPLAY_DURATION_MS) }; savedStateHandle[KEY_STARTUP_RESOLVED] = true; emit(if (isLoggedIn) MainUiState.Authenticated else MainUiState.Unauthenticated) }.stateIn(scope = viewModelScope, started = SharingStarted.Lazily, initialValue = MainUiState.Loading)`.
     - Expose synchronous `fun skipSplashDelay() { savedStateHandle[KEY_SKIP_SPLASH_DELAY] = true }`.
     - Place `companion object { internal const val KEY_SKIP_SPLASH_DELAY = "skip_splash_delay"; internal const val KEY_STARTUP_RESOLVED = "startup_resolved" }` at the bottom of the class.
-- [ ] **Unified Root Layout & Hoisted `rememberAppState()` (`:app` — `ui/navigation/Navigation.kt`):**
+- [x] **Unified Root Layout & Hoisted `rememberAppState()` (`:app` — `ui/navigation/Navigation.kt`):**
   - Add `appState: AppState = rememberAppState()` as an optional parameter on `Navigation(...)` (keeping `Navigation(mainViewModel = viewModel)` call-site compatibility).
   - Wrap BOTH `SplashScreen` and `NavigationShell` inside a single root `MeteoMartoComposeLayout(fontScale = fontScale)`.
   - Map `rootState: MainUiState` exhaustively (zero `else` branch) to `startDestination: SubGraphs?` (`Loading -> null`, `Authenticated -> SubGraphs.Dashboard`, `Unauthenticated -> SubGraphs.Auth`).
   - Render `SplashScreen(modifier = Modifier.fillMaxSize())` when `startDestination == null`, otherwise `NavigationShell(appState = appState, startDestination = startDestination, modifier = Modifier.fillMaxSize())`.
   - Implement `private @Composable fun NavigationShell(appState: AppState, startDestination: SubGraphs, modifier: Modifier = Modifier)` preserving all existing `navigation-shell-unification` chrome, `dashboardViewModel` resolution, `LaunchedEffect(currentBackStackEntry?.id)` scroll reset, `MmNavigation`, stateless `TopAppBarCustom`, Favorite FAB block, `MmSnackbarHost`, and `NavHost` behavior verbatim.
-- [ ] **Stitch Welcome Splash Screen (`:app` — `ui/screens/splash/SplashScreen.kt`, delete `SplashUI.kt`):**
+- [x] **Stitch Welcome Splash Screen (`:app` — `ui/screens/splash/SplashScreen.kt`, delete `SplashUI.kt`):**
   - Delete `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/splash/SplashUI.kt`.
   - Create `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/splash/SplashScreen.kt`:
     - Extract all layout dimensions, animation durations/bounds, and ambient alpha values to private named constants (zero unnamed magic literals, zero `Color(0x...)` literals, zero wildcard imports).
@@ -198,8 +198,8 @@ No persistence changes required (uses existing `SavedStateHandle` primitive bool
           - `MmText.HeadlineMedium(text = stringResource(R.string.login_title), color = MeteoMartoTheme.colors.onSurface, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)` (no radar/fabricated subtitle).
         - Bottom pill `LinearProgressIndicator` (`112.dp x 4.dp`, `MeteoMartoTheme.shapes.pill`, `StrokeCap.Round`, `color = MeteoMartoTheme.colors.primary`, `trackColor = MeteoMartoTheme.colors.surfaceContainerHigh`, `semantics { contentDescription = loadingDescription }` via `R.string.loading_content_description`).
       - Add private `@MmPreview` + `@MmDevicePreview` `@Composable private fun SplashScreenPreview()` wrapped in `MeteoMartoComposeLayout { SplashContent(modifier = Modifier.fillMaxSize()) }`.
-- [ ] **UI Design Assets & Folders:** `N/A` — `R.drawable.ic_logo` (`ic_logo.webp`) is already bundled in `app/src/main/res/drawable/`; do NOT convert `docs/ui/screens/meteomarto_splash_welcome/screen.png` into a drawable.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** `N/A` — `R.drawable.ic_logo` (`ic_logo.webp`) is already bundled in `app/src/main/res/drawable/`; do NOT convert `docs/ui/screens/meteomarto_splash_welcome/screen.png` into a drawable.
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: `2` new pure-JVM `@Test` methods in `1` new test class (`<= 3`/class, `<= 6`/feature; Manual Fakes + `MainDispatcherRule` + Turbine + `SavedStateHandle`; zero MockK, zero Robolectric in unit tests, zero screen screenshot tests, zero cross-layer duplication).
   - *Fake support update*: Add `var userLoggedCallCount: Int = 0` incremented in `FakeAuthRepository.userLogged()` (`app/src/test/java/com/martorell/albert/meteomartocompose/testutil/fakes/FakeAuthSources.kt`).
   - *Planned `*Test.kt` file*:
@@ -207,7 +207,7 @@ No persistence changes required (uses existing `SavedStateHandle` primitive bool
       1. `passive startup resolves authenticated and unauthenticated states after splash display duration` — verifies `userLoggedCallCount == 0` and `state.value == MainUiState.Loading` prior to collection (passive initialization), verifies `MainUiState.Loading` holds until `AppConstants.SPLASH_DISPLAY_DURATION_MS` elapses (`advanceTimeBy(SPLASH_DISPLAY_DURATION_MS - 1L)` + `runCurrent()` + `expectNoEvents()`), then emits `MainUiState.Authenticated` (when `isLoggedIn = true`) and `MainUiState.Unauthenticated` (when `isLoggedIn = false`) and records `savedStateHandle[MainViewModel.KEY_STARTUP_RESOLVED] == true`.
       2. `deep link skip and process death SavedStateHandle restoration resolve session without splash delay` — verifies both delay-bypass paths at virtual time `0ms`: (a) `skipSplashDelay()` before collection emits `MainUiState.Authenticated` immediately without waiting `SPLASH_DISPLAY_DURATION_MS`; and (b) cold restoration via `SavedStateHandle(mapOf(MainViewModel.KEY_STARTUP_RESOLVED to true))` skips splash delay and immediately resolves the live auth state (`Unauthenticated` / `Authenticated`) at virtual time `0ms`.
   - *Existing test preservation*: All existing pure JVM unit tests (`35` in `:app`, `1` in `:domain`, `3` in `:usecases`, `3` in `:data` -> `44` total with the `2` new tests) and all `60/60` Design System Roborazzi previews MUST remain passing with `0` snapshot diffs.
-- [ ] **Compiler Self-Verification & Hygiene Invariants (MANDATORY — JDK 21):**
+- [x] **Compiler Self-Verification & Hygiene Invariants (MANDATORY — JDK 21):**
   - `./gradlew assemblePreDebug --no-daemon` (verifies Hilt DI graph with `SavedStateHandle` in `MainViewModel`, resources, Manifest, APK, and `0` compiler warnings on modified/new files).
   - `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`:app:testPreDebugUnitTest` `97/97` = `37` pure JVM unit tests + `60` Roborazzi previews; `0` lint warnings on all modified/new `.kt` and `.xml` files).
   - `./gradlew :domain:test :usecases:test :data:test --no-daemon` (`1/1`, `3/3`, `3/3`).
@@ -224,9 +224,9 @@ No persistence changes required (uses existing `SavedStateHandle` primitive bool
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `auth-splash-overhaul` scope (`WIP=1`) and `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (no fake/hardcoded stubs; `SplashScreen` visually aligned with `docs/ui/screens/meteomarto_splash_welcome/` under static `DayBaselinePalette` using `R.drawable.ic_logo`).
-- [ ] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #6 Passive ViewModel, Trigger #12 Screen/Content + Previews, Trigger #15 Dead Code/Orphaned Resources, Trigger #16 Named Constants, Trigger #18 Process Death + `SavedStateHandle` JVM restoration test) and security rules (`android-intent-security` scheme validation) are respected across all layers.
-- [ ] `@compiler` verification evidence is present and valid; pure JVM unit tests (`testing-setup`) verify real behavior within the strict Test Budget (`2` new tests in `1` class `<= 3`/class, `0` MockK, `0` Robolectric in unit tests, `60/60` Roborazzi Design System snapshots untouched).
-- [ ] On an active emulator, Level 4 Probes 4A (Activity recreation) & 4B (OS LMK `am kill` with `PID_AFTER != PID_BEFORE`) plus OS Dark Mode (`DayBaselinePalette` pinning) and cold deep-link launch (`meteomarto://alert/high-temperature/38.5`) pass across the startup and restored destinations declared in Section 4 (recorded in Validation Report §3.3), or Level 4 is recorded as `SKIPPED (headless)`.
-- [ ] Structured validation report written to `docs/features/auth-splash-overhaul/validator/validation-report.md`.
+- [x] Implementation stays strictly within `auth-splash-overhaul` scope (`WIP=1`) and `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (no fake/hardcoded stubs; `SplashScreen` visually aligned with `docs/ui/screens/meteomarto_splash_welcome/` under static `DayBaselinePalette` using `R.drawable.ic_logo`).
+- [x] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #6 Passive ViewModel, Trigger #12 Screen/Content + Previews, Trigger #15 Dead Code/Orphaned Resources, Trigger #16 Named Constants, Trigger #18 Process Death + `SavedStateHandle` JVM restoration test) and security rules (`android-intent-security` scheme validation) are respected across all layers.
+- [x] `@compiler` verification evidence is present and valid; pure JVM unit tests (`testing-setup`) verify real behavior within the strict Test Budget (`2` new tests in `1` class `<= 3`/class, `0` MockK, `0` Robolectric in unit tests, `60/60` Roborazzi Design System snapshots untouched).
+- [x] On an active emulator, Level 4 Probes 4A (Activity recreation) & 4B (OS LMK `am kill` with `PID_AFTER != PID_BEFORE`) plus OS Dark Mode (`DayBaselinePalette` pinning) and cold deep-link launch (`meteomarto://alert/high-temperature/38.5`) pass across the startup and restored destinations declared in Section 4 (recorded in Validation Report §3.3), or Level 4 is recorded as `SKIPPED (headless)`.
+- [x] Structured validation report written to `docs/features/auth-splash-overhaul/validator/validation-report.md`.

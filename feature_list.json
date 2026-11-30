@@ -217,7 +217,7 @@
     "depends_on": [
       "navigation-shell-unification"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": "planner",
     "spec_path": "docs/features/auth-splash-overhaul/spec.md",
     "validation_path": "docs/features/auth-splash-overhaul/validator/validation-report.md",
@@ -225,7 +225,14 @@
       "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
       "Pure JVM MainViewModel tests and stateless @Preview verify passive session startup routing and DayBaselinePalette Splash rendering."
     ],
-    "evidence": [],
+    "evidence": [
+      "PASS: .\\gradlew.bat assemblePreDebug --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 35s (full Hilt DI graph with SavedStateHandle in MainViewModel, resources, Manifest adjustResize, and app-pre-debug.apk verified; 0 compiler warnings on modified/new files).",
+      "PASS: .\\gradlew.bat testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 18s (Configuration cache entry stored; :app:testPreDebugUnitTest 97/97 passed across 17 classes = 37 pure JVM unit tests including MainViewModelTest 2/2 + 60 Roborazzi previews, 0 failed, 0 skipped; lint-results-preDebug.xml 0 warnings on MainActivity.kt, MainViewModel.kt, Navigation.kt, SplashScreen.kt, AndroidManifest.xml, FakeAuthSources.kt, MainViewModelTest.kt, and SPLASH_DISPLAY_DURATION_MS in AppConstants.kt).",
+      "PASS: .\\gradlew.bat :domain:test :usecases:test :data:test --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 22s (:domain:test 1/1, :usecases:test 3/3, :data:test 3/3; total 44 pure JVM unit tests across all modules, 0 failed, 0 skipped).",
+      "PASS: .\\gradlew.bat :app:verifyRoborazziPreDebug --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 56s (results-summary.json: total=60, recorded=0, added=0, changed=0, unchanged=60; 0 snapshot PNG diffs).",
+      "PASS: Hygiene invariants -> 0 matches for SplashUI, ic_splash, standard_height, checkAuthStatus, or init { in MainViewModel.kt across app/src/; 0 inline Color(0x literals or wildcard imports in SplashScreen.kt, MainViewModel.kt, Navigation.kt, or MainActivity.kt; 0 edits to spec.md, durable docs, ui/designsystem/**, ui/MeteoMartoComposeLayout.kt, ui/screens/{auth,city,favorites}/**, strings.xml, :domain, :data, :usecases, or app/src/test/snapshots/** (exact 60 PNGs intact); 0 io.mockk and 0 RobolectricTestRunner in app/src/test/; 0 KDoc comments authored on MainViewModel.kt, SplashScreen.kt, or SPLASH_DISPLAY_DURATION_MS in AppConstants.kt.",
+      "PASS (Independent Validator Iteration 1 & Stage 4 KDoc — JDK 21.0.11): workflow-validator returned accept across all applicable levels (assemblePreDebug 2m 5s, testPreDebugUnitTest lintPreDebug 1m 19s with 0 warnings on all touched code/Manifest, uncached :app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks 2m 14s with 97/97 :app tests, 60/60 Roborazzi unchanged, 1/1 :domain, 3/3 :usecases, 3/3 :data, MainViewModelTest 2/2 KEEP, Level 4 SKIPPED headless with physical Pixel 7a untouched); workflow-documenter added concise English KDoc (+15/-0) to MainViewModel.kt, SplashScreen.kt, and AppConstants.kt with post-KDoc compilePreDebugKotlin PASS and Stage 5 docs/navigation-shell.md updated."
+    ],
     "notes": "Reference docs/ui/screens/meteomarto_splash_welcome/ and ic_logo.webp. Wrap Splash inside MeteoMartoComposeLayout (DayBaselinePalette), enforce Screen/Content hoisting, and passive MainViewModel stateIn initialization. Also apply edge-to-edge Activity/Manifest hardening deferred from navigation-shell-unification: android:windowSoftInputMode=\"adjustResize\" in AndroidManifest.xml, window.isNavigationBarContrastEnforced = false in MainActivity.kt, and evaluate rememberAppState() hoisting once Splash startup is unified."
   },
   {
