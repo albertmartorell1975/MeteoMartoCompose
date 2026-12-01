@@ -273,21 +273,21 @@
   {
     "id": "auth-terms-overhaul",
     "area": "auth",
-    "title": "Rebuild Terms and Conditions screen against Stitch layout",
-    "user_visible_behavior": "Navigating to Terms from Login presents the Stitch Terms and Conditions layout under static DayBaselinePalette with accessible scrolling, edge-to-edge insets, and clean back/accept navigation.",
+    "title": "Retire Terms and Conditions screen and unused Auth route",
+    "user_visible_behavior": "The unused placeholder TermsScreen and its LoginScreen link are completely removed, leaving an uncluttered Stitch atmospheric LoginScreen under DayBaselinePalette with direct navigation to SignUp and zero dead routes or orphaned strings.",
     "depends_on": [
       "auth-login-overhaul"
     ],
-    "status": "not_started",
+    "status": "in_progress",
     "require_review_after": "planner",
     "spec_path": "docs/features/auth-terms-overhaul/spec.md",
     "validation_path": "docs/features/auth-terms-overhaul/validator/validation-report.md",
     "verification": [
       "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Verify stateless TermsScreen @Preview coverage, edge-to-edge inset handling, and back/accept navigation to Login."
+      "Verify zero remaining TermsScreen/AuthScreens.Terms/navigateToTerms/orphaned string references across app/src/, clean LoginScreen layout without Terms link, and Login -> SignUp -> Back + Probe 4B email draft survival."
     ],
     "evidence": [],
-    "notes": "Reference docs/ui/screens/meteomarto_termes_i_condicions/. Linked from LoginScreen (authSubGraph.kt). Enforce stateless Content hoisting, edge-to-edge scrolling, 200% font scaling safety, and static DayBaselinePalette."
+    "notes": "Developer product decision pivot: neither Login nor SignUp persists or gates Terms acceptance and the content is placeholder Lorem ipsum, so TermsScreen, AuthScreens.Terms, AppState.navigateToTerms(), authSubGraph Terms route, LoginScreen Terms button/callbacks, and 3 orphaned strings (terms_and_conditions, terms_conditions_content, accept) are retired. Stage 5 Consolidation updates DESIGN.md, docs/navigation-shell.md, docs/build-brief.md, and deletes docs/ui/screens/meteomarto_termes_i_condicions/."
   },
   {
     "id": "auth-signup-overhaul",
