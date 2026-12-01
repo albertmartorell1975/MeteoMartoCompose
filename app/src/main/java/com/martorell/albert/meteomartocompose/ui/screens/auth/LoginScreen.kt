@@ -78,7 +78,6 @@ private const val SECONDARY_GLOW_RADIUS_FRACTION = 0.62f
 @Composable
 fun LoginScreen(
     snackbarHostState: SnackbarHostState,
-    goToTerms: () -> Unit,
     goToDashboard: () -> Unit,
     goToSignUp: () -> Unit,
     modifier: Modifier = Modifier,
@@ -126,7 +125,6 @@ fun LoginScreen(
             snackbarHostState.currentSnackbarData?.dismiss()
             viewModel.onLoginClick()
         },
-        onTermsClick = goToTerms,
         onSignUpClick = goToSignUp,
         modifier = modifier,
     )
@@ -134,7 +132,7 @@ fun LoginScreen(
 
 /**
  * Stateless login screen layout rendering the atmospheric backdrop, validated email and password fields,
- * primary submit button, secondary auth navigation links, and additive loading overlay.
+ * primary submit button, secondary sign-up navigation link, and additive loading overlay.
  */
 @Composable
 fun LoginContent(
@@ -147,7 +145,6 @@ fun LoginContent(
     onPasswordBlur: () -> Unit,
     onPasswordVisibilityChange: (Boolean) -> Unit,
     onLoginClick: () -> Unit,
-    onTermsClick: () -> Unit,
     onSignUpClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -301,31 +298,15 @@ fun LoginContent(
 
                 Spacer(modifier = Modifier.height(spacing.extraLarge))
 
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(spacing.small),
+                MmTertiaryButton(
+                    onClick = onSignUpClick,
+                    modifier = Modifier.widthIn(min = dimensions.buttonMinWidth),
+                    enabled = !state.isLoading,
                 ) {
-                    MmTertiaryButton(
-                        onClick = onTermsClick,
-                        modifier = Modifier.widthIn(min = dimensions.buttonMinWidth),
-                        enabled = !state.isLoading,
-                    ) {
-                        MmText.BodyMedium(
-                            text = stringResource(R.string.terms_and_conditions),
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-
-                    MmTertiaryButton(
-                        onClick = onSignUpClick,
-                        modifier = Modifier.widthIn(min = dimensions.buttonMinWidth),
-                        enabled = !state.isLoading,
-                    ) {
-                        MmText.BodyMedium(
-                            text = stringResource(R.string.sign_up_call_to_action),
-                            textAlign = TextAlign.Center,
-                        )
-                    }
+                    MmText.BodyMedium(
+                        text = stringResource(R.string.sign_up_call_to_action),
+                        textAlign = TextAlign.Center,
+                    )
                 }
             }
         }
@@ -410,7 +391,6 @@ private fun LoginScreenPreview() {
             onPasswordBlur = {},
             onPasswordVisibilityChange = {},
             onLoginClick = {},
-            onTermsClick = {},
             onSignUpClick = {},
             modifier = Modifier.fillMaxSize(),
         )
@@ -436,7 +416,6 @@ private fun LoginScreenValidationErrorPreview() {
             onPasswordBlur = {},
             onPasswordVisibilityChange = {},
             onLoginClick = {},
-            onTermsClick = {},
             onSignUpClick = {},
             modifier = Modifier.fillMaxSize(),
         )
@@ -462,7 +441,6 @@ private fun LoginScreenLoadingPreview() {
             onPasswordBlur = {},
             onPasswordVisibilityChange = {},
             onLoginClick = {},
-            onTermsClick = {},
             onSignUpClick = {},
             modifier = Modifier.fillMaxSize(),
         )

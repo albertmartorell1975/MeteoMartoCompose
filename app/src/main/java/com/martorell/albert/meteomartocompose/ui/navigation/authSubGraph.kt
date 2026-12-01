@@ -7,7 +7,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navigation
 import com.martorell.albert.meteomartocompose.ui.screens.auth.LoginScreen
 import com.martorell.albert.meteomartocompose.ui.screens.auth.SignUpScreen
-import com.martorell.albert.meteomartocompose.ui.screens.auth.TermsScreen
 
 fun NavGraphBuilder.authSubGraph(
     appState: AppState,
@@ -18,7 +17,6 @@ fun NavGraphBuilder.authSubGraph(
         composable<AuthScreens.Login> {
             LoginScreen(
                 snackbarHostState = appState.snackbarHostState,
-                goToTerms = appState::navigateToTerms,
                 goToDashboard = appState::navigateToDashboard,
                 goToSignUp = appState::navigateToSignUp,
                 modifier = Modifier.fillMaxSize(),
@@ -29,12 +27,6 @@ fun NavGraphBuilder.authSubGraph(
             SignUpScreen(
                 snackbarHostState = appState.snackbarHostState,
                 goToDashboard = appState::navigateToDashboard,
-                goToLogin = appState::navigateUp,
-            )
-        }
-
-        composable<AuthScreens.Terms> {
-            TermsScreen(
                 goToLogin = appState::navigateUp,
             )
         }
