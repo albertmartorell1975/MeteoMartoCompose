@@ -20,7 +20,7 @@ gradlePlugin {
         register("jvmPitest") {
             id = "meteomarto.jvm.pitest"
             implementationClass =
-                "com.martorell.albert.meteomartocompose.buildlogic.JvmPitestConventionPlugin"
+                "com.martorell.albert.meteomartocompose.gradleplugins.JvmPitestConventionPlugin"
         }
     }
 }

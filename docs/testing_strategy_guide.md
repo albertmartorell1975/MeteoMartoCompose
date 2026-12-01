@@ -107,7 +107,7 @@ Because `flavors.gradle` defines `pre` and `pro` product flavors, always target 
 
 ## 5. Opt-In Scoped Mutation Testing (PITest — Pure JVM Modules)
 
-To verify test falsifiability deterministically without slowing down PR feedback loops or coupling to Android/AGP tooling, **PITest** (`info.solidsoft.pitest` `1.19.0`) is encapsulated in the declarative `build-logic` convention plugin `meteomarto.jvm.pitest` (`build-logic/convention/.../JvmPitestConventionPlugin.kt`) and applied via `alias(libs.plugins.meteomarto.jvm.pitest)` strictly to pure Kotlin/JVM modules (`org.jetbrains.kotlin.jvm`: `:domain`, `:usecases`, `:data` in Layer-Based; `:<feature>:domain`, `:<feature>:usecases`, `:core:common` in Feature-First).
+To verify test falsifiability deterministically without slowing down PR feedback loops or coupling to Android/AGP tooling, **PITest** (`info.solidsoft.pitest` `1.19.0`) is encapsulated in the declarative Gradle convention plugin `meteomarto.jvm.pitest` (`gradle/plugins/.../JvmPitestConventionPlugin.kt`) and applied via `alias(libs.plugins.meteomarto.jvm.pitest)` strictly to pure Kotlin/JVM modules (`org.jetbrains.kotlin.jvm`: `:domain`, `:usecases`, `:data` in Layer-Based; `:<feature>:domain`, `:<feature>:usecases`, `:core:common` in Feature-First).
 
 ### Global Kill-Switch (`pitest.enabled`)
 - Controlled in `gradle.properties` via `pitest.enabled=true` (default).

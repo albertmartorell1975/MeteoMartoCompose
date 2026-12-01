@@ -99,7 +99,7 @@ roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi
 roborazzi-rule = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule", version.ref = "roborazzi" }
 roborazzi-scanner = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose-preview-scanner-support", version.ref = "roborazzi" }
 roborazzi-composable-scanner = { group = "io.github.sergio-sastre.ComposablePreviewScanner", name = "android", version = "0.9.3" }
-# Convention plugin dependencies (build-logic)
+# Convention plugin dependencies (gradle/plugins)
 pitest-gradlePlugin = { group = "info.solidsoft.pitest", name = "info.solidsoft.pitest.gradle.plugin", version.ref = "pitest" }
 
 [bundles]

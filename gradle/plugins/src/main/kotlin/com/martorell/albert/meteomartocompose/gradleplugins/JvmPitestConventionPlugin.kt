@@ -1,4 +1,4 @@
-package com.martorell.albert.meteomartocompose.buildlogic
+package com.martorell.albert.meteomartocompose.gradleplugins
 
 import info.solidsoft.gradle.pitest.PitestPlugin
 import info.solidsoft.gradle.pitest.PitestPluginExtension
