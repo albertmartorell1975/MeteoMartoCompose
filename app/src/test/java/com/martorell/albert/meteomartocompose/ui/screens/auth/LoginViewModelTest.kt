@@ -65,12 +65,9 @@ class LoginViewModelTest {
         viewModel.onEmailChange("invalid")
         viewModel.onEmailBlur()
         assertTrue(viewModel.state.value.showEmailError)
-        assertEquals("invalid", savedStateHandle.get<String>(LoginViewModel.KEY_EMAIL))
-        assertEquals(true, savedStateHandle.get<Boolean>(LoginViewModel.KEY_SHOW_EMAIL_ERROR))
 
         viewModel.onEmailFocus()
         assertFalse(viewModel.state.value.showEmailError)
-        assertEquals(false, savedStateHandle.get<Boolean>(LoginViewModel.KEY_SHOW_EMAIL_ERROR))
 
         viewModel.onPasswordChange("123")
         viewModel.onPasswordBlur()
@@ -87,41 +84,35 @@ class LoginViewModelTest {
         assertTrue(viewModel.state.value.showEmailError)
         assertTrue(viewModel.state.value.showPasswordError)
 
-        // Security invariant: only email & email-error flag are persisted; never password or visibility
-        assertEquals(
-            setOf(LoginViewModel.KEY_EMAIL, LoginViewModel.KEY_SHOW_EMAIL_ERROR),
-            savedStateHandle.keys(),
-        )
+        // Security invariant: savedStateHandle never persists password
+        val invalidPersistedValues = savedStateHandle.keys().map { savedStateHandle.get<Any?>(it) }
+        assertFalse(invalidPersistedValues.contains("123"))
 
-        val restoredValidVm = createViewModel(
-            SavedStateHandle(
-                mapOf(
-                    LoginViewModel.KEY_EMAIL to "albert@meteomarto.com",
-                    LoginViewModel.KEY_SHOW_EMAIL_ERROR to true,
-                ),
-            ),
-        )
-        val restoredValid = restoredValidVm.state.value
+        val restoredInvalid = createViewModel(savedStateHandle).state.value
+        assertEquals("invalid", restoredInvalid.email)
+        assertEquals("", restoredInvalid.password)
+        assertTrue(restoredInvalid.showEmailError)
+        assertFalse(restoredInvalid.isPasswordVisible)
+        assertFalse(restoredInvalid.canSubmit)
+
+        val validDraftHandle = SavedStateHandle()
+        val validDraftVm = createViewModel(validDraftHandle)
+        validDraftVm.onEmailChange("albert@meteomarto.com")
+        validDraftVm.onPasswordChange("secret123")
+        validDraftVm.onPasswordVisibilityChange(true)
+        assertTrue(validDraftVm.state.value.canSubmit)
+
+        // Security invariant: savedStateHandle never persists password or visibility flag
+        val validPersistedValues = validDraftHandle.keys().map { validDraftHandle.get<Any?>(it) }
+        assertFalse(validPersistedValues.contains("secret123"))
+        assertFalse(validPersistedValues.contains(true))
+
+        val restoredValid = createViewModel(validDraftHandle).state.value
         assertEquals("albert@meteomarto.com", restoredValid.email)
         assertEquals("", restoredValid.password)
         assertFalse(restoredValid.showEmailError)
         assertFalse(restoredValid.isPasswordVisible)
         assertFalse(restoredValid.canSubmit)
-
-        val restoredInvalidVm = createViewModel(
-            SavedStateHandle(
-                mapOf(
-                    LoginViewModel.KEY_EMAIL to "invalid-draft",
-                    LoginViewModel.KEY_SHOW_EMAIL_ERROR to true,
-                ),
-            ),
-        )
-        val restoredInvalid = restoredInvalidVm.state.value
-        assertEquals("invalid-draft", restoredInvalid.email)
-        assertEquals("", restoredInvalid.password)
-        assertTrue(restoredInvalid.showEmailError)
-        assertFalse(restoredInvalid.isPasswordVisible)
-        assertFalse(restoredInvalid.canSubmit)
     }
 
     @Test
@@ -156,8 +147,10 @@ class LoginViewModelTest {
             assertEquals(LoginEvent.LoginSuccess, awaitItem())
             assertFalse(viewModel.state.value.isLoading)
             assertEquals(listOf(email to password), authRepository.logInCalls)
-            assertEquals("", savedStateHandle.get<String>(LoginViewModel.KEY_EMAIL))
-            assertEquals(false, savedStateHandle.get<Boolean>(LoginViewModel.KEY_SHOW_EMAIL_ERROR))
+
+            val restoredAfterSuccess = createViewModel(savedStateHandle).state.value
+            assertEquals("", restoredAfterSuccess.email)
+            assertFalse(restoredAfterSuccess.showEmailError)
         }
     }
 
@@ -182,7 +175,10 @@ class LoginViewModelTest {
             assertFalse(finalState.isLoading)
             assertTrue(finalState.canSubmit)
             assertEquals(email, finalState.email)
-            assertEquals(email, savedStateHandle.get<String>(LoginViewModel.KEY_EMAIL))
+
+            val restoredAfterError = createViewModel(savedStateHandle).state.value
+            assertEquals(email, restoredAfterError.email)
+            assertFalse(restoredAfterError.showEmailError)
         }
     }
 }
