@@ -55,6 +55,7 @@ class FakeAuthRepository : AuthRepository {
     val isUserLoggedInFlow = MutableStateFlow(false)
     var logInResult: Result<UserDomain?, DomainError> =
         Result.Success(UserDomain(uid = "1", email = "test@test.com", name = "Test User"))
+    var onLogIn: (suspend (String, String) -> Result<UserDomain?, DomainError>)? = null
     var signUpResult: Result<UserDomain?, DomainError> =
         Result.Success(UserDomain(uid = "1", email = "test@test.com", name = "Test User"))
     var isLoggedIn: Boolean = false
@@ -73,7 +74,7 @@ class FakeAuthRepository : AuthRepository {
 
     override suspend fun logIn(email: String, password: String): Result<UserDomain?, DomainError> {
         logInCalls += email to password
-        return logInResult
+        return onLogIn?.invoke(email, password) ?: logInResult
     }
 
     override suspend fun userLogged(): Boolean {
