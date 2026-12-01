@@ -85,3 +85,29 @@ No blocking findings identified.
 ## 4. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
 
 N/A — Feature accepted and ready for `workflow-documenter`.
+
+
+---
+
+## Validation Iteration 2 — PR `#20` Review Round `#1` (`review-fix` Mode)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Contract**: `docs/features/auth-login-overhaul/spec.md` + `docs/features/auth-login-overhaul/validator/pr-review.md` (`## PR Review Round #1`)
+> **Iteration**: 2 (`wt/val-auth-login-r1`, Round `#1` delta `4a0c9e3..147d2eb`, cumulative `3ce12bd..147d2eb`)
+
+### 1. 4-Level Validation Matrix (Iteration 2)
+
+| Validation Level | Status | Summary & Evidence |
+| :--- | :---: | :--- |
+| **1. Round #1 Findings & Spec Contract** | `PASS` | All 4 findings in `pr-review.md` Round `#1` satisfied cleanly with zero spec regressions: `@Immutable` removed from `LoginUiState` & `LoginEvent`; `onLoginClick()` simplified to `try/finally` `isLoading = false` reset (propagating `CancellationException`); `KEY_EMAIL` & `KEY_SHOW_EMAIL_ERROR` changed to `private const val` with decoupled `LoginViewModelTest` (`3/3` `@Test`, `0` private-key references); `LoginScreen.onLoginClick` dismisses active snackbar before invoking `viewModel.onLoginClick()`. Existing KDoc preserved untouched; `authSubGraph.kt:24` kept unchanged. |
+| **2. Security & Scope Discipline** | `PASS` | Round `#1` diff touches strictly 5 files (`LoginViewModel.kt`, `LoginScreen.kt`, `LoginViewModelTest.kt`, `feature_list.json`, `PROGRESS.md`); `0` edits to `spec.md`, `pr-review.md`, `authSubGraph.kt`, `strings.xml`, `FakeAuthSources.kt`, `ui/designsystem/**`, `60/60` PNGs, `:domain`, `:data`, `:usecases`, or durable docs. Password & visibility remain strictly in-memory. |
+| **3. Compiler Evidence, Lint & Architecture** | `PASS` | Independently verified on JDK `21.0.11`: `assemblePreDebug --no-daemon` (`1m 40s`, `0` warnings); `testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`32s`, `0` lint warnings on modified files); uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks --no-daemon` (`2m 18s`: `:app` `97/97` = `37` pure JVM + `60/60` Roborazzi `unchanged`, `:domain` `1/1`, `:usecases` `3/3`, `:data` `3/3`). All 18 Mandatory REVISE Triggers pass; `LoginViewModelTest` `3/3 KEEP`. PITest `SKIPPED` (`0` pure-JVM module changes). |
+| **4. Runtime & Process Death (`emulator-5554` API `37`)** | `PASS` | Probe 4B on `LoginScreen` (`PID 8547 -> killed=true -> 8747`, `0` crashes) restored `"albert@meteomarto.com"`, wiped password, and disabled `"Login"`; `Login -> Terms -> Probe 4B (PID 8334 -> 8547) -> Back` preserved `"albert@meteomarto.com"`; live Finding 4 retry verified `"Connectivity error"` + `"Accept"` snackbar visible right before tapping `"Login"` (no field edit), dismissed within `250ms` with immediate transition into `SubGraphs.Dashboard`, followed by Logout restoring `email == ""` and `0` `logcat` errors. Cleanup `--reset-only`: `always_finish_activities=0 \| Night mode: no`. |
+
+### 2. Non-Blocking Observations (Iteration 2)
+* `LoginViewModelTest.kt`: Decoupling from private keys cleanly removes key-name coupling; the defensive `!validateEmailUseCase(restoredEmail)` guard in `createInitialState()` remains intact.
+* `LoginScreen.kt`: `onEmailChange`, `onPasswordChange`, and `onLoginClick` dismiss active snackbars; `onTermsClick`/`onSignUpClick` rely on `Short` auto-dismiss (harmless and outside Round `#1` scope).
+
+### 3. Implementation Repair Brief
+N/A — Accepted and ready for Round `#1` consolidation and push to PR `#20`.
