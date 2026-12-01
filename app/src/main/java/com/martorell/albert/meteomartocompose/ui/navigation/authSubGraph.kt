@@ -1,5 +1,7 @@
 package com.martorell.albert.meteomartocompose.ui.navigation
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.navigation
@@ -19,6 +21,7 @@ fun NavGraphBuilder.authSubGraph(
                 goToTerms = appState::navigateToTerms,
                 goToDashboard = appState::navigateToDashboard,
                 goToSignUp = appState::navigateToSignUp,
+                modifier = Modifier.fillMaxSize(),
             )
         }
 
