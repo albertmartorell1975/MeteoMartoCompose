@@ -20,9 +20,6 @@ sealed class AuthScreens {
     data object Login : AuthScreens()
 
     @Serializable
-    data object Terms : AuthScreens()
-
-    @Serializable
     data object SignUp : AuthScreens()
 }
 

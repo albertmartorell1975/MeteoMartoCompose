@@ -42,7 +42,7 @@ flowchart TD
 | `ui/navigation/Destinations.kt` | Type-safe Kotlinx Serialization route definitions (`SubGraphs`, `AuthScreens`, `DashboardScreens`) and tab-switching helper `navigatePoppingUpToStartDestination<T>`. | **No** (contracts only) |
 | `ui/navigation/TopLevelRoute.kt` | `@Immutable` descriptor pairing a top-level route with `@StringRes titleRes` and `ImageVector icon`. | **No** (value descriptor) |
 | `ui/navigation/HomeNavGraph.kt` | Authenticated `SubGraphs.Dashboard` graph (`CityForecast`, `Favorites`, `HighTemperatureAlert` dialog + deep link). | No (graph wiring) |
-| `ui/navigation/authSubGraph.kt` | Unauthenticated `SubGraphs.Auth` graph (`Login`, `SignUp`, `Terms`). | No (graph wiring) |
+| `ui/navigation/authSubGraph.kt` | Unauthenticated `SubGraphs.Auth` graph (`Login`, `SignUp`). | No (graph wiring) |
 | `ui/navigation/shared/TopAppBarCustom.kt` | 100% stateless top app bar rendering `MmText.TitleLarge` with optional Back navigation and Logout actions. | **No** (stateless UI) |
 | `ui/designsystem/components/MmNavigation.kt` | Design System adaptive navigation shell switching automatically between compact Bottom Navigation Bar (`< 600dp`) and expanded Navigation Rail (`>= 600dp`), decoupled from `NavDestination` via `isItemSelected`. | **No** (stateless DS component) |
 
@@ -62,7 +62,7 @@ Separating `AppState` from `AppShellState` keeps Compose/Navigation infrastructu
   * Annotated `@Stable` and instantiated once via `rememberAppState()`.
   * Owns live UI infrastructure: `navController`, `snackbarHostState`, `coroutineScope`, `windowSizeClass` (`currentWindowAdaptiveInfo().windowSizeClass`), and `fabState`.
   * **Delegates** chrome and tab-selection queries to `AppShellState` (`shellChrome`, `isTopLevelRouteSelected(entry, route)`).
-  * Exposes **intent-driven navigation actions** (`onNavItemClick`, `navigateToDashboard`, `navigateToAuth`, `navigateToSignUp`, `navigateToTerms`, `navigateToCityForecast`, `navigateToHighTemperatureAlert`, `navigateUp`) plus `dashboardBackStackEntryOrNull(currentEntry)` so sub-graphs never manipulate raw `NavOptionsBuilder` flags directly.
+  * Exposes **intent-driven navigation actions** (`onNavItemClick`, `navigateToDashboard`, `navigateToAuth`, `navigateToSignUp`, `navigateToCityForecast`, `navigateToHighTemperatureAlert`, `navigateUp`) plus `dashboardBackStackEntryOrNull(currentEntry)` so sub-graphs never manipulate raw `NavOptionsBuilder` flags directly.
 
 ---
 
@@ -70,7 +70,7 @@ Separating `AppState` from `AppShellState` keeps Compose/Navigation infrastructu
 
 `Destinations.kt` defines two sub-graphs (`SubGraphs.Auth` and `SubGraphs.Dashboard`) with primitive, process-death-safe arguments only:
 
-* **`SubGraphs.Auth`** (`startDestination = AuthScreens.Login`): `Login`, `SignUp`, `Terms`.
+* **`SubGraphs.Auth`** (`startDestination = AuthScreens.Login`): `Login`, `SignUp`.
 * **`SubGraphs.Dashboard`** (`startDestination = DashboardScreens.CityForecast()`):
   * **`DashboardScreens.CityForecast(val cityName: String? = null)`**: Unified forecast destination serving both modes:
     * `cityName == null` (or blank, normalized via `CityForecast.fromCityName(...)`) -> **Current Location** mode (`isFavoriteDetail == false`).

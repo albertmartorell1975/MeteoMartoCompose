@@ -119,12 +119,6 @@ class AppState(
         }
     }
 
-    fun navigateToTerms() {
-        navController.navigate(AuthScreens.Terms) {
-            launchSingleTop = true
-        }
-    }
-
     fun navigateToCityForecast(cityName: String?) {
         navController.navigate(DashboardScreens.CityForecast.fromCityName(cityName)) {
             launchSingleTop = true
