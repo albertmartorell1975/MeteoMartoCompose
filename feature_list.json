@@ -250,7 +250,7 @@
     "depends_on": [
       "auth-splash-overhaul"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": "planner",
     "spec_path": "docs/features/auth-login-overhaul/spec.md",
     "validation_path": "docs/features/auth-login-overhaul/validator/validation-report.md",
@@ -258,7 +258,14 @@
       "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
       "Pure JVM LoginViewModel tests using manual Fakes verify credential validation, SavedStateHandle restoration, and DomainError states."
     ],
-    "evidence": [],
+    "evidence": [
+      "PASS: .\\gradlew.bat assemblePreDebug --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 5s (full Hilt DI graph with SavedStateHandle in LoginViewModel, resources, Manifest, and APK verified; 0 compiler warnings on modified files).",
+      "PASS: .\\gradlew.bat testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 3s (Configuration cache entry stored; :app:testPreDebugUnitTest 97/97 passed across 17 classes = 37 pure JVM unit tests including LoginViewModelTest 3/3 + 60 Roborazzi previews, 0 failed, 0 skipped; lint-results-preDebug.xml 0 warnings on LoginViewModel.kt, LoginScreen.kt, authSubGraph.kt, FakeAuthSources.kt, LoginViewModelTest.kt, and strings.xml).",
+      "PASS: .\\gradlew.bat :domain:test :usecases:test :data:test --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 24s (:domain:test 1/1, :usecases:test 3/3, :data:test 3/3; total 44 pure JVM unit tests across all modules, 0 failed, 0 skipped).",
+      "PASS: .\\gradlew.bat :app:verifyRoborazziPreDebug --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 12s (results-summary.json: total=60, recorded=0, added=0, changed=0, unchanged=60; 0 snapshot PNG diffs).",
+      "PASS: Hygiene invariants -> 0 matches for delay(, buttonEnabled, loginUnchecked, validUser, loginChecked, loginStatus, init {, or R.string in LoginViewModel.kt; 0 matches for collectAsState(, LaunchedEffect(Unit), Color(0x, State<, .height(MeteoMartoTheme.dimensions.buttonHeight), or wildcard imports in LoginScreen.kt; 0 matches for login_failure or title_login_snack_bar in app/src/; 0 io.mockk and 0 RobolectricTestRunner in app/src/test/; 0 KDoc comments authored on LoginViewModel.kt or LoginScreen.kt; 0 edits to ui/designsystem/**, app/src/test/snapshots/** (60/60 PNGs intact), SignUp*, Terms*, MainActivity.kt, AndroidManifest.xml, di/**, :domain, :data, :usecases, spec.md, or durable Markdown docs.",
+      "PASS (Independent Validator Iteration 1 & Stage 4 Documenter — JDK 21.0.11 & emulator-5554 API 37): workflow-validator returned accept across all 4 levels (assemblePreDebug 1m 26s, testPreDebugUnitTest lintPreDebug 52s with 0 warnings on modified files, uncached :app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks 1m 56s with 97/97 :app, 60/60 Roborazzi unchanged, 1/1 :domain, 3/3 :usecases, 3/3 :data, LoginViewModelTest 3/3 KEEP; Before/After Probe 4B verified legacy FAIL PID 3836->4465 -> post-impl PASS PID 7347->8637 restoring email while clearing password/visibility & disabling Login, invalid-email Probe 4B PID 9035->9258 PASS, Login->Terms->Probe 4B PID 8637->8805->Back PASS, OS Light/Dark DayBaselinePalette visual audit & IME scroll PASS, offline svc wifi/data disable -> Connectivity error snackbar -> edit dismiss -> restore PASS, live Demo Access LoginSuccess -> Dashboard -> Logout clearing KEY_EMAIL PASS with 0 logcat errors); workflow-documenter added concise English KDoc (+20/-0) to LoginViewModel.kt and LoginScreen.kt with post-KDoc compilePreDebugKotlin PASS."
+    ],
     "notes": "Reference docs/ui/screens/meteomarto_login_atmospheric/. Enforce Screen/Content hoisting, SavedStateHandle/rememberSaveable form survival, safe Compose side-effects, DomainError->UiText mappers, and passive ViewModel init. Benchmark note: before Stage 2 implementation, run a one-time baseline Probe 4B (am kill) on legacy LoginScreen while LoginViewModelTest is green to capture Before/After Process Death evidence."
   },
   {

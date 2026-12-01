@@ -6,7 +6,7 @@
 * **`id`:** `auth-login-overhaul`
 * **`area`:** `auth`
 * **`depends_on`:** `["auth-splash-overhaul"]`
-* **`status`:** `in_progress`
+* **`status`:** `accepted`
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
 * **GitHub Issue:** `#19` (`[auth-login-overhaul] Rebuild Login screen and validation flow against Stitch layout`)
 * **Base Branch:** `feature/MM-02-design-system` (`base_sha`: `15b990541c03f422deda5156898f7e4b1b05ffc3`)
@@ -179,16 +179,16 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check & Baseline Benchmark:**
+- [x] **MANDATORY Pre-Check & Baseline Benchmark:**
   - Read `AGENTS.md`, `CONSTRAINTS.md`, `DESIGN.md`, `viewmodel-architecture-governance`, `compose-state-hoisting`, `compose-side-effects`, `compose-modifier-and-layout-style`, `compose-state-authoring`, `compose-navigation-architecture`, `edge-to-edge`, `design-system-governance`, `kotlin-flow-state-event-modeling`, `kotlin-coroutines-structured-concurrency`, `testing-setup`, and `kotlin-style`.
   - Confirm `git status` is clean in the isolated implementation worktree and do **NOT** write any `/** ... */` KDoc comments (strictly deferred to `workflow-documenter`).
   - Do **NOT** touch `ui/designsystem/**`, `ui/MeteoMartoComposeLayout.kt`, `ui/screens/auth/{SignUpScreen,SignUpViewModel,TermsScreen}.kt`, `ui/screens/{city,favorites}/**`, `MainActivity.kt`, `AndroidManifest.xml`, `di/**`, `:domain`, `:data`, `:usecases`, or `app/src/test/snapshots/**` (`60/60` PNGs intact).
   - **One-Time Baseline Probe 4B Benchmark (`feature_list.json`):** Confirm (or coordinate with `workflow-orchestrator` before editing) that a one-time baseline Probe 4B (`am kill com.martorell.albert.meteomartocompose`) has been captured on the legacy `LoginScreen` while legacy `LoginViewModelTest` passes, documenting that legacy `LoginScreen` loses typed email input across process death.
-- [ ] **Database / Models / Domain / Data / UseCase:** `N/A` — zero changes to `:domain`, `:data`, `:usecases`, `di/**`, or Room persistence.
-- [ ] **Resources (`:app` — `app/src/main/res/values/strings.xml`):**
+- [x] **Database / Models / Domain / Data / UseCase:** `N/A` — zero changes to `:domain`, `:data`, `:usecases`, `di/**`, or Room persistence.
+- [x] **Resources (`:app` — `app/src/main/res/values/strings.xml`):**
   - Remove orphaned unreferenced `<string name="login_failure">Login failure</string>` and `<string name="title_login_snack_bar">Login failure</string>`.
   - Keep all active shared/login strings untouched (`login_title`, `label_email_text_field`, `placeholder_email_text_field`, `label_password_text_field`, `placeholder_password_text_field`, `visibility_password`, `login`, `terms_and_conditions`, `sign_up_call_to_action`, `action_login_snack_bar`, `error_invalid_email`, `error_invalid_password`).
-- [ ] **Passive, Process-Death-Safe `LoginViewModel` (`:app` — `ui/screens/auth/LoginViewModel.kt`):**
+- [x] **Passive, Process-Death-Safe `LoginViewModel` (`:app` — `ui/screens/auth/LoginViewModel.kt`):**
   - Declare top-level `@Immutable data class LoginUiState(val email: String = "", val password: String = "", val showEmailError: Boolean = false, val showPasswordError: Boolean = false, val isPasswordVisible: Boolean = false, val isLoading: Boolean = false, val isSubmitEnabled: Boolean = false)` with computed `val canSubmit: Boolean get() = isSubmitEnabled && !isLoading`.
   - Declare top-level `@Immutable sealed interface LoginEvent` with `data object LoginSuccess : LoginEvent` and `data class LoginError(val error: DomainError) : LoginEvent`.
   - Update `@HiltViewModel class LoginViewModel @Inject constructor(private val loginInteractors: LoginInteractors, private val savedStateHandle: SavedStateHandle) : ViewModel()`:
@@ -211,7 +211,7 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
            - `is Result.Success` -> clear `savedStateHandle[KEY_EMAIL] = ""`, `savedStateHandle[KEY_SHOW_EMAIL_ERROR] = false`, `_state.update { it.copy(isLoading = false) }`, `_events.send(LoginEvent.LoginSuccess)`.
            - `is Result.Error` -> `_state.update { it.copy(isLoading = false) }`, `_events.send(LoginEvent.LoginError(result.error))`.
     - Place `companion object { internal const val KEY_EMAIL = "login_email"; internal const val KEY_SHOW_EMAIL_ERROR = "login_show_email_error" }` at the very bottom of `LoginViewModel` (`kotlin-style` §1).
-- [ ] **Stitch Atmospheric `LoginScreen` & `LoginContent` (`:app` — `ui/screens/auth/LoginScreen.kt`):**
+- [x] **Stitch Atmospheric `LoginScreen` & `LoginContent` (`:app` — `ui/screens/auth/LoginScreen.kt`):**
   - Extract all ambient backdrop alphas/offsets/radius fractions to private named constants (zero inline `Color(0x...)` literals, zero wildcard imports, zero unused imports).
   - Refactor `LoginScreen(...)`:
     - Collect `val state by viewModel.state.collectAsStateWithLifecycle()`.
@@ -225,10 +225,10 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
     - Build scrollable centered form `Column` with `safeDrawingPadding()` placed BEFORE `verticalScroll(rememberScrollState())`, inner `Column` constrained by `Modifier.widthIn(max = MeteoMartoTheme.dimensions.maxContentWidth).fillMaxWidth()`, `HeadlineMedium` title (`textAlign = TextAlign.Center`), Email `MmTextField` with `ImeAction.Next` -> `passwordFocusRequester.requestFocus()`, Password `MmTextField` with `FocusRequester`, visibility `IconToggleButton` (`48dp` target), and `ImeAction.Done` -> hide keyboard + `onLoginClick()`, guarded focus-blur tracking (`private class FocusBlurTracker` via `remember { FocusBlurTracker() }` so initial composition never triggers spurious blur errors), height-flexible `MmPrimaryButton(modifier = Modifier.fillMaxWidth(), enabled = state.canSubmit)` (zero fixed `.height(...)`), height-flexible `MmTertiaryButton` footer links (`Terms and conditions`, `Create a new user`), and direct sibling `if (state.isLoading) { MmLoadingOverlay(modifier = Modifier.fillMaxSize()) }`.
     - Format all 3+ call `modifier` chains multiline (`compose-modifier-and-layout-style` §5).
     - Add stateless previews wrapped in `MeteoMartoComposeLayout`: `LoginScreenPreview` (`@MmPreview` + `@MmDevicePreview`), `LoginScreenValidationErrorPreview` (`@MmPreview`), and `LoginScreenLoadingPreview` (`@MmPreview`).
-- [ ] **Navigation Wiring (`:app` — `ui/navigation/authSubGraph.kt`):**
+- [x] **Navigation Wiring (`:app` — `ui/navigation/authSubGraph.kt`):**
   - Update `composable<AuthScreens.Login>` to pass `modifier = Modifier.fillMaxSize()` into `LoginScreen(...)` (caller owns viewport sizing).
-- [ ] **UI Design Assets & Folders:** `N/A` — no drawable conversions; never convert `docs/ui/screens/meteomarto_login_atmospheric/screen.png` into a drawable.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** `N/A` — no drawable conversions; never convert `docs/ui/screens/meteomarto_login_atmospheric/screen.png` into a drawable.
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: **`3` cohesive pure-JVM `@Test` methods** in `LoginViewModelTest.kt` (`<= 3`/class, `0` net increase over the `3` legacy tests; Manual Fakes + `MainDispatcherRule` + Turbine + `SavedStateHandle`; `0` MockK, `0` Robolectric in unit tests, `0` screen screenshot tests, `0` cross-layer duplication).
   - *Fake support update (`app/src/test/java/com/martorell/albert/meteomartocompose/testutil/fakes/FakeAuthSources.kt`)*: Add optional `var onLogIn: (suspend (String, String) -> Result<UserDomain?, DomainError>)? = null` on `FakeAuthRepository` invoked inside `logIn(...)` before falling back to `logInResult`.
   - *Planned `*Test.kt` file (`app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/auth/LoginViewModelTest.kt` — `3` `@Test` methods)*:
@@ -236,7 +236,7 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
     2. `onLoginClick guards against double submission while loading and emits LoginSuccess clearing saved draft` — suspends `FakeAuthRepository.onLogIn` on a `CompletableDeferred`, verifies intermediate `isLoading == true` & `canSubmit == false`, calls `onLoginClick()` a second time while in flight and asserts `authRepository.logInCalls.size == 1`, then completes `Result.Success` and asserts `LoginEvent.LoginSuccess`, `isLoading == false`, and cleared `SavedStateHandle[KEY_EMAIL]` / `KEY_SHOW_EMAIL_ERROR`.
     3. `onLoginClick emits LoginError event and re-enables submission when authentication fails` — stubs `Result.Error(DomainError.Auth.InvalidCredentials)`, calls `onLoginClick()`, and asserts `LoginEvent.LoginError(DomainError.Auth.InvalidCredentials)`, `isLoading == false`, `canSubmit == true`, and preserved email draft in both `state` and `SavedStateHandle`.
   - *Existing test preservation*: All existing pure JVM unit tests (`37` in `:app`, `1` in `:domain`, `3` in `:usecases`, `3` in `:data` -> `44` total) and all `60/60` Design System Roborazzi previews MUST remain passing with `0` snapshot diffs.
-- [ ] **Compiler Self-Verification & Hygiene Invariants (MANDATORY — JDK 21):**
+- [x] **Compiler Self-Verification & Hygiene Invariants (MANDATORY — JDK 21):**
   - `./gradlew assemblePreDebug --no-daemon` (verifies Hilt DI graph with `SavedStateHandle` in `LoginViewModel`, resources, Manifest, APK, and `0` compiler warnings on modified/new files).
   - `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`:app:testPreDebugUnitTest` `97/97` = `37` pure JVM unit tests + `60` Roborazzi previews; `0` lint warnings on all modified files).
   - `./gradlew :domain:test :usecases:test :data:test --no-daemon` (`1/1`, `3/3`, `3/3`).
@@ -254,9 +254,9 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `auth-login-overhaul` scope (`WIP=1`) and `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (no fake delays or hardcoded stubs; `LoginScreen` visually aligned with `docs/ui/screens/meteomarto_login_atmospheric/` under immutable `DayBaselinePalette` without the extraneous floating hamburger menu artifact).
-- [ ] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #6 Passive ViewModel, Trigger #7 Atomic `update`, Trigger #8 Zero `R.string` in ViewModel, Trigger #12 Screen/Content + Previews + zero hardcoded root `.fillMaxSize()`, Trigger #13 `CancellationException` rethrow & `companion object` at bottom, Trigger #15 Dead Code/Orphaned Resources, Trigger #16 Named Constants, Trigger #18 Process Death `SavedStateHandle` + JVM restoration test) and password non-persistence security policy are respected across all files.
-- [ ] `@compiler` verification evidence is present and valid; pure JVM unit tests (`testing-setup`) verify real behavior within the strict Test Budget (`3` cohesive `@Test` methods in `LoginViewModelTest.kt` `<= 3`/class, `0` MockK, `0` Robolectric in unit tests, `60/60` Roborazzi Design System snapshots untouched).
-- [ ] On an active emulator, Level 4 verification passes across every scenario in Section 4 (recorded in Validation Report §3.3), including: Before/After Baseline vs. Post-Implementation Probe 4B (`am kill com.martorell.albert.meteomartocompose`, `PID_AFTER != PID_BEFORE`) proving `email` draft survival and secure `password` clearing, Probe 4A (`always_finish_activities = 1 -> 0`), `Login -> Terms/SignUp -> Back` navigation & process-death recovery, OS Light + OS Dark Mode `DayBaselinePalette` pinning, IME focus/scroll behavior, inline validation errors, offline `svc wifi/data disable` -> `DomainError.Network.NoInternet` (`R.string.error_connectivity`) snackbar + dismissal + connectivity restore, invalid-credentials snackbar, and live `LoginSuccess -> Dashboard -> Logout` using root `README.md` §"Demo Access" confirming saved draft clearing (or Level 4 recorded as `SKIPPED (headless)`).
-- [ ] Structured validation report written to `docs/features/auth-login-overhaul/validator/validation-report.md`.
+- [x] Implementation stays strictly within `auth-login-overhaul` scope (`WIP=1`) and `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (no fake delays or hardcoded stubs; `LoginScreen` visually aligned with `docs/ui/screens/meteomarto_login_atmospheric/` under immutable `DayBaselinePalette` without the extraneous floating hamburger menu artifact).
+- [x] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #6 Passive ViewModel, Trigger #7 Atomic `update`, Trigger #8 Zero `R.string` in ViewModel, Trigger #12 Screen/Content + Previews + zero hardcoded root `.fillMaxSize()`, Trigger #13 `CancellationException` rethrow & `companion object` at bottom, Trigger #15 Dead Code/Orphaned Resources, Trigger #16 Named Constants, Trigger #18 Process Death `SavedStateHandle` + JVM restoration test) and password non-persistence security policy are respected across all files.
+- [x] `@compiler` verification evidence is present and valid; pure JVM unit tests (`testing-setup`) verify real behavior within the strict Test Budget (`3` cohesive `@Test` methods in `LoginViewModelTest.kt` `<= 3`/class, `0` MockK, `0` Robolectric in unit tests, `60/60` Roborazzi Design System snapshots untouched).
+- [x] On an active emulator, Level 4 verification passes across every scenario in Section 4 (recorded in Validation Report §3.3), including: Before/After Baseline vs. Post-Implementation Probe 4B (`am kill com.martorell.albert.meteomartocompose`, `PID_AFTER != PID_BEFORE`) proving `email` draft survival and secure `password` clearing, Probe 4A (`always_finish_activities = 1 -> 0`), `Login -> Terms/SignUp -> Back` navigation & process-death recovery, OS Light + OS Dark Mode `DayBaselinePalette` pinning, IME focus/scroll behavior, inline validation errors, offline `svc wifi/data disable` -> `DomainError.Network.NoInternet` (`R.string.error_connectivity`) snackbar + dismissal + connectivity restore, invalid-credentials snackbar, and live `LoginSuccess -> Dashboard -> Logout` using root `README.md` §"Demo Access" confirming saved draft clearing (or Level 4 recorded as `SKIPPED (headless)`).
+- [x] Structured validation report written to `docs/features/auth-login-overhaul/validator/validation-report.md`.
