@@ -59,7 +59,7 @@ class ExceptionMapperTest {
     }
 
     @Test
-    fun `safeCall rethrows CancellationException to preserve structured concurrency`() = runTest {
+    fun `safeCall and toDomainError rethrow CancellationException to preserve structured concurrency`() = runTest {
         try {
             safeCall<Unit> { throw CancellationException("cancelled") }
             fail("Expected CancellationException to be rethrown by safeCall")
@@ -70,6 +70,13 @@ class ExceptionMapperTest {
         try {
             safeSyncCall<Unit> { throw CancellationException("cancelled") }
             fail("Expected CancellationException to be rethrown by safeSyncCall")
+        } catch (_: CancellationException) {
+            // Expected
+        }
+
+        try {
+            RuntimeException("wrapped", CancellationException("cancelled")).toDomainError()
+            fail("Expected CancellationException to be rethrown by toDomainError")
         } catch (_: CancellationException) {
             // Expected
         }
