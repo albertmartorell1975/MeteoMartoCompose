@@ -2,6 +2,7 @@ plugins {
     id("java-library")
     alias(libs.plugins.jetbrains.kotlin.jvm)
     alias(libs.plugins.dokka)
+    alias(libs.plugins.meteomarto.jvm.pitest)
 }
 java {
     sourceCompatibility = JavaVersion.VERSION_21

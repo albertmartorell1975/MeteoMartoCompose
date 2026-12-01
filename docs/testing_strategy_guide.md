@@ -100,7 +100,31 @@ Because `flavors.gradle` defines `pre` and `pro` product flavors, always target 
 
 # Optional Jacoco coverage report (output: app/build/reports/jacoco/jacocoTestReport/html/index.html)
 ./gradlew :app:jacocoTestReport --no-daemon
+
+# Opt-in targeted PITest mutation testing (pure Kotlin/JVM modules only: :domain, :usecases, :data)
+./gradlew :data:pitest "-PpitestTargetClasses=com.martorell.albert.meteomartocompose.data.util.ExceptionMapper*" --configuration-cache
 ```
+
+## 5. Opt-In Scoped Mutation Testing (PITest — Pure JVM Modules)
+
+To verify test falsifiability deterministically without slowing down PR feedback loops or coupling to Android/AGP tooling, **PITest** (`info.solidsoft.pitest` `1.19.0`) is encapsulated in the declarative Gradle convention plugin `meteomarto.jvm.pitest` (`gradle/plugins/.../JvmPitestConventionPlugin.kt`) and applied via `alias(libs.plugins.meteomarto.jvm.pitest)` strictly to pure Kotlin/JVM modules (`org.jetbrains.kotlin.jvm`: `:domain`, `:usecases`, `:data` in Layer-Based; `:<feature>:domain`, `:<feature>:usecases`, `:core:common` in Feature-First).
+
+### Global Kill-Switch (`pitest.enabled`)
+- Controlled in `gradle.properties` via `pitest.enabled=true` (default).
+- To disable PITest completely across **all** modules (so neither the plugin nor any `pitest` tasks are registered, and `workflow-validator` immediately records `SKIPPED`), set:
+  ```properties
+  pitest.enabled=false
+  ```
+- You can also disable it for a single CLI invocation without editing `gradle.properties` via `"-Ppitest.enabled=false"`.
+- PITest never executes automatically during `assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, or `.github/workflows/gate.yml`.
+
+### Core Rules
+- **Pure JVM Only (Never Android Modules)**: `:app` (and any `com.android.library` module) is intentionally excluded to prevent AGP/Compose/KSP friction. UI and ViewModel logic remain covered by Pure JVM unit tests + `workflow-validator`'s Adversarial Audit.
+- **Diff-Scoped Execution**: Always pass `-PpitestTargetClasses=<pkg>.<File>*` with a trailing `*` glob (to include Kotlin `Companion`, `*Kt`, and coroutine/lambda `$invoke$1` classes). Scoped runs execute in ~1 second of PITest analysis with Gradle Configuration Cache enabled.
+- **No Numeric Threshold Gates**: Never add a fixed `mutationThreshold` percentage. `workflow-validator` inspects only `SURVIVED` and `NO_COVERAGE` entries in `<module>/build/reports/pitest/mutations.xml` (visual HTML report in `index.html`), discards known Kotlin bytecode noise (`inline fun` / `$$forInline` `NO_COVERAGE`, compiler synthetics) and intentional `NO_COVERAGE` under the *Zero Trivial Tests Mandate*, and proposes surgical fixes (preferring 1 extra assertion inside an existing `@Test` over adding new `@Test` methods).
+- **Known Limitations**:
+  - Kotlin `inline` functions (e.g., `safeCall` / `safeSyncCall` in `ExceptionMapper.kt`) are inlined into `*Test.class` at compile time, so PITest reports `NO_COVERAGE` on their `*Kt.class` body even when tested. Keep `inline` wrappers thin and delegate branching logic to regular functions (e.g., `toDomainError()`).
+  - `DEFAULTS` mutators do not remove non-void fluent operators (e.g., `.distinctUntilChanged()`), so PITest complements — rather than replaces — adversarial test review.
 
 ### Snapshot Regeneration Triggers (`design-system-governance` §4)
 Run `./gradlew :app:recordRoborazziPreDebug --no-daemon` followed immediately by `./gradlew :app:verifyRoborazziPreDebug --no-daemon` whenever:
