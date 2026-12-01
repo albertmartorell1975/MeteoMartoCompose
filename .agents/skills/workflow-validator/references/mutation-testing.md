@@ -8,7 +8,7 @@ Load this reference **only** when `git diff --name-only` touches production `.kt
 
 - **Global Kill-Switch (`pitest.enabled`)**: Check `gradle.properties` first. If `pitest.enabled=false`, immediately record `Mutation Testing (PITest): SKIPPED (disabled via pitest.enabled=false)` and proceed without invoking Gradle.
 - **Eligibility (by Gradle plugin type, never module name)**:
-  - **Eligible**: Any pure Kotlin/JVM module (`org.jetbrains.kotlin.jvm`, no `com.android.*`) applying PITest or a project convention plugin (e.g. `alias(libs.plugins.meteomarto.jvm.pitest)` on `:domain`, `:usecases`, `:data` in Layer-Based, or `:<feature>:domain`, `:<feature>:usecases`, `:core:common` in Feature-First).
+  - **Eligible**: Any pure Kotlin/JVM module (`org.jetbrains.kotlin.jvm`, no `com.android.*`) applying PITest or a project convention plugin (e.g. `alias(libs.plugins.<project>.jvm.pitest)` on `:domain`, `:usecases`, `:data` in Layer-Based, or `:<feature>:domain`, `:<feature>:usecases`, `:core:common` in Feature-First).
   - **Excluded (always `SKIPPED`)**: Android modules (`com.android.application`, `com.android.library`, such as `:app`, `:<feature>:presentation`, or Android-library `:<feature>:data`). Presentation/ViewModel logic continues to rely on the Validator's manual Adversarial Audit.
 - **`review-fix` Mode Scoping**: When validating PR Review Round `#N`, target **strictly the Round `#N` delta** (`git diff feature/<feature-id>...HEAD`). Never mutate pre-existing files untouched in Round `#N`.
 
