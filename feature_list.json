@@ -250,7 +250,7 @@
     "depends_on": [
       "auth-splash-overhaul"
     ],
-    "status": "accepted",
+    "status": "in_progress",
     "require_review_after": "planner",
     "spec_path": "docs/features/auth-login-overhaul/spec.md",
     "validation_path": "docs/features/auth-login-overhaul/validator/validation-report.md",
