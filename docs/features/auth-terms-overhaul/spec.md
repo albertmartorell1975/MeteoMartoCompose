@@ -6,7 +6,7 @@
 * **`id`:** `auth-terms-overhaul`
 * **`area`:** `auth`
 * **`depends_on`:** `["auth-login-overhaul"]`
-* **`status`:** `in_progress`
+* **`status`:** `accepted`
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
 * **GitHub Issue:** `#21` (`[auth-terms-overhaul] Retire Terms and Conditions screen and unused Auth route`)
 * **Base Branch:** `feature/MM-02-design-system` (`base_sha`: `dabf8012346f41fa292f22176b5e79f38e370a96`)
@@ -127,28 +127,28 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:**
+- [x] **MANDATORY Pre-Check:**
   - Read `AGENTS.md`, `CONSTRAINTS.md`, `compose-modifier-and-layout-style`, `compose-navigation-architecture`, `testing-setup`, and `kotlin-style`.
   - Confirm `git status` is clean in the isolated implementation worktree and do **NOT** edit any `/** ... */` KDoc comments (deferred to `workflow-documenter`) or any durable Markdown files / `docs/ui/screens/meteomarto_termes_i_condicions/` (deferred to Stage 5 Consolidation).
   - Do **NOT** touch `ui/designsystem/**`, `ui/MeteoMartoComposeLayout.kt`, `ui/navigation/{Navigation,AppShellState,HomeNavGraph,TopLevelRoute}.kt`, `ui/navigation/shared/TopAppBarCustom.kt`, `ui/screens/auth/{LoginViewModel,SignUpScreen,SignUpViewModel}.kt`, `ui/screens/{city,favorites}/**`, `MainActivity.kt`, `AndroidManifest.xml`, `di/**`, `:domain`, `:data`, `:usecases`, `app/src/test/**`, or `app/src/test/snapshots/**` (`60/60` PNGs intact).
-- [ ] **Retire `TermsScreen` (`:app`):**
+- [x] **Retire `TermsScreen` (`:app`):**
   - Delete `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/auth/TermsScreen.kt`.
-- [ ] **Clean Navigation Contracts (`:app`):**
+- [x] **Clean Navigation Contracts (`:app`):**
   - `app/src/main/java/com/martorell/albert/meteomartocompose/ui/navigation/Destinations.kt`: remove `@Serializable data object Terms : AuthScreens()`.
   - `app/src/main/java/com/martorell/albert/meteomartocompose/ui/navigation/AppState.kt`: remove `fun navigateToTerms()`.
   - `app/src/main/java/com/martorell/albert/meteomartocompose/ui/navigation/authSubGraph.kt`: remove `import com.martorell.albert.meteomartocompose.ui.screens.auth.TermsScreen`, remove `goToTerms = appState::navigateToTerms` from `LoginScreen(...)`, and remove the `composable<AuthScreens.Terms> { ... }` block.
-- [ ] **Clean `LoginScreen` (`:app` — `ui/screens/auth/LoginScreen.kt`):**
+- [x] **Clean `LoginScreen` (`:app` — `ui/screens/auth/LoginScreen.kt`):**
   - Remove `goToTerms: () -> Unit` parameter from `LoginScreen` and `onTermsClick = goToTerms` from its `LoginContent(...)` call.
   - Remove `onTermsClick: () -> Unit` parameter from `LoginContent`.
   - Remove the `"Terms and conditions"` `MmTertiaryButton` and unwrap the now-single-child `Column` so the `"Create a new user"` `MmTertiaryButton` sits directly below `Spacer(modifier = Modifier.height(spacing.extraLarge))` (preserving `modifier = Modifier.widthIn(min = dimensions.buttonMinWidth)` and `enabled = !state.isLoading`).
   - Remove `onTermsClick = {}` from `LoginScreenPreview`, `LoginScreenValidationErrorPreview`, and `LoginScreenLoadingPreview`.
   - Verify zero unused imports remain and preserve existing KDoc comments verbatim.
-- [ ] **Clean Orphaned Resources (`:app` — `app/src/main/res/values/strings.xml`):**
+- [x] **Clean Orphaned Resources (`:app` — `app/src/main/res/values/strings.xml`):**
   - Remove `<string name="terms_and_conditions">...</string>`, `<string name="terms_conditions_content">...</string>`, and `<string name="accept">Accept</string>`.
-- [ ] **Testing & Integration (Closed Test Plan):**
+- [x] **Testing & Integration (Closed Test Plan):**
   - *Budget:* **`0` new `@Test` methods**.
   - *Existing Tests & Snapshots Preserved:* All `97/97` `:app` tests (`37` pure JVM + `60` Roborazzi previews) and `7/7` `:domain/:usecases/:data` tests (`1/1`, `3/3`, `3/3`) continue to pass with `0` modified PNGs.
-- [ ] **Compiler Self-Verification (MANDATORY — JDK 21):**
+- [x] **Compiler Self-Verification (MANDATORY — JDK 21):**
   - Run `./gradlew assemblePreDebug --no-daemon` (verify full Hilt DI graph, Compose compilation, resources, and `0` compiler warnings on modified files).
   - Run `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (verify `97/97` `:app` tests pass and `0` lint warnings on modified files).
   - Run `./gradlew :domain:test :usecases:test :data:test --no-daemon` (verify `1/1`, `3/3`, `3/3`).
@@ -160,8 +160,8 @@ No persistence changes required.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `auth-terms-overhaul` retirement scope (`WIP=1`: `TermsScreen.kt` deleted + `Destinations.kt`, `AppState.kt`, `authSubGraph.kt`, `LoginScreen.kt`, `strings.xml` modified), with `ui/designsystem/**` and all `60/60` Design System Roborazzi PNGs untouched.
-- [ ] Zero remaining code or resource references to `TermsScreen`, `AuthScreens.Terms`, `navigateToTerms`, `goToTerms`, `onTermsClick`, `terms_and_conditions`, `terms_conditions_content`, or `<string name="accept">` across `app/src/` (`Trigger #15` dead code/resources clean), and `LoginContent` has no redundant single-child `Column` wrapper.
-- [ ] `@compiler` verification evidence is independently re-run on JDK 21 (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug`, uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks`) confirming `97/97` `:app` (`37` pure JVM + `60/60` Roborazzi `unchanged`), `7/7` pure JVM modules, `0` lint warnings on modified files, and `0` new `@Test` methods per Closed Test Plan.
-- [ ] On an active emulator (`emulator-5554`), Level 4 Journeys J1–J3 pass: `LoginScreen` renders cleanly in OS Light and OS Dark Mode under immutable `DayBaselinePalette` with `"Create a new user"` intact and zero `"Terms and conditions"` link, `Login -> SignUp -> Back` navigation works cleanly, and Probe 4B (`am kill` with `PID_AFTER != PID_BEFORE`) on `AuthScreens.Login` preserves the email draft with `0` uncaught exceptions/Binder errors in `logcat` (recorded in Validation Report §3.3).
-- [ ] Structured validation report written to `docs/features/auth-terms-overhaul/validator/validation-report.md`.
+- [x] Implementation stays strictly within `auth-terms-overhaul` retirement scope (`WIP=1`: `TermsScreen.kt` deleted + `Destinations.kt`, `AppState.kt`, `authSubGraph.kt`, `LoginScreen.kt`, `strings.xml` modified), with `ui/designsystem/**` and all `60/60` Design System Roborazzi PNGs untouched.
+- [x] Zero remaining code or resource references to `TermsScreen`, `AuthScreens.Terms`, `navigateToTerms`, `goToTerms`, `onTermsClick`, `terms_and_conditions`, `terms_conditions_content`, or `<string name="accept">` across `app/src/` (`Trigger #15` dead code/resources clean), and `LoginContent` has no redundant single-child `Column` wrapper.
+- [x] `@compiler` verification evidence is independently re-run on JDK 21 (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug`, uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks`) confirming `97/97` `:app` (`37` pure JVM + `60/60` Roborazzi `unchanged`), `7/7` pure JVM modules, `0` lint warnings on modified files, and `0` new `@Test` methods per Closed Test Plan.
+- [x] On an active emulator (`emulator-5554`), Level 4 Journeys J1–J3 pass: `LoginScreen` renders cleanly in OS Light and OS Dark Mode under immutable `DayBaselinePalette` with `"Create a new user"` intact and zero `"Terms and conditions"` link, `Login -> SignUp -> Back` navigation works cleanly, and Probe 4B (`am kill` with `PID_AFTER != PID_BEFORE`) on `AuthScreens.Login` preserves the email draft with `0` uncaught exceptions/Binder errors in `logcat` (recorded in Validation Report §3.3).
+- [x] Structured validation report written to `docs/features/auth-terms-overhaul/validator/validation-report.md`.

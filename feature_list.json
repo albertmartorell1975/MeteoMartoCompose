@@ -278,7 +278,7 @@
     "depends_on": [
       "auth-login-overhaul"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": "planner",
     "spec_path": "docs/features/auth-terms-overhaul/spec.md",
     "validation_path": "docs/features/auth-terms-overhaul/validator/validation-report.md",
@@ -286,7 +286,14 @@
       "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
       "Verify zero remaining TermsScreen/AuthScreens.Terms/navigateToTerms/orphaned string references across app/src/, clean LoginScreen layout without Terms link, and Login -> SignUp -> Back + Probe 4B email draft survival."
     ],
-    "evidence": [],
+    "evidence": [
+      "PASS: .\\gradlew.bat assemblePreDebug --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 56s (full Hilt DI graph, Compose compilation, resources, and app-pre-debug.apk verified; 0 compiler warnings on modified files).",
+      "PASS: .\\gradlew.bat testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 15s (Configuration cache entry stored; :app:testPreDebugUnitTest 97/97 passed across 17 classes = 37 pure JVM + 60 Roborazzi previews, 0 failed, 0 skipped; lint-results-preDebug.xml 0 warnings on Destinations.kt, AppState.kt, authSubGraph.kt, LoginScreen.kt, and modified strings.xml lines).",
+      "PASS: .\\gradlew.bat :domain:test :usecases:test :data:test --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 23s (:domain:test 1/1, :usecases:test 3/3, :data:test 3/3 = 7/7, 0 failed, 0 skipped).",
+      "PASS: .\\gradlew.bat :app:verifyRoborazziPreDebug --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 2s (results-summary.json: total=60, recorded=0, added=0, changed=0, unchanged=60; 0 snapshot PNG diffs).",
+      "PASS: Hygiene invariants -> 0 matches across app/src/ for Terms, TermsScreen, navigateToTerms, goToTerms, onTermsClick, terms_and_conditions, terms_conditions_content, R.string.accept, or name=\"accept\"; 0 KDoc edits; 0 new @Test methods (per Closed Test Plan); exact 6 scoped code/resource files changed (+8/-143); 0 edits to spec.md, durable docs, docs/ui/screens/meteomarto_termes_i_condicions/, ui/designsystem/**, app/src/test/**, or app/src/test/snapshots/** (60/60 PNGs intact).",
+      "PASS (Independent Validator Iteration 1 & Stage 4 Documenter — JDK 21.0.11 & emulator-5554 API 37): workflow-validator returned accept across all 4 levels (assemblePreDebug 1m 28s, testPreDebugUnitTest lintPreDebug 27s with 0 warnings on modified files, uncached :app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks 2m 4s with 97/97 :app, 60/60 Roborazzi unchanged, 1/1 :domain, 3/3 :usecases, 3/3 :data; live OS Light/Dark DayBaselinePalette visual audit verified zero Terms link & Create a new user intact, Login -> SignUp -> Back PASS, Probe 4A & Probe 4B PASS on AuthScreens.Login PID 13090->13370 preserving email draft and AuthScreens.SignUp PID 12844->13090 with 0 logcat errors); workflow-documenter synced LoginContent KDoc (d10761d, +1/-1) with post-KDoc compilePreDebugKotlin PASS and Stage 5 updated DESIGN.md, docs/navigation-shell.md, docs/build-brief.md, and deleted docs/ui/screens/meteomarto_termes_i_condicions/."
+    ],
     "notes": "Developer product decision pivot: neither Login nor SignUp persists or gates Terms acceptance and the content is placeholder Lorem ipsum, so TermsScreen, AuthScreens.Terms, AppState.navigateToTerms(), authSubGraph Terms route, LoginScreen Terms button/callbacks, and 3 orphaned strings (terms_and_conditions, terms_conditions_content, accept) are retired. Stage 5 Consolidation updates DESIGN.md, docs/navigation-shell.md, docs/build-brief.md, and deletes docs/ui/screens/meteomarto_termes_i_condicions/."
   },
   {

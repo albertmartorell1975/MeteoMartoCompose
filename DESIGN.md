@@ -142,7 +142,6 @@ Thermal telemetry values retain high-contrast semantic accents (`#D32F2F` for ma
 | `SplashScreen` | Static | `DayBaseline` | `meteomarto_splash_welcome/` |
 | `LoginScreen` | Static | `DayBaseline` | `meteomarto_login_atmospheric/` |
 | `SignUpScreen` (`Register`) | Static | `DayBaseline` | `meteomarto_registre_create_user/` |
-| `TermsScreen` | Static | `DayBaseline` | `meteomarto_termes_i_condicions/` |
 | `FavoritesScreen` (List & Empty State) | Static | `DayBaseline` | `meteomarto_llista_de_preferits_atmospheric/` |
 | `CityForecastScreen` (Current City & Favorite Detail) | Dynamic | Resolved by precedence | `meteomarto_previsi_ciutat_atmospheric/` |
 | `ErrorForecastScreen` | Static | `DayBaseline` | `meteomarto_error_previsi_ciutat/` |

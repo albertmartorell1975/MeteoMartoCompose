@@ -11,7 +11,7 @@
 ## Current Workaround / Existing System
 
 The repository already delivers a functional Android application (`Layer-Based`: `:domain`, `:usecases`, `:data`, `:app`) with:
-- Firebase Authentication (`Splash`, `Login`, `SignUp`, `Terms`, `Logout`).
+- Firebase Authentication (`Splash`, `Login`, `SignUp`, `Logout`; legacy `Terms` screen retired).
 - Current-location weather retrieval via OpenWeather API, Room caching, and background/foreground high-temperature alerts governed by Firebase Remote Config (`MM-01`).
 - Favorites list & detail viewing.
 - Initial `Fnd*` / `Mm*` Design System components, Roborazzi preview scanning, Dokka, and JaCoCo (`MM-02`).
@@ -43,7 +43,7 @@ To be finalized into `feature_list.json` during `@harness-starter`, the moderniz
 1. **Baseline & Security Hygiene**: Reconcile branch alignment (`develop` vs. `feature/MM-02-design-system` JDK/JVM config), migrate API secrets to `secrets-gradle-plugin` + `local.defaults.properties`, and establish the CI quality gate (`.github/workflows/gate.yml`).
 2. **Domain, Data & Room Modernization**: Introduce pure `:domain` `DomainError`, OpenWeather `WeatherCondition` mapping, `weatherConditionId` + `isNight` fields with an explicit Room schema migration, and SSOT repository/data source cleanup.
 3. **Dynamic Design System & Asset Alignment**: Implement the 5 KISS `SimpleWeatherPalette` themes (`DayBaseline`, `Sunny`, `Rain`, `Night`, `ExtremeAlert`), enforce `12.sp` minimum typography on `Roboto Flex`, convert/install `docs/ui/resources/*.webp` into `app/src/main/res/drawable/`, and align `Mm*` components + Roborazzi Design System snapshots.
-4. **Navigation, Auth & Core Screens Overhaul**: Refactor Navigation Compose (`AppState` + unified `CityForecastScreen` for current location and favorite detail), rebuild Auth (`Splash`, `Login`, `Register`, `Terms`), `CityForecastScreen`, `FavoritesScreen`, `HighTemperatureAlertScreen`, `ErrorForecastScreen`, and `LogoutDialog` against Stitch layouts and `viewmodel-architecture-governance`.
+4. **Navigation, Auth & Core Screens Overhaul**: Refactor Navigation Compose (`AppState` + unified `CityForecastScreen` for current location and favorite detail), rebuild Auth (`Splash`, `Login`, `Register`; legacy `Terms` retired), `CityForecastScreen`, `FavoritesScreen`, `HighTemperatureAlertScreen`, `ErrorForecastScreen`, and `LogoutDialog` against Stitch layouts and `viewmodel-architecture-governance`.
 5. **Pragmatic Testing Alignment**: Migrate unit tests toward manual Fakes and strict test budgets (`testing-setup` v2.4.0), retire screen-level `*ScreenshotTest.kt` files, and update `docs/testing_strategy_guide.md`.
 
 ## Validation Plan
