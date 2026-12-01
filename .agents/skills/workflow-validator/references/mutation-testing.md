@@ -1,14 +1,15 @@
 # Scoped Mutation Testing Protocol (`workflow-validator` — Level 3 Opt-In)
 
-Load this reference **only** when `git diff --name-only` touches production `.kt` files inside pure Kotlin/JVM modules (`org.jetbrains.kotlin.jvm`). If no pure-JVM production files changed — or the repository does not configure PITest — record `Mutation Testing (PITest): SKIPPED` in 0 seconds without invoking Gradle.
+Load this reference **only** when `git diff --name-only` touches production `.kt` files inside pure Kotlin/JVM modules (`org.jetbrains.kotlin.jvm`). If no pure-JVM production files changed, if `gradle.properties` sets `pitest.enabled=false`, or if the repository does not configure PITest — record `Mutation Testing (PITest): SKIPPED` in 0 seconds without invoking Gradle.
 
 ---
 
-## 1. Module Eligibility & Topology Independence
+## 1. Module Eligibility, Kill-Switch & Topology Independence
 
-Eligibility is determined strictly by **Gradle plugin type**, never by module name:
-- **Eligible**: Any pure Kotlin/JVM module (`org.jetbrains.kotlin.jvm`, no `com.android.*`) where `info.solidsoft.pitest` is configured (e.g. `:domain`, `:usecases`, `:data` in Layer-Based, or `:<feature>:domain`, `:<feature>:usecases`, `:core:common` in Feature-First).
-- **Excluded (always `SKIPPED`)**: Android modules (`com.android.application`, `com.android.library`, such as `:app`, `:<feature>:presentation`, or Android-library `:<feature>:data`). Presentation/ViewModel logic continues to rely on the Validator's manual Adversarial Audit.
+- **Global Kill-Switch (`pitest.enabled`)**: Check `gradle.properties` first. If `pitest.enabled=false`, immediately record `Mutation Testing (PITest): SKIPPED (disabled via pitest.enabled=false)` and proceed without invoking Gradle.
+- **Eligibility (by Gradle plugin type, never module name)**:
+  - **Eligible**: Any pure Kotlin/JVM module (`org.jetbrains.kotlin.jvm`, no `com.android.*`) applying PITest or a project convention plugin (e.g. `alias(libs.plugins.meteomarto.jvm.pitest)` on `:domain`, `:usecases`, `:data` in Layer-Based, or `:<feature>:domain`, `:<feature>:usecases`, `:core:common` in Feature-First).
+  - **Excluded (always `SKIPPED`)**: Android modules (`com.android.application`, `com.android.library`, such as `:app`, `:<feature>:presentation`, or Android-library `:<feature>:data`). Presentation/ViewModel logic continues to rely on the Validator's manual Adversarial Audit.
 - **`review-fix` Mode Scoping**: When validating PR Review Round `#N`, target **strictly the Round `#N` delta** (`git diff feature/<feature-id>...HEAD`). Never mutate pre-existing files untouched in Round `#N`.
 
 ---

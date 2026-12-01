@@ -107,7 +107,16 @@ Because `flavors.gradle` defines `pre` and `pro` product flavors, always target 
 
 ## 5. Opt-In Scoped Mutation Testing (PITest — Pure JVM Modules)
 
-To verify test falsifiability deterministically without slowing down PR feedback loops or coupling to Android/AGP tooling, **PITest** (`info.solidsoft.pitest` `1.19.0`) is isolated in `gradle/pitest.gradle` and auto-applied strictly to pure Kotlin/JVM modules (`org.jetbrains.kotlin.jvm`: `:domain`, `:usecases`, `:data` in Layer-Based; `:<feature>:domain`, `:<feature>:usecases`, `:core:common` in Feature-First).
+To verify test falsifiability deterministically without slowing down PR feedback loops or coupling to Android/AGP tooling, **PITest** (`info.solidsoft.pitest` `1.19.0`) is encapsulated in the declarative `build-logic` convention plugin `meteomarto.jvm.pitest` (`build-logic/convention/.../JvmPitestConventionPlugin.kt`) and applied via `alias(libs.plugins.meteomarto.jvm.pitest)` strictly to pure Kotlin/JVM modules (`org.jetbrains.kotlin.jvm`: `:domain`, `:usecases`, `:data` in Layer-Based; `:<feature>:domain`, `:<feature>:usecases`, `:core:common` in Feature-First).
+
+### Global Kill-Switch (`pitest.enabled`)
+- Controlled in `gradle.properties` via `pitest.enabled=true` (default).
+- To disable PITest completely across **all** modules (so neither the plugin nor any `pitest` tasks are registered, and `workflow-validator` immediately records `SKIPPED`), set:
+  ```properties
+  pitest.enabled=false
+  ```
+- You can also disable it for a single CLI invocation without editing `gradle.properties` via `"-Ppitest.enabled=false"`.
+- PITest never executes automatically during `assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, or `.github/workflows/gate.yml`.
 
 ### Core Rules
 - **Pure JVM Only (Never Android Modules)**: `:app` (and any `com.android.library` module) is intentionally excluded to prevent AGP/Compose/KSP friction. UI and ViewModel logic remain covered by Pure JVM unit tests + `workflow-validator`'s Adversarial Audit.
