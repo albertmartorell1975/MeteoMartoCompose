@@ -122,7 +122,10 @@ fun LoginScreen(
         onPasswordFocus = viewModel::onPasswordFocus,
         onPasswordBlur = viewModel::onPasswordBlur,
         onPasswordVisibilityChange = viewModel::onPasswordVisibilityChange,
-        onLoginClick = viewModel::onLoginClick,
+        onLoginClick = {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            viewModel.onLoginClick()
+        },
         onTermsClick = goToTerms,
         onSignUpClick = goToSignUp,
         modifier = modifier,

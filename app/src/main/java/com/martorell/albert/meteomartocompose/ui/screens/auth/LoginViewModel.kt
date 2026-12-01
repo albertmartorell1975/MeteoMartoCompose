@@ -1,6 +1,5 @@
 package com.martorell.albert.meteomartocompose.ui.screens.auth
 
-import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -8,7 +7,6 @@ import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.usecases.login.LoginInteractors
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +22,6 @@ import javax.inject.Inject
  *
  * Non-secret email draft state is restored across process death, whereas password and visibility reset cleanly.
  */
-@Immutable
 data class LoginUiState(
     val email: String = "",
     val password: String = "",
@@ -39,7 +36,6 @@ data class LoginUiState(
 }
 
 /** Single-consumer one-shot navigation and error events emitted by [LoginViewModel]. */
-@Immutable
 sealed interface LoginEvent {
     data object LoginSuccess : LoginEvent
     data class LoginError(val error: DomainError) : LoginEvent
@@ -166,21 +162,18 @@ class LoginViewModel @Inject constructor(
                     email = snapshot.email,
                     password = snapshot.password,
                 )
-            } catch (cancellation: CancellationException) {
+            } finally {
                 _state.update { current -> current.copy(isLoading = false) }
-                throw cancellation
             }
 
             when (result) {
                 is Result.Success -> {
                     savedStateHandle[KEY_EMAIL] = ""
                     savedStateHandle[KEY_SHOW_EMAIL_ERROR] = false
-                    _state.update { current -> current.copy(isLoading = false) }
                     _events.send(LoginEvent.LoginSuccess)
                 }
 
                 is Result.Error -> {
-                    _state.update { current -> current.copy(isLoading = false) }
                     _events.send(LoginEvent.LoginError(result.error))
                 }
             }
@@ -200,7 +193,7 @@ class LoginViewModel @Inject constructor(
     }
 
     companion object {
-        internal const val KEY_EMAIL = "login_email"
-        internal const val KEY_SHOW_EMAIL_ERROR = "login_show_email_error"
+        private const val KEY_EMAIL = "login_email"
+        private const val KEY_SHOW_EMAIL_ERROR = "login_show_email_error"
     }
 }
