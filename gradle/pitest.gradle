@@ -1,0 +1,47 @@
+// PITest mutation testing for pure Kotlin/JVM modules only (org.jetbrains.kotlin.jvm).
+// Works identically in Layer-Based (:domain, :usecases, :data) and Feature-First
+// (:<feature>:domain, :<feature>:usecases, :core:common) topologies without touching
+// Android/AGP modules (:app, :presentation, or Android Library :data).
+//
+// Targeted usage (quote the full flag so PowerShell, Bash, and Zsh parse identically):
+//   ./gradlew :data:pitest "-PpitestTargetClasses=com.martorell.albert.meteomartocompose.data.util.ExceptionMapper*" --configuration-cache
+subprojects {
+    pluginManager.withPlugin("org.jetbrains.kotlin.jvm") {
+        apply plugin: "info.solidsoft.pitest"
+
+        def targetClassesProvider = providers.gradleProperty("pitestTargetClasses")
+            .map { raw ->
+                raw.split(",")
+                    .collect { it.trim() }
+                    .findAll { !it.isEmpty() }
+                    .toSet()
+            }
+            .orElse(["com.martorell.albert.meteomartocompose.*"] as Set)
+
+        pitest {
+            targetClasses.set(targetClassesProvider)
+            mutators.set(["DEFAULTS"] as Set)
+            outputFormats.set(["XML", "HTML"] as Set)
+            timestampedReports.set(false)
+            failWhenNoMutations.set(false)
+            useClasspathFile.set(true)
+            threads.set(Math.min(Runtime.runtime.availableProcessors(), 4))
+            avoidCallsTo.set([
+                "kotlin.jvm.internal",
+                "kotlin.ResultKt",
+                "kotlinx.coroutines.DebugProbesKt",
+            ] as Set)
+            excludedMethods.set([
+                "equals",
+                "hashCode",
+                "toString",
+                "copy",
+                'copy$default',
+                "component.*",
+                "values",
+                "valueOf",
+                "getEntries",
+            ] as Set)
+        }
+    }
+}

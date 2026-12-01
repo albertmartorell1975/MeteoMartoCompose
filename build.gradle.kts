@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.hilt.android) apply false
     alias(libs.plugins.google.services) apply false
     alias(libs.plugins.secrets.gradle.plugin) apply false
+    alias(libs.plugins.pitest) apply false
     alias(libs.plugins.dokka)
 }
 
@@ -29,3 +30,6 @@ tasks.withType<org.jetbrains.dokka.gradle.tasks.DokkaGenerateTask>().configureEa
         outputDirectory.set(layout.buildDirectory.dir("dokka/technical-reference"))
     }
 }
+
+// Opt-in PITest mutation testing isolated for pure Kotlin/JVM modules only.
+apply(from = rootProject.file("gradle/pitest.gradle"))
