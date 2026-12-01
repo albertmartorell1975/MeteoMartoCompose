@@ -99,6 +99,8 @@ roborazzi-compose = { group = "io.github.takahirom.roborazzi", name = "roborazzi
 roborazzi-rule = { group = "io.github.takahirom.roborazzi", name = "roborazzi-junit-rule", version.ref = "roborazzi" }
 roborazzi-scanner = { group = "io.github.takahirom.roborazzi", name = "roborazzi-compose-preview-scanner-support", version.ref = "roborazzi" }
 roborazzi-composable-scanner = { group = "io.github.sergio-sastre.ComposablePreviewScanner", name = "android", version = "0.9.3" }
+# Convention plugin dependencies (build-logic)
+pitest-gradlePlugin = { group = "info.solidsoft.pitest", name = "info.solidsoft.pitest.gradle.plugin", version.ref = "pitest" }
 
 [bundles]
 compose = [
@@ -132,9 +134,9 @@ kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", versi
 hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 # Design System Verification & Docs
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
-# Test coverage
+# Test coverage & opt-in mutation testing
 jacoco = { id = "jacoco" }
-pitest = { id = "info.solidsoft.pitest", version.ref = "pitest" }
+meteomarto-jvm-pitest = { id = "meteomarto.jvm.pitest" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
 google-services = { id = "com.google.gms.google-services", version.ref = "google-services" }
 secrets-gradle-plugin = { id = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", version.ref = "secrets-gradle-plugin" }
