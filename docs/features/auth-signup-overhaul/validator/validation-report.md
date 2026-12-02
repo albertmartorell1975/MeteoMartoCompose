@@ -71,3 +71,66 @@ Level 4 runtime probes (`J1–J5`, Probe 4A & Probe 4B) are **`SKIPPED (unrespon
 ## 4. Implementation Repair Brief
 
 N/A — Feature accepted and ready for `workflow-documenter`.
+
+
+---
+
+# Validation Report Addendum: Iteration 2 — Live Level 4 Runtime, Activity Recreation & Process Death
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Spec Contract**: `docs/features/auth-signup-overhaul/spec.md`
+> **Iteration**: 2 (Live Level 4 Runtime Verification on `emulator-5554`, API `37`, `wt/val-auth-signup-l4` @ `a0f7ba2`; Levels 1–3 passed in Iteration 1 with `0` behavioral code changes since, only Stage 4 KDoc `+20/-0` + post-KDoc `compilePreDebugKotlin` & `assemblePreDebug` PASS)
+
+---
+
+## 1. 4-Level Validation Matrix (Updated — Iteration 2)
+
+| Validation Level | Status (`PASS` / `FAIL` / `SKIPPED`) | Summary & Evidence |
+| :--- | :--- | :--- |
+| **1. Spec Contract & Acceptance Scenarios** | `PASS` | Verified in Iteration 1; all 5 live runtime Acceptance Scenarios (`J1–J5`) independently confirmed end-to-end on `emulator-5554` (API `37`) in Iteration 2. |
+| **2. Security & Scope Discipline** | `PASS` | Verified in Iteration 1; confirmed live on `emulator-5554` via Probe 4B (`PID 7736 -> 8471`) that plaintext `password` (`"Secret123"`) and `isPasswordVisible` (`true`) are NEVER persisted across OS LMK process death (`password == ""`, `isPasswordVisible == false`, `canSubmit == false`). Worktree `.worktrees/val-auth-signup-l4` remained strictly read-only (`git status --short` clean). |
+| **3. Compiler Evidence, Lint & Architecture** | `PASS` | Verified in Iteration 1 (JDK `21.0.11`, `0` compiler/lint warnings on touched files, `97/97` `:app`, `1/1` `:domain`, `3/3` `:usecases`, `3/3` `:data`, `60/60` Roborazzi `unchanged`, all 18 Mandatory REVISE Triggers PASS, `3/3` `@Test` `KEEP`) + post-KDoc `compilePreDebugKotlin` & `assemblePreDebug` PASS at `a0f7ba2`. |
+| **4. Runtime, Activity Recreation & Process Death (`@android-cli`)** | `PASS` | All 5 live journeys (`J1–J5`) executed cleanly on `emulator-5554` (API `37`, pre-installed `a0f7ba2` `preDebug` APK; physical device `adb-2C241JEHN09429` strictly untouched): visual parity verified via `android screen capture` + `read_file` against `docs/ui/screens/meteomarto_registre_create_user/screen.png` in OS Light & OS Dark Mode; IME `Next` Email -> Password traversal with zero keyboard overlap (`y <= 1243` above IME `y = 1428`); inline validation & focus-clear; Probe 4A (`always_finish_activities = 1 -> 0`, `PID 7736 -> 7736`, `0` crashes); Probe 4B Sub-probe 3a (`PID 7736 -> killed=true -> 8471`, valid draft preserved, password & visibility wiped, Back -> `Login`) and Sub-probe 3b (`PID 8471 -> killed=true -> 8711`, invalid draft + `"Invalid email format"` preserved); offline `Connectivity error` + edit dismissal; live Firebase `This email address is already in use.` (`meteomarto@gmail.com`) and `The password is too weak.` (5-char password) with zero throwaway accounts created and `0` `AndroidRuntime:E` / `JavaBinder:E` errors in `logcat`. |
+
+---
+
+## 2. Findings (Iteration 2)
+
+### 2.1 Blocking Findings (Critical / High / Medium)
+No blocking findings identified.
+
+### 2.2 Non-Blocking Code Review Observations (Low / Spec-Smells / Cross-OS Risks)
+
+* **Observation 1 (OS Dark Mode Status Bar Icon Legibility — Untouched `MainActivity.kt`)**: Visual inspection of `signup_dark.png` under `cmd uimode night yes` confirmed `SignUpScreen` itself remains 100% pinned to immutable `DayBaselinePalette` (`#F8F9FA` + soft morning-mist wash, zero dark-mode inversion of app surfaces or typography), **however** Android's system status bar icons (`clock`, `signal`, `wifi`, `battery`) inverted to light/white glyphs against the light `#F8F9FA` background. This stems from untouched `MainActivity.kt` calling default `enableEdgeToEdge()` (`SystemBarStyle.auto` follows OS night mode) rather than pinning `SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)`. Because `MainActivity.kt` is explicitly out of scope (`spec.md` §3 Explicitly Untouched Adjacent Files), this is non-blocking for `auth-signup-overhaul`, but recommended for a dedicated `MainActivity` edge-to-edge polish ticket.
+* **Observation 2 (API 37 `Probe 4A` In-Process `ViewModelStore` Retention)**: During `Probe 4A` (`always_finish_activities = 1`, `PID 7736 -> 7736`), `emulator-5554` (API `37`) restored `AuthScreens.SignUp` with `0` crashes and `email == "newuser@meteomarto.com"` intact, while in-memory `Secret123` remained populated across the `KEYCODE_HOME` -> Recents cycle (in-process `ViewModelStore` was not cleared by API 37's `always_finish_activities` path). True OS LMK Process Death (`Probe 4B`, `am kill`, `PID 7736 -> killed=true -> 8471`) immediately confirmed that `SavedStateHandle` never persists plaintext `password` or `isPasswordVisible` (`password == ""`, `isPasswordVisible == false`, `canSubmit == false`).
+* **Observation 3 (Carried Forward from Iteration 1)**: `LoginScreen.kt#L114` passes `onSignUpClick = goToSignUp` without calling `snackbarHostState.currentSnackbarData?.dismiss()`, whereas `SignUpScreen.kt` proactively dismisses active snackbars on `onLoginClick`. Non-blocking (`LoginScreen` behavior frozen by `spec.md` §2 Non-Goals).
+
+---
+
+## 3.2 Adversarial Attempts Log (Iteration 2 — Live Level 4)
+
+1. **Attempt — J1 Visual Parity & `DayBaselinePalette` Pinning (`OS Light` & `OS Dark`)**: Cold-launched `com.martorell.albert.meteomartocompose/.MainActivity` (`LaunchState: COLD`), navigated `Login -> SignUp`, captured `signup_light.png` (`cmd uimode night no`) and `signup_dark.png` (`cmd uimode night yes`, then immediately restored `no`), and visually inspected both via `read_file` against `docs/ui/screens/meteomarto_registre_create_user/screen.png` -> **Result**: `PASS` (`#F8F9FA` background + subtle top-start/mid-end morning-mist wash matching `LoginScreen`, centered `"Create a new user"` title, stacked outlined Email & Password fields with `126x126 px` / `48dp` eye toggle, disabled full-width pill `"Sign up"` CTA, centered `"Already have an account? Login"`, zero floating hamburger artifact, zero Terms link, zero dark-mode content inversion; noted pre-existing `MainActivity` status bar icon tint under OS Dark Mode in Observation 1).
+2. **Attempt — J1 IME `Next` Traversal, Keyboard Overlap, Inline Errors & Back-to-Login**: Focused Email, typed `"invalid"`, sent IME `Next` (`KEYCODE_ENTER`), verified Password gained focus (`state:["FOCUSED"]`, `"Password keyboard"` with `"Done"` IME action) and `"Invalid email format"` appeared while Password (`y=676..844`), `"Sign up"` (`y=907..1033`), and footer (`y=1117..1243`) remained completely above the soft keyboard (`y=1428..2400`); typed `"123"` + tapped IME `Done` (`994, 2196`) -> verified `"Password is too short"` appeared and keyboard hid; tapped Email -> verified `"Invalid email format"` cleared immediately on focus; tapped `"Already have an account? Login"` -> verified clean return to `AuthScreens.Login` -> **Result**: `PASS`.
+3. **Attempt — J2 Activity Recreation (`Probe 4A`, `always_finish_activities = 1 -> 0`)**: Populated `SignUpScreen` with `"newuser@meteomarto.com"`, `"Secret123"`, visibility toggle ON (`state:["CHECKED"]`), `"Sign up"` enabled (`FOCUSABLE`); executed `node .agents/skills/workflow-validator/scripts/run-probe.mjs --device=emulator-5554 --pkg=com.martorell.albert.meteomartocompose --mode=4a --expect-text="Create a new user" --expect-text="newuser@meteomarto.com"` -> **Result**: `PASS` (`PID 7736 -> 7736`, `RESTORE: recents-snapshot`, `CRASHES: 0`, `always_finish_activities=0` restored; see Observation 2 for API 37 in-process `ViewModelStore` retention).
+4. **Attempt — J3 Sub-probe 3a (True OS LMK Process Death, Valid Draft + Password Security Invariant)**: From the same populated state (`email="newuser@meteomarto.com"`, `password="Secret123"`, `isPasswordVisible=true`, `canSubmit=true`), executed `run-probe.mjs --mode=4b` (`KEYCODE_HOME` -> `am kill` -> Recents restore), then inspected `android layout` and pressed `KEYCODE_BACK` -> **Result**: `PASS` (`PID 7736 -> killed=true -> 8471`, `CRASHES: 0`; restored directly onto `AuthScreens.SignUp` with `email == "newuser@meteomarto.com"` intact, `password == ""`, `isPasswordVisible == false` (toggle unchecked), `canSubmit == false` (`Sign up` disabled); `KEYCODE_BACK` returned cleanly to `AuthScreens.Login`).
+5. **Attempt — J3 Sub-probe 3b (True OS LMK Process Death, Invalid Blurred Draft + Error Visibility)**: Navigated to `SignUpScreen`, typed `"invalid-signup"`, blurred via IME `Next` so `"Invalid email format"` displayed, executed `run-probe.mjs --mode=4b --expect-text="Create a new user" --expect-text="invalid-signup" --expect-text="Invalid email format"` -> **Result**: `PASS` (`PID 8471 -> killed=true -> 8711`, `CRASHES: 0`; restored directly onto `AuthScreens.SignUp` with BOTH `"invalid-signup"` AND `"Invalid email format"` intact).
+6. **Attempt — J4 Offline Network Error (`DomainError.Network.NoInternet`) & Active Snackbar Dismissal**: Disabled emulator connectivity (`svc wifi disable` & `svc data disable`), submitted `"offline-signup@meteomarto.com"` + `"Password123"` on `SignUpScreen`, verified `MmSnackbarHost` showed `"Connectivity error"` + `"Accept"` while retaining `"offline-signup@meteomarto.com"` and `canSubmit == true`, typed `"x"` in Email -> verified active snackbar dismissed immediately, then immediately restored `svc wifi enable` & `svc data enable` -> **Result**: `PASS`.
+7. **Attempt — J5 Live Firebase Typed `DomainError` Rejection (Zero Throwaway Accounts) & Logcat Audit**: With connectivity restored (`Wifi signal full`), submitted demo email `meteomarto@gmail.com` + `"Password123"` -> verified `MmSnackbarHost` displayed `"This email address is already in use."` + `"Accept"` (zero account created); re-entered clean `SignUpScreen` and submitted `"weak-pw-test@meteomarto.com"` + 5-char `"12345"` -> verified `MmSnackbarHost` displayed `"The password is too weak."` + `"Accept"` (zero account created); tapped `"Already have an account? Login"` while snackbar active -> verified snackbar dismissed and clean return to `AuthScreens.Login`; inspected `adb -s emulator-5554 logcat -d AndroidRuntime:E JavaBinder:E *:S` -> **Result**: `PASS` (`0` fatal/Binder errors; `run-probe.mjs --reset-only` confirmed `always_finish_activities=0 | Night mode: no`; `svc wifi enable` & `svc data enable` active; scratch PNGs deleted).
+
+---
+
+## 3.3 Level 4 Process Death & Recreation Matrix (`emulator-5554`, API `37`)
+
+| Destination / Stateful Flow | Probe 4A (`always_finish_activities = 1 -> 0`) | Probe 4B (`KEYCODE_HOME` -> `am kill` -> Recents) | Restored Route & State Evidence | Logcat (`AndroidRuntime:E` / `JavaBinder:E`) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Non-root `AuthScreens.SignUp` — Valid Draft + Password + Visibility ON (`J2` & `J3a`)** | `PASS` (`PID 7736 -> 7736`, recents-snapshot) | `PASS` (`PID 7736 -> killed=true -> 8471`, recents-snapshot) | Restored directly onto `AuthScreens.SignUp` (`"Create a new user"`): `email == "newuser@meteomarto.com"` intact; after Probe 4B `password == ""`, `isPasswordVisible == false`, `canSubmit == false`; `KEYCODE_BACK` returned cleanly to `AuthScreens.Login`. | `0` errors |
+| **Non-root `AuthScreens.SignUp` — Invalid Blurred Draft + Error Visibility (`J3b`)** | Covered via `J2` | `PASS` (`PID 8471 -> killed=true -> 8711`, recents-snapshot) | Restored directly onto `AuthScreens.SignUp` (`"Create a new user"`): BOTH `"invalid-signup"` AND `"Invalid email format"` preserved intact across LMK kill. | `0` errors |
+
+*(Emulator Hygiene Verified Post-Run: `always_finish_activities = 0`, `Night mode: no`, `svc wifi enable`, `svc data enable`. Physical device `adb-2C241JEHN09429` strictly untouched.)*
+
+---
+
+## 4. Implementation Repair Brief (Iteration 2)
+
+N/A — All 4 validation levels (including live Level 4 runtime journeys `J1–J5`, Probe 4A, and Probe 4B 3a/3b) are **PASS** with `VERDICT: accept`.
