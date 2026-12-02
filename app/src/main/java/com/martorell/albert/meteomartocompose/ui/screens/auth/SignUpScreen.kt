@@ -1,14 +1,13 @@
 package com.martorell.albert.meteomartocompose.ui.screens.auth
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -19,30 +18,38 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconToggleButton
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.martorell.albert.meteomartocompose.R
+import com.martorell.albert.meteomartocompose.ui.MeteoMartoComposeLayout
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevicePreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmLoadingOverlay
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPrimaryButton
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPreview
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmScaffold
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmTertiaryButton
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmText
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmTextField
@@ -50,212 +57,250 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.components.showMmS
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.mappers.toUiText
 
+/**
+ * Stateful sign-up route hosting [SignUpViewModel] state collection, lifecycle-aware one-shot event handling,
+ * and transient error snackbar feedback.
+ */
 @Composable
 fun SignUpScreen(
     snackbarHostState: SnackbarHostState,
     goToDashboard: () -> Unit,
     goToLogin: () -> Unit,
     modifier: Modifier = Modifier,
-    viewModel: SignUpViewModel = hiltViewModel<SignUpViewModel>(),
+    viewModel: SignUpViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val state = viewModel.state.collectAsState()
-
-    LaunchedEffect(state.value.validUser) {
-        if (state.value.validUser) {
-            goToDashboard()
-        }
-    }
-
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val state by viewModel.state.collectAsStateWithLifecycle()
     val signUpFailureAction = stringResource(R.string.action_login_snack_bar)
+    val latestGoToDashboard by rememberUpdatedState(goToDashboard)
+    val latestSignUpFailureAction by rememberUpdatedState(signUpFailureAction)
 
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is SignUpViewModel.SignUpEvent.SignUpError -> {
-                    snackbarHostState.showMmSnackbar(
-                        message = event.error.toUiText().asString(context),
-                        actionLabel = signUpFailureAction
-                    )
+    LaunchedEffect(viewModel.events, lifecycleOwner, snackbarHostState) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.events.collect { event ->
+                when (event) {
+                    SignUpEvent.SignUpSuccess -> latestGoToDashboard()
+                    is SignUpEvent.SignUpError -> {
+                        snackbarHostState.showMmSnackbar(
+                            message = event.error.toUiText().asString(context),
+                            actionLabel = latestSignUpFailureAction,
+                        )
+                    }
                 }
             }
         }
     }
 
     SignUpContent(
-        modifier = modifier,
-        goToLogin = goToLogin,
         state = state,
-        onEmailChange = {
+        onEmailChange = { email ->
             snackbarHostState.currentSnackbarData?.dismiss()
-            viewModel.setEmail(it)
+            viewModel.onEmailChange(email)
         },
-        onPasswordChange = {
+        onEmailFocus = viewModel::onEmailFocus,
+        onEmailBlur = viewModel::onEmailBlur,
+        onPasswordChange = { password ->
             snackbarHostState.currentSnackbarData?.dismiss()
-            viewModel.setPassword(it)
+            viewModel.onPasswordChange(password)
         },
-        onPasswordVisibilityChange = viewModel::setPasswordVisible,
-        signUpUnchecked = viewModel::signUpUnchecked,
-        onEmailBlur = viewModel::validateEmail,
-        onEmailFocus = viewModel::clearEmailError,
-        onPasswordBlur = viewModel::validatePassword,
-        onPasswordFocus = viewModel::clearPasswordError,
-        checkSignUp = viewModel::performSignUp,
-        signUpEnabled = viewModel::buttonEnabled,
+        onPasswordFocus = viewModel::onPasswordFocus,
+        onPasswordBlur = viewModel::onPasswordBlur,
+        onPasswordVisibilityChange = viewModel::onPasswordVisibilityChange,
+        onSignUpClick = {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            viewModel.onSignUpClick()
+        },
+        onLoginClick = {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            goToLogin()
+        },
+        modifier = modifier,
     )
 }
 
+/**
+ * Stateless sign-up screen layout rendering the atmospheric backdrop, validated email and password fields,
+ * primary submit button, secondary login navigation link, and additive loading overlay.
+ */
 @Composable
 fun SignUpContent(
-    modifier: Modifier = Modifier,
-    goToLogin: () -> Unit,
-    state: State<SignUpViewModel.UiState>,
+    state: SignUpUiState,
     onEmailChange: (String) -> Unit,
-    onPasswordChange: (String) -> Unit,
-    onPasswordVisibilityChange: (Boolean) -> Unit,
-    signUpUnchecked: () -> Unit,
-    onEmailBlur: () -> Unit,
     onEmailFocus: () -> Unit,
-    onPasswordBlur: () -> Unit,
+    onEmailBlur: () -> Unit,
+    onPasswordChange: (String) -> Unit,
     onPasswordFocus: () -> Unit,
-    checkSignUp: () -> Unit,
-    signUpEnabled: () -> Boolean,
+    onPasswordBlur: () -> Unit,
+    onPasswordVisibilityChange: (Boolean) -> Unit,
+    onSignUpClick: () -> Unit,
+    onLoginClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
+    val passwordFocusRequester = remember { FocusRequester() }
+    val emailFocusTracker = remember { FocusBlurTracker() }
+    val passwordFocusTracker = remember { FocusBlurTracker() }
+    val spacing = MeteoMartoTheme.spacing
+    val dimensions = MeteoMartoTheme.dimensions
 
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
+    MmScaffold(
+        modifier = modifier,
+        containerColor = MeteoMartoTheme.colors.background,
     ) {
+        AuthAtmosphericBackdrop(
+            modifier = Modifier.matchParentSize(),
+        )
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(MeteoMartoTheme.spacing.medium)
-                .imePadding()
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(
-                MeteoMartoTheme.spacing.small,
-                Alignment.CenterVertically
-            ),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .safeDrawingPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(
+                    horizontal = spacing.large,
+                    vertical = spacing.large,
+                ),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            MmText.HeadlineMedium(
-                text = stringResource(R.string.sign_up_title),
-                color = MeteoMartoTheme.colors.primary
-            )
-
-            Spacer(Modifier.height(MeteoMartoTheme.spacing.large))
-
-            MmTextField(
+            Column(
                 modifier = Modifier
-                    .width(MeteoMartoTheme.dimensions.authFormWidth)
-                    .onFocusChanged { focusState ->
-                        if (focusState.isFocused) {
-                            onEmailFocus()
-                        } else {
-                            onEmailBlur()
+                    .widthIn(max = dimensions.maxContentWidth)
+                    .fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                MmText.HeadlineMedium(
+                    text = stringResource(R.string.sign_up_title),
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MeteoMartoTheme.colors.primary,
+                    textAlign = TextAlign.Center,
+                    fontWeight = FontWeight.Medium,
+                )
+
+                Spacer(modifier = Modifier.height(spacing.extraLarge))
+
+                MmTextField(
+                    value = state.email,
+                    onValueChange = onEmailChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onFocusChanged { focusState ->
+                            emailFocusTracker.onFocusChange(
+                                isFocused = focusState.isFocused,
+                                onFocus = onEmailFocus,
+                                onBlur = onEmailBlur,
+                            )
+                        },
+                    label = { MmText.LabelSmall(stringResource(R.string.label_email_text_field)) },
+                    placeholder = { MmText.BodyMedium(stringResource(R.string.placeholder_email_text_field)) },
+                    supportingText = if (state.showEmailError) {
+                        { MmText.LabelSmall(stringResource(R.string.error_invalid_email)) }
+                    } else {
+                        null
+                    },
+                    isError = state.showEmailError,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Email,
+                        imeAction = ImeAction.Next,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onNext = { passwordFocusRequester.requestFocus() },
+                    ),
+                    enabled = !state.isLoading,
+                    singleLine = true,
+                )
+
+                Spacer(modifier = Modifier.height(spacing.medium))
+
+                MmTextField(
+                    value = state.password,
+                    onValueChange = onPasswordChange,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(passwordFocusRequester)
+                        .onFocusChanged { focusState ->
+                            passwordFocusTracker.onFocusChange(
+                                isFocused = focusState.isFocused,
+                                onFocus = onPasswordFocus,
+                                onBlur = onPasswordBlur,
+                            )
+                        },
+                    label = { MmText.LabelSmall(stringResource(R.string.label_password_text_field)) },
+                    placeholder = { MmText.BodyMedium(stringResource(R.string.placeholder_password_text_field)) },
+                    trailingIcon = {
+                        IconToggleButton(
+                            checked = state.isPasswordVisible,
+                            onCheckedChange = onPasswordVisibilityChange,
+                            enabled = !state.isLoading,
+                        ) {
+                            Icon(
+                                imageVector = if (state.isPasswordVisible) {
+                                    Icons.Default.Visibility
+                                } else {
+                                    Icons.Default.VisibilityOff
+                                },
+                                contentDescription = stringResource(R.string.visibility_password),
+                            )
                         }
                     },
-                value = state.value.email,
-                onValueChange = {
-                    onEmailChange(it)
-                    signUpUnchecked()
-                },
-                label = { MmText.LabelSmall(stringResource(R.string.label_email_text_field)) },
-                placeholder = { MmText.BodyMedium(stringResource(R.string.placeholder_email_text_field)) },
-                isError = !state.value.isEmailValid,
-                supportingText = if (!state.value.isEmailValid) {
-                    { MmText.LabelSmall(stringResource(R.string.error_invalid_email)) }
-                } else null,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Email,
-                    imeAction = ImeAction.Next
-                ),
-            )
-
-            MmTextField(
-                modifier = Modifier
-                    .width(MeteoMartoTheme.dimensions.authFormWidth)
-                    .onFocusChanged { focusState ->
-                        if (focusState.isFocused) {
-                            onPasswordFocus()
-                        } else {
-                            onPasswordBlur()
-                        }
+                    supportingText = if (state.showPasswordError) {
+                        { MmText.LabelSmall(stringResource(R.string.error_invalid_password)) }
+                    } else {
+                        null
                     },
-                value = state.value.password,
-                onValueChange = {
-                    onPasswordChange(it)
-                    signUpUnchecked()
-                },
-                label = { MmText.LabelSmall(stringResource(R.string.label_password_text_field)) },
-                placeholder = { MmText.BodyMedium(stringResource(R.string.placeholder_password_text_field)) },
-                isError = !state.value.isPasswordValid,
-                supportingText = if (!state.value.isPasswordValid) {
-                    { MmText.LabelSmall(stringResource(R.string.error_invalid_password)) }
-                } else null,
-                visualTransformation = if (state.value.passwordVisible) {
-                    VisualTransformation.None
-                } else {
-                    PasswordVisualTransformation()
-                },
-                trailingIcon = {
-                    IconToggleButton(
-                        checked = state.value.passwordVisible,
-                        onCheckedChange = { onPasswordVisibilityChange(it) }
-                    ) {
-                        Icon(
-                            imageVector = if (state.value.passwordVisible) {
-                                Icons.Default.Visibility
-                            } else {
-                                Icons.Default.VisibilityOff
-                            },
-                            contentDescription = stringResource(R.string.visibility_password)
-                        )
-                    }
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = {
+                    isError = state.showPasswordError,
+                    visualTransformation = if (state.isPasswordVisible) {
+                        VisualTransformation.None
+                    } else {
+                        PasswordVisualTransformation()
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            keyboardController?.hide()
+                            onSignUpClick()
+                        },
+                    ),
+                    enabled = !state.isLoading,
+                    singleLine = true,
+                )
+
+                Spacer(modifier = Modifier.height(spacing.large))
+
+                MmPrimaryButton(
+                    onClick = {
                         keyboardController?.hide()
-                        checkSignUp()
-                    }
-                ),
-            )
+                        onSignUpClick()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = state.canSubmit,
+                ) {
+                    MmText.LabelLarge(
+                        text = stringResource(R.string.sign_up),
+                        textAlign = TextAlign.Center,
+                    )
+                }
 
-            Spacer(Modifier.height(MeteoMartoTheme.spacing.large))
+                Spacer(modifier = Modifier.height(spacing.extraLarge))
 
-            MmPrimaryButton(
-                modifier = Modifier
-                    .width(MeteoMartoTheme.dimensions.authFormWidth)
-                    .height(MeteoMartoTheme.dimensions.buttonHeight),
-                onClick = {
-                    keyboardController?.hide()
-                    checkSignUp()
-                },
-                enabled = signUpEnabled()
-            ) {
-                MmText.BodyLarge(stringResource(R.string.sign_up))
+                MmTertiaryButton(
+                    onClick = onLoginClick,
+                    modifier = Modifier.widthIn(min = dimensions.buttonMinWidth),
+                    enabled = !state.isLoading,
+                ) {
+                    MmText.BodyMedium(
+                        text = stringResource(R.string.login_call_to_action),
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
-
-            Spacer(Modifier.height(MeteoMartoTheme.spacing.medium))
-
-            MmTertiaryButton(
-                modifier = Modifier
-                    .widthIn(min = MeteoMartoTheme.dimensions.buttonMinWidth)
-                    .height(MeteoMartoTheme.dimensions.buttonHeight),
-                onClick = goToLogin
-            ) {
-                MmText.BodyMedium(stringResource(R.string.login_call_to_action))
-            }
-
-            Spacer(Modifier.height(MeteoMartoTheme.spacing.large))
         }
 
-        if (state.value.loading) {
+        if (state.isLoading) {
             MmLoadingOverlay(modifier = Modifier.fillMaxSize())
         }
     }
@@ -265,29 +310,73 @@ fun SignUpContent(
 @MmDevicePreview
 @Composable
 private fun SignUpScreenPreview() {
-    val dummyState = remember {
-        mutableStateOf(
-            SignUpViewModel.UiState(
-                email = "newuser@example.com",
-                password = "password123"
-            )
+    MeteoMartoComposeLayout {
+        SignUpContent(
+            state = SignUpUiState(
+                email = "newuser@meteomarto.com",
+                password = "password123",
+                isSubmitEnabled = true,
+            ),
+            onEmailChange = {},
+            onEmailFocus = {},
+            onEmailBlur = {},
+            onPasswordChange = {},
+            onPasswordFocus = {},
+            onPasswordBlur = {},
+            onPasswordVisibilityChange = {},
+            onSignUpClick = {},
+            onLoginClick = {},
+            modifier = Modifier.fillMaxSize(),
         )
     }
+}
 
-    MeteoMartoTheme {
+@MmPreview
+@Composable
+private fun SignUpScreenValidationErrorPreview() {
+    MeteoMartoComposeLayout {
         SignUpContent(
-            goToLogin = {},
-            state = dummyState,
+            state = SignUpUiState(
+                email = "invalid-email",
+                password = "123",
+                showEmailError = true,
+                showPasswordError = true,
+            ),
             onEmailChange = {},
-            onPasswordChange = {},
-            onPasswordVisibilityChange = {},
-            signUpUnchecked = {},
-            onEmailBlur = {},
             onEmailFocus = {},
-            onPasswordBlur = {},
+            onEmailBlur = {},
+            onPasswordChange = {},
             onPasswordFocus = {},
-            checkSignUp = {},
-            signUpEnabled = { true }
+            onPasswordBlur = {},
+            onPasswordVisibilityChange = {},
+            onSignUpClick = {},
+            onLoginClick = {},
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
+}
+
+@MmPreview
+@Composable
+private fun SignUpScreenLoadingPreview() {
+    MeteoMartoComposeLayout {
+        SignUpContent(
+            state = SignUpUiState(
+                email = "newuser@meteomarto.com",
+                password = "password123",
+                isLoading = true,
+                isSubmitEnabled = true,
+            ),
+            onEmailChange = {},
+            onEmailFocus = {},
+            onEmailBlur = {},
+            onPasswordChange = {},
+            onPasswordFocus = {},
+            onPasswordBlur = {},
+            onPasswordVisibilityChange = {},
+            onSignUpClick = {},
+            onLoginClick = {},
+            modifier = Modifier.fillMaxSize(),
         )
     }
 }
