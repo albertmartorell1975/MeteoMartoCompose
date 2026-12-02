@@ -304,7 +304,7 @@
     "depends_on": [
       "navigation-shell-unification"
     ],
-    "status": "not_started",
+    "status": "in_progress",
     "require_review_after": "planner",
     "spec_path": "docs/features/auth-signup-overhaul/spec.md",
     "validation_path": "docs/features/auth-signup-overhaul/validator/validation-report.md",
