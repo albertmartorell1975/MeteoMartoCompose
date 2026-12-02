@@ -6,7 +6,7 @@
 * **`id`:** `auth-signup-overhaul`
 * **`area`:** `auth`
 * **`depends_on`:** `["navigation-shell-unification"]` *(with `auth-splash-overhaul`, `auth-login-overhaul`, and `auth-terms-overhaul` already accepted and merged into `feature/MM-02-design-system`)*
-* **`status`:** `in_progress`
+* **`status`:** `accepted`
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
 * **GitHub Issue:** `#23` (`https://github.com/albertmartorell1975/MeteoMartoCompose/issues/23`)
 * **Feature Branch:** `feature/auth-signup-overhaul` (branched from `feature/MM-02-design-system` @ `f681f97`)
@@ -179,13 +179,13 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check & Baseline Benchmark:**
+- [x] **MANDATORY Pre-Check & Baseline Benchmark:**
   - Read `AGENTS.md`, `CONSTRAINTS.md`, `DESIGN.md`, `viewmodel-architecture-governance`, `compose-state-hoisting`, `compose-side-effects`, `compose-modifier-and-layout-style`, `compose-state-authoring`, `compose-navigation-architecture`, `edge-to-edge`, `design-system-governance`, `kotlin-flow-state-event-modeling`, `kotlin-coroutines-structured-concurrency`, `testing-setup`, and `kotlin-style`.
   - Confirm `git status` is clean in the isolated implementation worktree and do **NOT** write any `/** ... */` KDoc comments on new/modified code (strictly deferred to Stage 4 `workflow-documenter`, while preserving existing KDoc in `LoginScreen.kt` untouched).
   - Do **NOT** touch `ui/designsystem/**`, `ui/MeteoMartoComposeLayout.kt`, `ui/screens/auth/LoginViewModel.kt`, `ui/screens/{city,favorites}/**`, `app/src/main/res/values/strings.xml`, `MainActivity.kt`, `AndroidManifest.xml`, `di/**`, `:domain`, `:data`, `:usecases`, `LoginViewModelTest.kt`, or `app/src/test/snapshots/**` (`60/60` PNGs intact).
   - **One-Time Baseline Probe 4B Benchmark (`feature_list.json`):** Confirm (or coordinate with `workflow-orchestrator` before editing) that a one-time baseline Probe 4B (`am kill com.martorell.albert.meteomartocompose`) has been captured on the legacy `SignUpScreen` while legacy `SignUpViewModelTest` passes, documenting that legacy `SignUpScreen` loses typed email input across process death.
-- [ ] **Database / Models / Domain / Data / UseCase / Resources:** `N/A` — zero changes to `:domain`, `:data`, `:usecases`, `di/**`, `strings.xml`, or Room persistence.
-- [ ] **Shared Internal Auth Helpers (`:app` — `ui/screens/auth/AuthFormSupport.kt` & `LoginScreen.kt`):**
+- [x] **Database / Models / Domain / Data / UseCase / Resources:** `N/A` — zero changes to `:domain`, `:data`, `:usecases`, `di/**`, `strings.xml`, or Room persistence.
+- [x] **Shared Internal Auth Helpers (`:app` — `ui/screens/auth/AuthFormSupport.kt` & `LoginScreen.kt`):**
   - Create `AuthFormSupport.kt` in `package com.martorell.albert.meteomartocompose.ui.screens.auth` containing:
     - Private glow constants (`TOP_GLOW_ALPHA = 0.45f`, `TOP_GLOW_CENTER_X_FRACTION = 0.18f`, `TOP_GLOW_CENTER_Y_FRACTION = 0.14f`, `TOP_GLOW_RADIUS_FRACTION = 0.72f`, `SECONDARY_GLOW_ALPHA = 0.30f`, `SECONDARY_GLOW_CENTER_X_FRACTION = 0.86f`, `SECONDARY_GLOW_CENTER_Y_FRACTION = 0.56f`, `SECONDARY_GLOW_RADIUS_FRACTION = 0.62f`).
     - `internal @Composable fun AuthAtmosphericBackdrop(modifier: Modifier = Modifier)` applying `modifier.drawWithCache { ... }` using exclusively `MeteoMartoTheme.colors.primaryContainer` and `MeteoMartoTheme.colors.secondaryContainer` fading cleanly to `Color.Transparent` (zero inline `Color(0x...)` literals, zero hardcoded `.fillMaxSize()`).
@@ -195,7 +195,7 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
     - Replace `LoginAtmosphericBackdrop(modifier = Modifier.matchParentSize())` with `AuthAtmosphericBackdrop(modifier = Modifier.matchParentSize())`.
     - Delete the now-duplicated 8 private glow constants, private `LoginAtmosphericBackdrop`, and private `FocusBlurTracker`, and remove now-unused imports (`Box`, `drawWithCache`, `Offset`, `Brush`, `Color`).
     - Keep `LoginScreen`, `LoginContent`, their existing KDoc, and all 3 previews 100% behavior- and pixel-identical.
-- [ ] **Passive, Process-Death-Safe `SignUpViewModel` (`:app` — `ui/screens/auth/SignUpViewModel.kt`):**
+- [x] **Passive, Process-Death-Safe `SignUpViewModel` (`:app` — `ui/screens/auth/SignUpViewModel.kt`):**
   - Declare top-level `data class SignUpUiState(val email: String = "", val password: String = "", val showEmailError: Boolean = false, val showPasswordError: Boolean = false, val isPasswordVisible: Boolean = false, val isLoading: Boolean = false, val isSubmitEnabled: Boolean = false)` with computed `val canSubmit: Boolean get() = isSubmitEnabled && !isLoading` (zero `@Immutable` annotation or import).
   - Declare top-level `sealed interface SignUpEvent` with `data object SignUpSuccess : SignUpEvent` and `data class SignUpError(val error: DomainError) : SignUpEvent` (zero `@Immutable` annotation or import).
   - Update `@HiltViewModel class SignUpViewModel @Inject constructor(private val signUpInteractors: SignUpInteractors, private val savedStateHandle: SavedStateHandle) : ViewModel()`:
@@ -239,7 +239,7 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
            ```
     - Private helpers `createInitialState()` and `areCredentialsValid(email, password)` placed after all public functions (`kotlin-style` §1).
     - Place `companion object { private const val KEY_EMAIL = "sign_up_email"; private const val KEY_SHOW_EMAIL_ERROR = "sign_up_show_email_error" }` at the very bottom of `SignUpViewModel` (`kotlin-style` §1).
-- [ ] **Stitch Atmospheric `SignUpScreen` & `SignUpContent` (`:app` — `ui/screens/auth/SignUpScreen.kt`):**
+- [x] **Stitch Atmospheric `SignUpScreen` & `SignUpContent` (`:app` — `ui/screens/auth/SignUpScreen.kt`):**
   - Remove all unused imports (`SnackbarDuration`, `collectAsState`, `State`, `mutableStateOf`, `width`, `imePadding`, `Box`, etc.); zero wildcard imports; zero inline `Color(0x...)` literals.
   - Refactor `SignUpScreen(...)`:
     - Collect `val state by viewModel.state.collectAsStateWithLifecycle()`.
@@ -253,10 +253,10 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
     - Build scrollable centered form `Column` with `safeDrawingPadding()` placed BEFORE `verticalScroll(rememberScrollState())`, inner `Column` constrained by `Modifier.widthIn(max = dimensions.maxContentWidth).fillMaxWidth()`, `HeadlineMedium` title (`R.string.sign_up_title`, `textAlign = TextAlign.Center`), Email `MmTextField` with `ImeAction.Next` -> `passwordFocusRequester.requestFocus()` and `FocusBlurTracker`, Password `MmTextField` with `FocusRequester`, visibility `IconToggleButton` (`48dp` target), `FocusBlurTracker`, and `ImeAction.Done` -> hide keyboard + `onSignUpClick()`, height-flexible pill `MmPrimaryButton(modifier = Modifier.fillMaxWidth(), enabled = state.canSubmit)` (`MmText.LabelLarge` `R.string.sign_up`, zero fixed `.height(...)`), height-flexible `MmTertiaryButton` (`R.string.login_call_to_action`, `widthIn(min = dimensions.buttonMinWidth)`, `enabled = !state.isLoading`), and direct sibling `if (state.isLoading) { MmLoadingOverlay(modifier = Modifier.fillMaxSize()) }`.
     - Format all 3+ call `modifier` chains multiline (`compose-modifier-and-layout-style` §5).
     - Add 3 stateless previews wrapped in `MeteoMartoComposeLayout`: `SignUpScreenPreview` (`@MmPreview` + `@MmDevicePreview`), `SignUpScreenValidationErrorPreview` (`@MmPreview`), and `SignUpScreenLoadingPreview` (`@MmPreview`).
-- [ ] **Navigation Wiring (`:app` — `ui/navigation/authSubGraph.kt`):**
+- [x] **Navigation Wiring (`:app` — `ui/navigation/authSubGraph.kt`):**
   - Update `composable<AuthScreens.SignUp>` to pass `modifier = Modifier.fillMaxSize()` into `SignUpScreen(...)` (caller owns viewport sizing).
-- [ ] **UI Design Assets & Folders:** `N/A` — no drawable conversions; never convert `docs/ui/screens/meteomarto_registre_create_user/screen.png` into a drawable.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** `N/A` — no drawable conversions; never convert `docs/ui/screens/meteomarto_registre_create_user/screen.png` into a drawable.
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: **`3` cohesive pure-JVM `@Test` methods** in `SignUpViewModelTest.kt` (`<= 3`/class, `0` net increase over the `3` legacy tests; Manual Fakes + `MainDispatcherRule` + Turbine + black-box `createViewModel(savedStateHandle)`; `0` MockK, `0` Robolectric in unit tests, `0` screen screenshot tests, `0` cross-layer duplication).
   - *Fake support update (`app/src/test/java/com/martorell/albert/meteomartocompose/testutil/fakes/FakeAuthSources.kt`)*: Add optional `var onSignUp: (suspend (String, String) -> Result<UserDomain?, DomainError>)? = null` on `FakeAuthRepository` invoked inside `singUp(...)` before falling back to `signUpResult`.
   - *Planned `*Test.kt` file (`app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/auth/SignUpViewModelTest.kt` — `3` `@Test` methods)*:
@@ -264,7 +264,7 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
     2. `` `onSignUpClick guards against double submission while loading and emits SignUpSuccess clearing saved draft` `` — suspends `FakeAuthRepository.onSignUp` on a `CompletableDeferred`, verifies intermediate `isLoading == true` & `canSubmit == false`, calls `onSignUpClick()` a second time while in flight and asserts `authRepository.signUpCalls.size == 1`, completes `Result.Success` and asserts `SignUpEvent.SignUpSuccess`, `isLoading == false`, `authRepository.signUpCalls == listOf(email to password)`, and verifies black-box via `createViewModel(savedStateHandle)` that `email == ""` and `showEmailError == false`.
     3. `` `onSignUpClick emits SignUpError event and re-enables submission when registration fails` `` — stubs `Result.Error(DomainError.Auth.EmailAlreadyInUse)`, calls `onSignUpClick()`, asserts `SignUpEvent.SignUpError(DomainError.Auth.EmailAlreadyInUse)`, `isLoading == false`, `canSubmit == true`, preserved `email` in state, and verifies black-box via `createViewModel(savedStateHandle)` that `email` draft is preserved and `showEmailError == false`.
   - *Existing test preservation*: All existing pure JVM unit tests (`37` in `:app`, `1` in `:domain`, `3` in `:usecases`, `3` in `:data` -> `44` total) and all `60/60` Design System Roborazzi previews MUST remain passing with `0` snapshot diffs.
-- [ ] **Compiler Self-Verification & Hygiene Invariants (MANDATORY — JDK 21):**
+- [x] **Compiler Self-Verification & Hygiene Invariants (MANDATORY — JDK 21):**
   - `./gradlew assemblePreDebug --no-daemon` (verifies Hilt DI graph with `SavedStateHandle` in `SignUpViewModel`, resources, Manifest, APK, and `0` compiler warnings on all modified/new files).
   - `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`:app:testPreDebugUnitTest` `97/97` = `37` pure JVM unit tests + `60` Roborazzi previews; `0` lint warnings on all modified/new files).
   - `./gradlew :domain:test :usecases:test :data:test --no-daemon` (`1/1`, `3/3`, `3/3`).
@@ -283,9 +283,9 @@ No Room or DataStore schema changes required (uses lightweight primitive keys `K
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `auth-signup-overhaul` scope (`WIP=1`) and `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (no fake delays or hardcoded stubs; `SignUpScreen` visually aligned with `docs/ui/screens/meteomarto_registre_create_user/` under immutable `DayBaselinePalette` without the extraneous floating hamburger menu artifact and with zero Terms link).
-- [ ] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #5 `private const val KEY_*` & `internal` `AuthFormSupport`, Trigger #6 Passive ViewModel, Trigger #7 Atomic `update`, Trigger #8 Zero `R.string` in ViewModel, Trigger #12 Screen/Content + Previews + zero hardcoded root `.fillMaxSize()`, Trigger #13 `try/finally` cancellation safety & `companion object` at bottom, Trigger #15 Zero dead code/unused imports, Trigger #16 Named Constants, Trigger #18 Process Death `SavedStateHandle` + JVM restoration test) and password non-persistence security policy are respected across all files.
-- [ ] `@compiler` verification evidence is present and valid; pure JVM unit tests (`testing-setup`) verify real behavior within the strict Test Budget (`3` cohesive `@Test` methods in `SignUpViewModelTest.kt` `<= 3`/class, `0` MockK, `0` Robolectric in unit tests, `60/60` Roborazzi Design System snapshots untouched).
-- [ ] On an active emulator, Level 4 verification passes across Journeys J1–J5 in Section 4 (recorded in Validation Report §3.3), including: Before/After Baseline vs. Post-Implementation Probe 4B (`am kill com.martorell.albert.meteomartocompose`, `PID_AFTER != PID_BEFORE`) on non-root `AuthScreens.SignUp` proving valid & invalid `email` draft + error survival and secure `password`/`isPasswordVisible` clearing, Probe 4A (`always_finish_activities = 1 -> 0`), OS Light + OS Dark Mode `DayBaselinePalette` pinning & `Login <-> SignUp` backdrop parity, IME focus/scroll behavior, inline validation errors, offline `svc wifi/data disable` -> `DomainError.Network.NoInternet` (`"Connectivity error"`) snackbar + dismissal on retry/edit + connectivity restore, and live Firebase `EmailAlreadyInUse` (`README.md` §"Demo Access") / `WeakPassword` snackbar feedback without creating throwaway accounts (or Level 4 recorded as `SKIPPED (headless)`).
-- [ ] Structured validation report written to `docs/features/auth-signup-overhaul/validator/validation-report.md`.
+- [x] Implementation stays strictly within `auth-signup-overhaul` scope (`WIP=1`) and `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (no fake delays or hardcoded stubs; `SignUpScreen` visually aligned with `docs/ui/screens/meteomarto_registre_create_user/` under immutable `DayBaselinePalette` without the extraneous floating hamburger menu artifact and with zero Terms link).
+- [x] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #5 `private const val KEY_*` & `internal` `AuthFormSupport`, Trigger #6 Passive ViewModel, Trigger #7 Atomic `update`, Trigger #8 Zero `R.string` in ViewModel, Trigger #12 Screen/Content + Previews + zero hardcoded root `.fillMaxSize()`, Trigger #13 `try/finally` cancellation safety & `companion object` at bottom, Trigger #15 Zero dead code/unused imports, Trigger #16 Named Constants, Trigger #18 Process Death `SavedStateHandle` + JVM restoration test) and password non-persistence security policy are respected across all files.
+- [x] `@compiler` verification evidence is present and valid; pure JVM unit tests (`testing-setup`) verify real behavior within the strict Test Budget (`3` cohesive `@Test` methods in `SignUpViewModelTest.kt` `<= 3`/class, `0` MockK, `0` Robolectric in unit tests, `60/60` Roborazzi Design System snapshots untouched).
+- [x] On an active emulator, Level 4 verification passes across Journeys J1–J5 in Section 4 (recorded in Validation Report §3.3), including: Before/After Baseline vs. Post-Implementation Probe 4B (`am kill com.martorell.albert.meteomartocompose`, `PID_AFTER != PID_BEFORE`) on non-root `AuthScreens.SignUp` proving valid & invalid `email` draft + error survival and secure `password`/`isPasswordVisible` clearing, Probe 4A (`always_finish_activities = 1 -> 0`), OS Light + OS Dark Mode `DayBaselinePalette` pinning & `Login <-> SignUp` backdrop parity, IME focus/scroll behavior, inline validation errors, offline `svc wifi/data disable` -> `DomainError.Network.NoInternet` (`"Connectivity error"`) snackbar + dismissal on retry/edit + connectivity restore, and live Firebase `EmailAlreadyInUse` (`README.md` §"Demo Access") / `WeakPassword` snackbar feedback without creating throwaway accounts (or Level 4 recorded as `SKIPPED (headless)`).
+- [x] Structured validation report written to `docs/features/auth-signup-overhaul/validator/validation-report.md`.
