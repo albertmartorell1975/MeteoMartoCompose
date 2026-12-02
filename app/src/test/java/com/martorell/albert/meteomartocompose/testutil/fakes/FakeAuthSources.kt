@@ -58,6 +58,7 @@ class FakeAuthRepository : AuthRepository {
     var onLogIn: (suspend (String, String) -> Result<UserDomain?, DomainError>)? = null
     var signUpResult: Result<UserDomain?, DomainError> =
         Result.Success(UserDomain(uid = "1", email = "test@test.com", name = "Test User"))
+    var onSignUp: (suspend (String, String) -> Result<UserDomain?, DomainError>)? = null
     var isLoggedIn: Boolean = false
     var userLoggedCallCount: Int = 0
     var logOutCallCount: Int = 0
@@ -69,7 +70,7 @@ class FakeAuthRepository : AuthRepository {
 
     override suspend fun singUp(email: String, password: String): Result<UserDomain?, DomainError> {
         signUpCalls += email to password
-        return signUpResult
+        return onSignUp?.invoke(email, password) ?: signUpResult
     }
 
     override suspend fun logIn(email: String, password: String): Result<UserDomain?, DomainError> {
