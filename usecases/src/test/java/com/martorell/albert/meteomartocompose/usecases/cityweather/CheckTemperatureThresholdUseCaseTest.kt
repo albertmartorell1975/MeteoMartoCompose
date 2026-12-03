@@ -18,7 +18,7 @@ class CheckTemperatureThresholdUseCaseTest {
     private val useCase = CheckTemperatureThresholdUseCase(cityWeatherRepository, remoteConfigRepository)
 
     @Test
-    fun `when temperature meets or exceeds threshold emits active alert and suppresses showAlert once notified`() =
+    fun `when temperature strictly exceeds threshold emits active alert and suppresses showAlert once notified`() =
         runTest {
             val equalThresholdCity = CityWeatherDomain(
                 name = "City1",
@@ -33,8 +33,8 @@ class CheckTemperatureThresholdUseCaseTest {
 
             useCase().test {
                 val atThreshold = awaitItem()
-                assertTrue(atThreshold.showAlert)
-                assertTrue(atThreshold.isPersistentAlertActive)
+                assertFalse(atThreshold.showAlert)
+                assertFalse(atThreshold.isPersistentAlertActive)
                 assertEquals(30.0, atThreshold.currentTemperature, 0.0)
                 assertEquals(30.0, atThreshold.threshold, 0.0)
 
