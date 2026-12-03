@@ -203,9 +203,16 @@ fun CityWeatherContent(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     MmWeatherInfo(
-                        city = content.city,
+                        cityName = content.city.name,
+                        weatherIconUrl = content.city.weatherIcon,
+                        weatherDescription = content.city.weatherDescription,
+                        temperature = content.city.temperature.toString(),
+                        temperatureMax = content.city.temperatureMax.toString(),
+                        temperatureMin = content.city.temperatureMin.toString(),
+                        pressure = content.city.pressure.toString(),
+                        rain = content.city.rain.toString(),
                         isHighTempAlertActive = state.isHighTempAlertActive,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
                     )
                     RefreshButton(onRefresh)
                 }
