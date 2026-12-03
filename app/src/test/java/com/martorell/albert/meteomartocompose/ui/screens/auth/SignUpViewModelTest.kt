@@ -39,7 +39,7 @@ class SignUpViewModelTest {
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
     ): SignUpViewModel = SignUpViewModel(
         signUpInteractors = signUpInteractors,
-        savedStateHandle = savedStateHandle,
+        emailDraftStore = SavedStateAuthEmailDraftStore(savedStateHandle),
     )
 
     @Test
@@ -140,6 +140,7 @@ class SignUpViewModelTest {
             assertEquals(SignUpEvent.SignUpSuccess, awaitItem())
             assertFalse(viewModel.state.value.isLoading)
             assertEquals(listOf(email to password), authRepository.signUpCalls)
+            assertTrue(savedStateHandle.keys().isEmpty())
 
             val restoredAfterSuccess = createViewModel(savedStateHandle).state.value
             assertEquals("", restoredAfterSuccess.email)
