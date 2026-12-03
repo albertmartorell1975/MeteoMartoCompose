@@ -326,12 +326,33 @@
     "notes": "Reference docs/ui/screens/meteomarto_registre_create_user/. Enforce Screen/Content hoisting, SavedStateHandle/rememberSaveable form survival, Compose side-effects, DomainError->UiText mappers, and passive ViewModel state. Benchmark note: before Stage 2 implementation, run a one-time baseline Probe 4B (am kill) on legacy SignUpScreen while SignUpViewModelTest is green to capture Before/After Process Death evidence."
   },
   {
+    "id": "city-forecast-threshold-and-weather-info",
+    "area": "weather",
+    "title": "Enforce strict threshold comparison and decouple MmWeatherInfo from domain",
+    "user_visible_behavior": "High-temperature threshold evaluation strictly uses temperature > threshold and MmWeatherInfo renders identical formatted weather telemetry without coupling the Design System to CityWeatherDomain.",
+    "depends_on": [
+      "navigation-shell-unification"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "spec_path": "docs/features/city-forecast-threshold-and-weather-info/spec.md",
+    "validation_path": "docs/features/city-forecast-threshold-and-weather-info/validator/validation-report.md",
+    "verification": [
+      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
+      "./gradlew :app:verifyRoborazziPreDebug --no-daemon",
+      "./gradlew :app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs --no-daemon",
+      "Pure JVM CheckTemperatureThresholdUseCaseTest and opt-in :usecases:pitest verify strict temperature > threshold boundary."
+    ],
+    "evidence": [],
+    "notes": "Small focused pre-slice split from city-forecast-state-and-palette for easy PR review: (1) fix CheckTemperatureThresholdUseCase >= -> > and update CheckTemperatureThresholdUseCaseTest boundary assertion; (2) decouple MmWeatherInfo.kt from CityWeatherDomain using plain formatted String parameters with zero Roborazzi PNG diffs (60/60 unchanged), clean Dokka, and minimal call-site updates in CityWeatherScreen.kt and FavoritesDetailScreen.kt."
+  },
+  {
     "id": "city-forecast-state-and-palette",
     "area": "weather",
     "title": "Unify CityForecast state, UI mappers, and dynamic palette resolution",
     "user_visible_behavior": "Current-location and favorite-city forecast flows share a unified SavedStateHandle-backed ViewModel and UI-model contract that deterministically resolves SimpleWeatherPalette precedence and survives process death.",
     "depends_on": [
-      "navigation-shell-unification"
+      "city-forecast-threshold-and-weather-info"
     ],
     "status": "not_started",
     "require_review_after": "planner",
@@ -339,10 +360,10 @@
     "validation_path": "docs/features/city-forecast-state-and-palette/validator/validation-report.md",
     "verification": [
       "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Pure JVM ViewModel and UiMapper tests using manual Fakes verify ExtremeAlert > Night > Sunny > Rain > DayBaseline resolution, current-location-only ExtremeAlert (> Remote Config threshold), SavedStateHandle restoration, Mutex idempotency, and favorite toggling."
+      "Pure JVM ViewModel and UiMapper tests using manual Fakes verify ExtremeAlert > Night > Sunny > Rain > DayBaseline resolution, current-location-only ExtremeAlert (> Remote Config threshold), direct SavedStateHandle restoration, Job/UDF action idempotency, and favorite toggling."
     ],
     "evidence": [],
-    "notes": "State/contract slice separated from visual Stitch layout rewrite. Unifies CityWeatherViewModel and FavoritesDetailViewModel (ID-only SavedStateHandle cityName route arg), default-free *UiModel/*UiMapper without hardcoded units, Mutex guarding, and current-location-only ExtremeAlert (> Remote Config threshold)."
+    "notes": "KISS state/contract slice separated from visual Stitch layout rewrite and MmWeatherInfo decoupling. Unifies CityWeatherViewModel and FavoritesDetailViewModel via direct SavedStateHandle injection (ID-only cityName route arg + isLogoutDialogVisible with remove teardown), default-free CityForecastUiModel, unit-free CityForecastUiMapper, Job/UDF concurrency guards (zero Mutex over-engineering), and current-location-only ExtremeAlert (> Remote Config threshold)."
   },
   {
     "id": "city-forecast-screen-and-error-ui",

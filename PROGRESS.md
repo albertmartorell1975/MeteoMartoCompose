@@ -5,7 +5,7 @@
 - Repository root: `c:\Projectes\AI\MeteoMartoCompose` (temporary integration `base_branch`: `feature/MM-02-design-system`)
 - Standard startup/verification gate: `@compiler` canonical check (`./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` with JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Current next ready feature: `city-forecast-state-and-palette`
+- Current next ready feature: `city-forecast-threshold-and-weather-info`
 - Current blocker: None (`auth-signup-overhaul` accepted and published for PR review targeting `feature/MM-02-design-system`).
 - Last verified at: `2026-12-02` (`auth-signup-overhaul` Issue `#23` / PR `#24` independent 4-level validation Iterations 1 & 2 passed on JDK `21.0.11` & `emulator-5554` API `37`: `assemblePreDebug` `1m 43s`, `testPreDebugUnitTest lintPreDebug` `1m 11s` with `0` lint warnings on all 7 touched files, uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks` `2m 45s` with `97/97` `:app`, `60/60` Roborazzi `unchanged`, `1/1`, `3/3`, `3/3`, `SignUpViewModelTest` `3/3 KEEP`; live Level 4 Journeys `J1–J5` PASS including OS Light/Dark `DayBaselinePalette`, IME `Next` traversal, Probe 4A `7736->7736`, Probe 4B `7736->8471` & `8471->8711`, offline `"Connectivity error"`, and live Firebase `"This email address is already in use."` / `"The password is too weak."` with `0` logcat errors; concise English KDoc added to `SignUpViewModel.kt` & `SignUpScreen.kt` (`+20/-0`, `84076eb`); Protected-Path Consolidation Diff Guard PASS; post-KDoc `compilePreDebugKotlin` PASS)
 

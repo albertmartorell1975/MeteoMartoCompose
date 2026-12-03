@@ -211,8 +211,8 @@
       "sourceType": "github"
     },
     "viewmodel-architecture-governance": {
-      "commit": "c380d3f7e276a898596888098e48e55ef2e26410",
-      "computedHash": "616d753ccdaef58a5dde09bc41e922c908468f1730d43dacac5de24c52d579f6",
+      "commit": "ff0fb77b75562f582bafe68134f1ff7cedecd6f5",
+      "computedHash": "f28634ba623b28a96285dfde25d617acb87189a0d89943d09fe3e885e2e09dd2",
       "skillPath": ".agents/skills/viewmodel-architecture-governance/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
