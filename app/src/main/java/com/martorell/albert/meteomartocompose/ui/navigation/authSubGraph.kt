@@ -28,6 +28,7 @@ fun NavGraphBuilder.authSubGraph(
                 snackbarHostState = appState.snackbarHostState,
                 goToDashboard = appState::navigateToDashboard,
                 goToLogin = appState::navigateUp,
+                modifier = Modifier.fillMaxSize(),
             )
         }
     }

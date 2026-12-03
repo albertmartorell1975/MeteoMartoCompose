@@ -7,147 +7,189 @@ import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.usecases.signup.SignUpInteractors
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.time.Duration.Companion.milliseconds
 
+/**
+ * Immutable UI state for the sign-up screen form, inline validation feedback, and submission progress.
+ *
+ * Non-secret email draft state is restored across process death, whereas password and visibility reset cleanly.
+ */
+data class SignUpUiState(
+    val email: String = "",
+    val password: String = "",
+    val showEmailError: Boolean = false,
+    val showPasswordError: Boolean = false,
+    val isPasswordVisible: Boolean = false,
+    val isLoading: Boolean = false,
+    val isSubmitEnabled: Boolean = false,
+) {
+    val canSubmit: Boolean
+        get() = isSubmitEnabled && !isLoading
+}
+
+/** Single-consumer one-shot navigation and error events emitted by [SignUpViewModel]. */
+sealed interface SignUpEvent {
+    data object SignUpSuccess : SignUpEvent
+    data class SignUpError(val error: DomainError) : SignUpEvent
+}
+
+/**
+ * Manages sign-up credential validation, account registration submission, and process-death-safe draft restoration.
+ *
+ * Persists only the email draft and email error visibility via [AuthEmailDraftStore], keeping raw passwords
+ * strictly in memory and guarding against duplicate in-flight registration submissions.
+ */
 @HiltViewModel
 class SignUpViewModel @Inject constructor(
-    private val signUpInteractors: SignUpInteractors
+    private val signUpInteractors: SignUpInteractors,
+    private val emailDraftStore: AuthEmailDraftStore,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(UiState())
-    val state = _state.asStateFlow()
+    private val _state = MutableStateFlow(createInitialState())
+    val state: StateFlow<SignUpUiState> = _state.asStateFlow()
 
     private val _events = Channel<SignUpEvent>(Channel.BUFFERED)
     val events: Flow<SignUpEvent> = _events.receiveAsFlow()
 
-    sealed interface SignUpEvent {
-        data class SignUpError(val error: DomainError) : SignUpEvent
+    fun onEmailChange(email: String) {
+        emailDraftStore.saveEmail(email)
+        _state.update { current ->
+            current.copy(
+                email = email,
+                showEmailError = false,
+                isSubmitEnabled = areCredentialsValid(email, current.password),
+            )
+        }
     }
 
-    data class UiState(
-        val loading: Boolean = false,
-        val signUpChecked: Boolean = false,
-        val signUpStatus: Boolean = false,
-        val email: String = "",
-        val isEmailValid: Boolean = true,
-        val password: String = "",
-        val isPasswordValid: Boolean = true,
-        val passwordVisible: Boolean = false,
-        val showError: Boolean = false,
-        val validUser: Boolean = false,
-        val error: DomainError? = null,
-    )
+    fun onEmailFocus() {
+        emailDraftStore.saveShowEmailError(false)
+        _state.update { current ->
+            current.copy(showEmailError = false)
+        }
+    }
 
-    fun performSignUp() {
-        viewModelScope.launch {
-            val currentEmail = _state.value.email
-            val currentPassword = _state.value.password
+    fun onEmailBlur() {
+        val currentEmail = _state.value.email
+        if (currentEmail.isEmpty()) return
 
-            val isEmailValid = signUpInteractors.validateEmailUseCase(currentEmail)
-            val isPasswordValid = signUpInteractors.validatePasswordUseCase(currentPassword)
-
-            if (!isEmailValid || !isPasswordValid) {
-                _state.update {
-                    it.copy(
-                        isEmailValid = isEmailValid,
-                        isPasswordValid = isPasswordValid,
-                        showError = true,
-                        signUpChecked = false
-                    )
-                }
-                return@launch
+        val showError = !signUpInteractors.validateEmailUseCase(currentEmail)
+        emailDraftStore.saveShowEmailError(showError)
+        _state.update { current ->
+            if (current.email == currentEmail) {
+                current.copy(showEmailError = showError)
+            } else {
+                current
             }
+        }
+    }
 
-            _state.update { it.copy(loading = true, signUpChecked = false, showError = false) }
-
-            // Simulate network delay
-            delay(2000.milliseconds)
-
-            val result = signUpInteractors.signUpUseCase.invoke(
-                email = currentEmail,
-                password = currentPassword
+    fun onPasswordChange(password: String) {
+        _state.update { current ->
+            current.copy(
+                password = password,
+                showPasswordError = false,
+                isSubmitEnabled = areCredentialsValid(current.email, password),
             )
+        }
+    }
+
+    fun onPasswordFocus() {
+        _state.update { current ->
+            current.copy(showPasswordError = false)
+        }
+    }
+
+    fun onPasswordBlur() {
+        val currentPassword = _state.value.password
+        if (currentPassword.isEmpty()) return
+
+        val showError = !signUpInteractors.validatePasswordUseCase(currentPassword)
+        _state.update { current ->
+            if (current.password == currentPassword) {
+                current.copy(showPasswordError = showError)
+            } else {
+                current
+            }
+        }
+    }
+
+    fun onPasswordVisibilityChange(isVisible: Boolean) {
+        _state.update { current ->
+            current.copy(isPasswordVisible = isVisible)
+        }
+    }
+
+    fun onSignUpClick() {
+        val snapshot = _state.value
+        if (snapshot.isLoading) return
+
+        val isEmailValid = signUpInteractors.validateEmailUseCase(snapshot.email)
+        val isPasswordValid = signUpInteractors.validatePasswordUseCase(snapshot.password)
+        if (!isEmailValid || !isPasswordValid) {
+            val showEmailError = !isEmailValid
+            emailDraftStore.saveShowEmailError(showEmailError)
+            _state.update { current ->
+                current.copy(
+                    showEmailError = showEmailError,
+                    showPasswordError = !isPasswordValid,
+                )
+            }
+            return
+        }
+
+        emailDraftStore.saveShowEmailError(false)
+        _state.update { current ->
+            current.copy(
+                isLoading = true,
+                showEmailError = false,
+                showPasswordError = false,
+            )
+        }
+
+        viewModelScope.launch {
+            val result = try {
+                signUpInteractors.signUpUseCase(
+                    email = snapshot.email,
+                    password = snapshot.password,
+                )
+            } finally {
+                _state.update { current -> current.copy(isLoading = false) }
+            }
 
             when (result) {
+                is Result.Success -> {
+                    emailDraftStore.clear()
+                    _events.send(SignUpEvent.SignUpSuccess)
+                }
+
                 is Result.Error -> {
-                    _state.update {
-                        it.copy(
-                            validUser = false,
-                            loading = false,
-                            signUpChecked = true,
-                            showError = true,
-                            signUpStatus = false,
-                            error = result.error
-                        )
-                    }
                     _events.send(SignUpEvent.SignUpError(result.error))
                 }
-
-                is Result.Success -> {
-                    _state.update {
-                        it.copy(
-                            validUser = true,
-                            signUpChecked = true,
-                            loading = false,
-                            signUpStatus = true
-                        )
-                    }
-                }
             }
         }
     }
 
-    fun signUpUnchecked() {
-        _state.update { it.copy(signUpChecked = false) }
+    private fun createInitialState(): SignUpUiState {
+        val draft = emailDraftStore.restore()
+        val restoredShowEmailError = draft.showEmailError &&
+            draft.email.isNotEmpty() &&
+            !signUpInteractors.validateEmailUseCase(draft.email)
+        return SignUpUiState(
+            email = draft.email,
+            showEmailError = restoredShowEmailError,
+        )
     }
 
-    fun validateEmail() {
-        if (_state.value.email.isNotEmpty()) {
-            _state.update {
-                it.copy(isEmailValid = signUpInteractors.validateEmailUseCase(_state.value.email))
-            }
-        }
-    }
-
-    fun clearEmailError() {
-        _state.update { it.copy(isEmailValid = true) }
-    }
-
-    fun setEmail(email: String) {
-        _state.update { it.copy(email = email, isEmailValid = true) }
-    }
-
-    fun validatePassword() {
-        if (_state.value.password.isNotEmpty()) {
-            _state.update {
-                it.copy(isPasswordValid = signUpInteractors.validatePasswordUseCase(_state.value.password))
-            }
-        }
-    }
-
-    fun clearPasswordError() {
-        _state.update { it.copy(isPasswordValid = true) }
-    }
-
-    fun setPassword(password: String) {
-        _state.update { it.copy(password = password, isPasswordValid = true) }
-    }
-
-    fun setPasswordVisible(visibility: Boolean) {
-        _state.update { it.copy(passwordVisible = visibility) }
-    }
-
-    fun buttonEnabled(): Boolean {
-        val state = _state.value
-        return signUpInteractors.validateEmailUseCase(state.email) &&
-                signUpInteractors.validatePasswordUseCase(state.password)
+    private fun areCredentialsValid(email: String, password: String): Boolean {
+        return signUpInteractors.validateEmailUseCase(email) &&
+            signUpInteractors.validatePasswordUseCase(password)
     }
 }
