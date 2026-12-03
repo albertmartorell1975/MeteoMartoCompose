@@ -6,7 +6,7 @@
 * **`id`:** `city-forecast-threshold-and-weather-info`
 * **`area`:** `weather`
 * **`depends_on`:** `["navigation-shell-unification"]` *(accepted & merged into `feature/MM-02-design-system`)*
-* **`status`:** `in_progress`
+* **`status`:** `accepted`
 * **`module_topology`:** `Layer-Based (:domain -> :usecases <- :data -> :app)`
 * **GitHub Issue:** `#26` (`https://github.com/albertmartorell1975/MeteoMartoCompose/issues/26`)
 * **Objective:** Deliver a lean, ultra-reviewable pre-slice (PR 1 of 2, split from `city-forecast-state-and-palette`) that (1) fixes the high-temperature threshold boundary in `CheckTemperatureThresholdUseCase` from `>=` to strict `>` (matching `CONSTRAINTS.md`, `CONTEXT.md`, and `DESIGN.md`) and updates the corresponding boundary assertion in `CheckTemperatureThresholdUseCaseTest`, and (2) decouples `MmWeatherInfo` in `ui.designsystem.components` from `:domain`'s `CityWeatherDomain` by accepting plain formatted `String` telemetry parameters with zero Roborazzi visual diffs (`60/60` PNGs unchanged) and minimal call-site updates in `CityWeatherScreen` and `FavoritesDetailScreen`.
@@ -107,10 +107,10 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `module-architecture-governance` (`Layer-Based`: `:domain -> :usecases <- :data -> :app`). Confirm zero edits outside the 5 scoped code/test files and zero KDoc edits (deferred strictly to Stage 4 `workflow-documenter`).
-- [ ] **UseCase (`:usecases`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `module-architecture-governance` (`Layer-Based`: `:domain -> :usecases <- :data -> :app`). Confirm zero edits outside the 5 scoped code/test files and zero KDoc edits (deferred strictly to Stage 4 `workflow-documenter`).
+- [x] **UseCase (`:usecases`):**
   - Edit `usecases/src/main/java/com/martorell/albert/meteomartocompose/usecases/cityweather/CheckTemperatureThresholdUseCase.kt` line 21: change `val isAboveThreshold = city.temperature >= threshold` to `val isAboveThreshold = city.temperature > threshold`.
-- [ ] **Design System (`:app` — `ui.designsystem.components`):**
+- [x] **Design System (`:app` — `ui.designsystem.components`):**
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/components/MmWeatherInfo.kt`:
     - Remove `import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain`.
     - Refactor `MmWeatherInfo` signature to:
@@ -133,15 +133,15 @@ No persistence changes required.
     - Bind `cityName`, `weatherIconUrl`, `weatherDescription`, `temperature`, `temperatureMax`, `temperatureMin`, `pressure`, and `rain` directly to the existing `MmText` / `AsyncImage` / `stringResource(...)` calls without altering any layout, spacing, color, or typography token.
     - Replace `private val PreviewCityWeather = CityWeatherDomain(...)` with a `private` domain-free preview data holder or `private const val` constants preserving the exact values (`"Sabadell"`, `"https://openweathermap.org/img/wn/01d@2x.png"`, `"Sunny"`, `"30.5"`, `"32.0"`, `"22.0"`, `"1012"`, `"0.0"`), and update `MmWeatherInfoPreview()` and `MmWeatherInfoPalettesPreview()` accordingly.
     - Preserve existing KDoc block verbatim (do not edit or author KDoc; Stage 4 `workflow-documenter` updates `@param` tags).
-- [ ] **UI Call Sites (`:app` — `ui.screens`):**
+- [x] **UI Call Sites (`:app` — `ui.screens`):**
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherScreen.kt`: update the `MmWeatherInfo(...)` call site (lines 205–209) to pass `cityName = content.city.name`, `weatherIconUrl = content.city.weatherIcon`, `weatherDescription = content.city.weatherDescription`, `temperature = content.city.temperature.toString()`, `temperatureMax = content.city.temperatureMax.toString()`, `temperatureMin = content.city.temperatureMin.toString()`, `pressure = content.city.pressure.toString()`, `rain = content.city.rain.toString()`, `isHighTempAlertActive = state.isHighTempAlertActive`, `modifier = Modifier.fillMaxWidth()`.
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoritesDetailScreen.kt`: update the `MmWeatherInfo(...)` call site (lines 93–98) to pass `cityName = city.name`, `weatherIconUrl = city.weatherIcon`, `weatherDescription = city.weatherDescription`, `temperature = city.temperature.toString()`, `temperatureMax = city.temperatureMax.toString()`, `temperatureMin = city.temperatureMin.toString()`, `pressure = city.pressure.toString()`, `rain = city.rain.toString()`, `isHighTempAlertActive = false`, `modifier = Modifier.fillMaxWidth()`, `titleFontWeight = FontWeight.Bold`.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget:* **`0` net new `@Test` methods** across the entire slice (keeps strictly `3` cohesive pure-JVM `@Test` methods in `CheckTemperatureThresholdUseCaseTest.kt`, `0` MockK, `0` Robolectric, `0` new test files).
   - *Planned `*Test.kt` updates:*
     - `usecases/src/test/java/com/martorell/albert/meteomartocompose/usecases/cityweather/CheckTemperatureThresholdUseCaseTest.kt`: rename `@Test` #1 to `` `when temperature strictly exceeds threshold emits active alert and suppresses showAlert once notified` `` and update the `equalThresholdCity` (`30.0` vs `30.0`) assertions to `assertFalse(atThreshold.showAlert)` and `assertFalse(atThreshold.isPersistentAlertActive)` while retaining the `35.0` above-threshold (`assertTrue`/`assertTrue`) and `isNotified = true` (`assertFalse`/`assertTrue`) assertions.
   - *Opt-In Mutation Verification (Pure JVM `:usecases`):* Run `./gradlew :usecases:pitest "-PpitestTargetClasses=com.martorell.albert.meteomartocompose.usecases.cityweather.CheckTemperatureThresholdUseCase*" --configuration-cache` and confirm the `ChangedConditionalBoundary` (`>` -> `>=`) mutant is **KILLED**.
-- [ ] **Compiler Self-Verification (MANDATORY — JDK 21):**
+- [x] **Compiler Self-Verification (MANDATORY — JDK 21):**
   - `./gradlew assemblePreDebug --no-daemon`
   - `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`
   - `./gradlew :domain:test :usecases:test :data:test --no-daemon`
@@ -151,9 +151,9 @@ No persistence changes required.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `city-forecast-threshold-and-weather-info` scope (`WIP=1`, exact 5 reviewable code/test files ONLY, zero ViewModel/navigation/resource/domain/data/snapshot modifications) and `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (`city.temperature > threshold` in `CheckTemperatureThresholdUseCase`, zero `domain.*` imports in `MmWeatherInfo.kt`, minimal call-site parity in `CityWeatherScreen.kt` and `FavoritesDetailScreen.kt`).
-- [ ] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`) and Compose Modifier/Layout conventions (`modifier: Modifier = Modifier` as first optional parameter, zero hardcoded root `.fillMaxSize()`) are respected across all 5 files.
-- [ ] `@compiler` verification evidence is independently re-run and valid (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug` with `0` warnings on all 5 files, uncached `:app:verifyRoborazziPreDebug` `60/60` `unchanged`, `:domain:test :usecases:test :data:test` `7/7`, `:app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs`, and opt-in `:usecases:pitest` confirming `>` -> `>=` boundary mutant is **KILLED**; Closed Test Plan `0` net new `@Test` methods).
-- [ ] Level 4 Runtime is recorded as `N/A` (pure stateless Design System component signature refactor & `:usecases` boundary comparison fix with zero stateful screen, ViewModel, or navigation changes).
-- [ ] Structured validation report written to `docs/features/city-forecast-threshold-and-weather-info/validator/validation-report.md`.
+- [x] Implementation stays strictly within `city-forecast-threshold-and-weather-info` scope (`WIP=1`, exact 5 reviewable code/test files ONLY, zero ViewModel/navigation/resource/domain/data/snapshot modifications) and `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (`city.temperature > threshold` in `CheckTemperatureThresholdUseCase`, zero `domain.*` imports in `MmWeatherInfo.kt`, minimal call-site parity in `CityWeatherScreen.kt` and `FavoritesDetailScreen.kt`).
+- [x] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`) and Compose Modifier/Layout conventions (`modifier: Modifier = Modifier` as first optional parameter, zero hardcoded root `.fillMaxSize()`) are respected across all 5 files.
+- [x] `@compiler` verification evidence is independently re-run and valid (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug` with `0` warnings on all 5 files, uncached `:app:verifyRoborazziPreDebug` `60/60` `unchanged`, `:domain:test :usecases:test :data:test` `7/7`, `:app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs`, and opt-in `:usecases:pitest` confirming `>` -> `>=` boundary mutant is **KILLED**; Closed Test Plan `0` net new `@Test` methods).
+- [x] Level 4 Runtime is recorded as `N/A` (pure stateless Design System component signature refactor & `:usecases` boundary comparison fix with zero stateful screen, ViewModel, or navigation changes).
+- [x] Structured validation report written to `docs/features/city-forecast-threshold-and-weather-info/validator/validation-report.md`.
