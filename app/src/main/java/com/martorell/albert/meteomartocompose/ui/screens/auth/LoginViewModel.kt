@@ -1,6 +1,5 @@
 package com.martorell.albert.meteomartocompose.ui.screens.auth
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
@@ -44,13 +43,13 @@ sealed interface LoginEvent {
 /**
  * Manages login credential validation, authentication submission, and process-death-safe draft restoration.
  *
- * Persists only the email draft and email error visibility in [SavedStateHandle], keeping raw passwords
+ * Persists only the email draft and email error visibility via [AuthEmailDraftStore], keeping raw passwords
  * strictly in memory and guarding against duplicate in-flight login submissions.
  */
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val loginInteractors: LoginInteractors,
-    private val savedStateHandle: SavedStateHandle,
+    private val emailDraftStore: AuthEmailDraftStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(createInitialState())
@@ -60,8 +59,7 @@ class LoginViewModel @Inject constructor(
     val events: Flow<LoginEvent> = _events.receiveAsFlow()
 
     fun onEmailChange(email: String) {
-        savedStateHandle[KEY_EMAIL] = email
-        savedStateHandle[KEY_SHOW_EMAIL_ERROR] = false
+        emailDraftStore.saveEmail(email)
         _state.update { current ->
             current.copy(
                 email = email,
@@ -72,7 +70,7 @@ class LoginViewModel @Inject constructor(
     }
 
     fun onEmailFocus() {
-        savedStateHandle[KEY_SHOW_EMAIL_ERROR] = false
+        emailDraftStore.saveShowEmailError(false)
         _state.update { current ->
             current.copy(showEmailError = false)
         }
@@ -83,7 +81,7 @@ class LoginViewModel @Inject constructor(
         if (currentEmail.isEmpty()) return
 
         val showError = !loginInteractors.validateEmailUseCase(currentEmail)
-        savedStateHandle[KEY_SHOW_EMAIL_ERROR] = showError
+        emailDraftStore.saveShowEmailError(showError)
         _state.update { current ->
             if (current.email == currentEmail) {
                 current.copy(showEmailError = showError)
@@ -137,7 +135,7 @@ class LoginViewModel @Inject constructor(
         val isPasswordValid = loginInteractors.validatePasswordUseCase(snapshot.password)
         if (!isEmailValid || !isPasswordValid) {
             val showEmailError = !isEmailValid
-            savedStateHandle[KEY_SHOW_EMAIL_ERROR] = showEmailError
+            emailDraftStore.saveShowEmailError(showEmailError)
             _state.update { current ->
                 current.copy(
                     showEmailError = showEmailError,
@@ -147,7 +145,7 @@ class LoginViewModel @Inject constructor(
             return
         }
 
-        savedStateHandle[KEY_SHOW_EMAIL_ERROR] = false
+        emailDraftStore.saveShowEmailError(false)
         _state.update { current ->
             current.copy(
                 isLoading = true,
@@ -168,8 +166,7 @@ class LoginViewModel @Inject constructor(
 
             when (result) {
                 is Result.Success -> {
-                    savedStateHandle[KEY_EMAIL] = ""
-                    savedStateHandle[KEY_SHOW_EMAIL_ERROR] = false
+                    emailDraftStore.clear()
                     _events.send(LoginEvent.LoginSuccess)
                 }
 
@@ -181,19 +178,13 @@ class LoginViewModel @Inject constructor(
     }
 
     private fun createInitialState(): LoginUiState {
-        val restoredEmail = savedStateHandle.get<String>(KEY_EMAIL).orEmpty()
-        val savedShowEmailError = savedStateHandle.get<Boolean>(KEY_SHOW_EMAIL_ERROR) ?: false
-        val restoredShowEmailError = savedShowEmailError &&
-            restoredEmail.isNotEmpty() &&
-            !loginInteractors.validateEmailUseCase(restoredEmail)
+        val draft = emailDraftStore.restore()
+        val restoredShowEmailError = draft.showEmailError &&
+            draft.email.isNotEmpty() &&
+            !loginInteractors.validateEmailUseCase(draft.email)
         return LoginUiState(
-            email = restoredEmail,
+            email = draft.email,
             showEmailError = restoredShowEmailError,
         )
-    }
-
-    companion object {
-        private const val KEY_EMAIL = "login_email"
-        private const val KEY_SHOW_EMAIL_ERROR = "login_show_email_error"
     }
 }

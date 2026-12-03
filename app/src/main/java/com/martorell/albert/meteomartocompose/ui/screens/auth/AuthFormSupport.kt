@@ -21,6 +21,10 @@ private const val SECONDARY_GLOW_CENTER_X_FRACTION = 0.86f
 private const val SECONDARY_GLOW_CENTER_Y_FRACTION = 0.56f
 private const val SECONDARY_GLOW_RADIUS_FRACTION = 0.62f
 
+/**
+ * Draws the shared soft radial morning-mist glow backdrop behind authentication screens using
+ * [MeteoMartoTheme] container tokens.
+ */
 @Composable
 internal fun AuthAtmosphericBackdrop(
     modifier: Modifier = Modifier,
@@ -58,6 +62,10 @@ internal fun AuthAtmosphericBackdrop(
     )
 }
 
+/**
+ * Tracks field focus transitions so `onBlur` fires only after the field has actually been focused,
+ * preventing spurious validation errors on initial composition.
+ */
 internal class FocusBlurTracker {
     private var hasBeenFocused: Boolean = false
 
