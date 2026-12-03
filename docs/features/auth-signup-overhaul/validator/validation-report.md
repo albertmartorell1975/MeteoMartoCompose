@@ -134,3 +134,29 @@ No blocking findings identified.
 ## 4. Implementation Repair Brief (Iteration 2)
 
 N/A — All 4 validation levels (including live Level 4 runtime journeys `J1–J5`, Probe 4A, and Probe 4B 3a/3b) are **PASS** with `VERDICT: accept`.
+
+
+---
+
+# Validation Report Addendum: Iteration 3 — PR #24 Review Round #1
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Spec Contract**: `docs/features/auth-signup-overhaul/spec.md` & `docs/features/auth-signup-overhaul/validator/pr-review.md` (`PR Review Round #1`)
+> **Iteration**: `3 — PR #24 Review Round #1` (`wt/val-auth-signup-r1` @ `b817677`, diff base `ff82e2c`)
+
+## 1. 4-Level Validation Matrix (Iteration 3 — PR #24 Round #1)
+
+| Validation Level | Status | Summary & Evidence |
+| :--- | :--- | :--- |
+| **1. Spec Contract & Acceptance Scenarios** | `PASS` | `pr-review.md` Round #1 Finding 1 (`AuthEmailDraftStore` SRP/DIP extraction for `SignUpViewModel` & `LoginViewModel`) 100% implemented; `spec.md` untouched (`0` diff lines); Finding 2 KDoc deferred to Stage 4 `workflow-documenter`. |
+| **2. Security & Scope Discipline** | `PASS` | Exact `7` scoped code/test files (`AuthEmailDraftStore.kt`, `SavedStateAuthEmailDraftStore.kt`, `AuthViewModelBindingModule.kt`, `SignUpViewModel.kt`, `LoginViewModel.kt`, `SignUpViewModelTest.kt`, `LoginViewModelTest.kt`) + `feature_list.json` & `PROGRESS.md`. `AuthEmailDraftStore.kt` is 100% pure Kotlin (`0` `androidx.*`/`javax.inject.*` imports); `clear()` calls `savedStateHandle.remove<...>(...)`; password & visibility never persisted. |
+| **3. Compiler Evidence, Lint & Architecture** | `PASS` | Independent verification (JDK `21.0.11`): `assemblePreDebug --no-daemon` `PASS` (`1m 38s`, `0` warnings, full Hilt `ViewModelComponent` DI graph verified); `testPreDebugUnitTest lintPreDebug` `PASS` (`45s`, `0` lint warnings on all `7` Round #1 files); uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks --no-daemon` `PASS` (`2m 6s`, `:app` `97/97`, Roborazzi `60/60` `unchanged`, `:domain` `1/1`, `:usecases` `3/3`, `:data` `3/3`); `SignUpViewModelTest` (`3/3 KEEP`) & `LoginViewModelTest` (`3/3 KEEP`) both assert `savedStateHandle.keys().isEmpty()` on `Success`. |
+| **4. Runtime, Activity Recreation & Process Death (`@android-cli`)** | `PASS` | Live cross-screen LMK Process Death isolation probe on `emulator-5554` (API `37`; physical Pixel 7a untouched): typed `"login-draft@meteomarto.com"` on `Login` -> navigated to `SignUp` -> typed `"signup-draft@meteomarto.com"` + `"Secret123"` + visibility ON -> **Probe 4B** (`PID 10836 -> 11246`): `SignUp` restored `"signup-draft@meteomarto.com"` with `password == ""`, `isPasswordVisible == false`, `canSubmit == false`; `KEYCODE_BACK` restored `Login` with `"login-draft@meteomarto.com"` intact (zero key collision across `NavBackStackEntry` `SavedStateHandle`s); `0` `AndroidRuntime:E` / `JavaBinder:E` errors; hygiene reset confirmed `always_finish_activities=0 | Night mode: no`. |
+
+## 2. Non-Blocking Observations (Iteration 3)
+* `SignUpViewModel.kt` and `LoginViewModel.kt` preserved class KDoc still reference `[SavedStateHandle]` — scheduled for Stage 4 `workflow-documenter` to update to `[AuthEmailDraftStore]`.
+* Stage 4 `workflow-documenter` should note in `AuthEmailDraftStore` KDoc that `saveEmail` also resets `showEmailError` and `clear` removes persisted keys.
+
+## 3. Implementation Repair Brief (Iteration 3)
+N/A — Accepted (`VERDICT: accept`), ready for Stage 4 `workflow-documenter`.
