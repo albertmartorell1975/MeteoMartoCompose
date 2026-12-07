@@ -91,17 +91,10 @@ fun FavoritesDetailContent(
                             verticalArrangement = Arrangement.Center
                         ) {
                             MmWeatherInfo(
-                                cityName = city.name,
-                                weatherIconUrl = city.weatherIcon,
-                                weatherDescription = city.weatherDescription,
-                                temperature = city.temperature.toString(),
-                                temperatureMax = city.temperatureMax.toString(),
-                                temperatureMin = city.temperatureMin.toString(),
-                                pressure = city.pressure.toString(),
-                                rain = city.rain.toString(),
+                                city = city,
                                 isHighTempAlertActive = false, // TODO: Enrich city domain with this info
                                 modifier = Modifier.fillMaxWidth(),
-                                titleFontWeight = FontWeight.Bold,
+                                titleFontWeight = FontWeight.Bold
                             )
                         }
                     }

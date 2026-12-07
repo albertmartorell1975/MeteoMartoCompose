@@ -90,7 +90,7 @@ Every `Mm*` component is stateless, accepts `modifier: Modifier = Modifier` as i
 | **`MmSnackbar` / `MmSnackbarHost` / `showMmSnackbar`** | `MmSnackbar.kt` | `rememberUpdatedState`-safe snackbar trigger helper plus themed `MmSnackbarHost` (`FndShapes.input`, inverted `onSurface`/`background` + `primaryContainer` action accent). |
 | **`MmText`** | `MmText.kt` | Exclusive typographic boundary exposing all **15/15** Material 3 scales (`DisplayLarge`..`LabelSmall`) backed by `FndTypography` (`Roboto Flex >= 12.sp`). |
 | **`MmTextField`** | `MmTextField.kt` | Single-root `OutlinedTextField` (`FndShapes.input = 8.dp`, explicit `OutlinedTextFieldDefaults.colors(...)`, optional `singleLine`) with spring horizontal error-shake guarded against `LocalInspectionMode.current`. |
-| **`MmWeatherInfo`** | `MmWeatherInfo.kt` | Decoupled weather telemetry header accepting plain formatted `String` telemetry (zero `CityWeatherDomain` coupling, `weatherIconSize = 90.dp`, Coil `.crossfade(enable = !LocalInspectionMode.current)`) + `MmCard`-wrapped telemetry rows guaranteeing `>= 4.60:1` WCAG AA contrast for `hot`/`cold` across all 5 palettes. |
+| **`MmWeatherInfo`** | `MmWeatherInfo.kt` | Weather telemetry header (`weatherIconSize = 90.dp`, Coil `.crossfade(enable = !LocalInspectionMode.current)`) + `MmCard`-wrapped telemetry rows guaranteeing `>= 4.60:1` WCAG AA contrast for `hot`/`cold` across all 5 palettes. |
 
 ---
 
