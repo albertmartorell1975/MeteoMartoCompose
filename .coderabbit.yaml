@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+
+# Merge with Organization/Repository UI settings while letting this file win on defined keys.
+inheritance: true
+
+# Keep PR summaries, walkthroughs, and review comments in Catalan.
+language: "ca"
+
+reviews:
+  # High-signal reviews focused on architecture, bugs, concurrency, and security (avoids nitpick noise).
+  profile: "chill"
+  review_status: true
+  collapse_walkthrough: true
+
+  auto_review:
+    enabled: true
+    drafts: false
+    # Trigger automatically on main, develop, and stacked/wave feature base branches (e.g. feature/MM-02-design-system).
+    base_branches:
+      - "^main$"
+      - "^develop$"
+      - "^feature/.*$"
+
+  # Exclude harness state files, generated Room schemas, and binary snapshots/assets from AI review noise.
+  path_filters:
+    - "!PROGRESS.md"
+    - "!feature_list.json"
+    - "!skills-lock.json"
+    - "!docs/features/**/validator/**"
+    - "!**/schemas/**"
+    - "!**/*.png"
+    - "!**/*.webp"
+
+  tools:
+    gitleaks:
+      enabled: true
+    detekt:
+      enabled: true
+
+knowledge_base:
+  # Single Source of Truth: delegate all architectural and project rules to existing Foundation artifacts.
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "CONSTRAINTS.md"
+      - "DESIGN.md"
+      - "ARCHITECTURE.md"
+  learnings:
+    scope: "auto"
