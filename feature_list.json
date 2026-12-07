@@ -333,7 +333,7 @@
     "depends_on": [
       "navigation-shell-unification"
     ],
-    "status": "accepted",
+    "status": "in_progress",
     "require_review_after": "planner",
     "spec_path": "docs/features/city-forecast-threshold-and-weather-info/spec.md",
     "validation_path": "docs/features/city-forecast-threshold-and-weather-info/validator/validation-report.md",
