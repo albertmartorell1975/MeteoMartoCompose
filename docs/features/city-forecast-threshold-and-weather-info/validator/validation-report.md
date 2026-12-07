@@ -69,3 +69,40 @@ No blocking findings identified.
 ## 4. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
 
 N/A — Feature accepted and ready for `workflow-documenter`.
+
+
+---
+
+# Validation Report: city-forecast-threshold-and-weather-info (Iteration 2 — PR #27 Review Round #1)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Spec Contract**: `docs/features/city-forecast-threshold-and-weather-info/spec.md` *(superseded for `MmWeatherInfo` scope by `docs/features/city-forecast-threshold-and-weather-info/validator/pr-review.md` Round `#1` — Option 1 KISS / DRY)*
+> **Iteration**: `2` (PR `#27` Review Round `#1`, Issue `#26`, Delta `7c7a219..4068af4`, Cumulative `2bf8d46..4068af4`)
+
+---
+
+## 1. 4-Level Validation Matrix
+
+| Validation Level | Status (`PASS` / `FAIL` / `SKIPPED`) | Summary & Evidence |
+| :--- | :--- | :--- |
+| **1. Spec Contract & Acceptance Scenarios** | `PASS` | `pr-review.md` Round `#1` Option 1 (KISS / DRY) fully satisfied: `MmWeatherInfo.kt`, `CityWeatherScreen.kt`, and `FavoritesDetailScreen.kt` are restored verbatim to base `2bf8d46` (`0` diff bytes in `app/src/`), while `CheckTemperatureThresholdUseCase.kt` (strict `city.temperature > threshold` + Stage 4 English KDoc) and `CheckTemperatureThresholdUseCaseTest.kt` (`3/3` tests) remain intact. |
+| **2. Security & Scope Discipline** | `PASS` | `git diff --name-only 2bf8d46..HEAD -- app/src/ usecases/src/ domain/src/ data/src/` returns ONLY `CheckTemperatureThresholdUseCase.kt` and `CheckTemperatureThresholdUseCaseTest.kt` (`0` changes in `app/src/`, `domain/src/`, `data/src/`). Protected harness/CI/governance files untouched. |
+| **3. Compiler Evidence, Lint & Architecture** | `PASS` | Independently verified on JDK `21.0.11` (`C:\Users\JoanGN\.jdks\jbr-21.0.11`): `assemblePreDebug --no-daemon` PASS (`1m 30s`, `0` warnings); `testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` PASS (`27s`, `0` lint warnings on touched files); uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks --no-daemon` PASS (`1m 58s`, `60/60` Roborazzi `unchanged`, `:app` `97/97`, `:domain` `1/1`, `:usecases` `3/3`, `:data` `3/3`); **Mutation Testing (PITest)**: `PASS` (`20s`, `10/10` mutations KILLED, `ConditionalsBoundaryMutator` `>` -> `>=` **KILLED** `1/1`, `0` `SURVIVED`/`NO_COVERAGE`, `12/12` `100%` line coverage, `100%` test strength). All 18 Mandatory REVISE Triggers PASS; Closed Test Plan `3/3 KEEP` (`0` net new `@Test`). |
+| **4. Runtime, Activity Recreation & Process Death (`@android-cli`)** | `SKIPPED` (`N/A`) | `N/A` — cumulative code diff vs base `2bf8d46` is strictly pure `:usecases` (`CheckTemperatureThresholdUseCase.kt` + unit test) with `0` changes in `app/src/`. |
+
+---
+
+## 2. Findings
+
+### 2.1 Blocking Findings
+No blocking findings identified.
+
+### 2.2 Non-Blocking Observations Resolved in Stage 5
+* `docs/design-system.md#L93` reverted verbatim to `2bf8d46` during Stage 5 Consolidation so durable docs match the final PR `#27` diff.
+* `feature_list.json` notes clarified so downstream `city-forecast-state-and-palette` sees `MmWeatherInfo` still accepts `CityWeatherDomain`.
+
+---
+
+## 3. Verdict
+`accept` — Ready for Stage 5 Consolidation and push to PR `#27`.

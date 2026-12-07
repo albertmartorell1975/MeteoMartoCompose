@@ -935,3 +935,34 @@
 - Verification run: Independent validator re-ran `assemblePreDebug --no-daemon` (`1m 55s`), `testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`33s`, `0` lint warnings on all 5 files), uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks --no-daemon` (`2m 35s`, `97/97` `:app`, `60/60` Roborazzi `unchanged`, `1/1`, `3/3`, `3/3`), and `:usecases:pitest` (`24s`, `10/10` KILLED); orchestrator verified Protected-Path Consolidation Diff Guard (`0` violations) and post-KDoc `compilePreDebugKotlin :app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs --no-daemon` (`1m 42s`, `0` warnings) on JDK `21.0.11`.
 - Files or artifacts updated: `CheckTemperatureThresholdUseCase.kt`, `CheckTemperatureThresholdUseCaseTest.kt`, `MmWeatherInfo.kt`, `CityWeatherScreen.kt`, `FavoritesDetailScreen.kt`, `docs/design-system.md`, `docs/features/city-forecast-threshold-and-weather-info/spec.md`, `docs/features/city-forecast-threshold-and-weather-info/validator/validation-report.md`, `feature_list.json`, `PROGRESS.md`.
 - Next best step: Human code review & merge of the `city-forecast-threshold-and-weather-info` PR into `feature/MM-02-design-system` (verify `Quality Gate` and `Design System CI` are green), then start `city-forecast-state-and-palette` (Issue `#25`).
+
+
+### Session 067
+
+- Date: `2026-12-07`
+- Agent: 🟡 `[IMPLEMENTER · workflow-implementer]`
+- Goal: Apply PR `#27` Review Round `#1` (`review-fix` Mode — Developer-Approved Option 1 KISS / DRY) for `city-forecast-threshold-and-weather-info` (Issue `#26`) in isolated worktree `.worktrees/impl-city-forecast-threshold-and-weather-info` (`wt/impl-city-forecast-threshold-and-weather-info`).
+- Completed:
+  - **Finding 1 (Revert `MmWeatherInfo` decoupling & screen call-site edits)**: Restored `MmWeatherInfo.kt`, `CityWeatherScreen.kt`, and `FavoritesDetailScreen.kt` verbatim to base commit `2bf8d46` (`feature/MM-02-design-system`), leaving `0` changes under `app/src/` relative to `2bf8d46`.
+  - **Preserved `:usecases` Fix & Tests**: Kept `CheckTemperatureThresholdUseCase.kt` (strict `city.temperature > threshold` + Stage 4 English KDoc) and `CheckTemperatureThresholdUseCaseTest.kt` (`3 @Test`) completely intact.
+  - **Strict Boundaries**: Zero edits to `spec.md`, `docs/design-system.md` (reverted by `workflow-orchestrator` in Stage 5 Consolidation), or any protected harness/CI/governance files.
+- Verification run (JDK `21.0.11`):
+  - `.\gradlew.bat assemblePreDebug --no-daemon`: `PASS` (`BUILD SUCCESSFUL in 1m 40s`, `0` compiler warnings).
+  - `.\gradlew.bat testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`: `PASS` (`BUILD SUCCESSFUL in 1m 16s`, configuration cache entry stored; `:app:testPreDebugUnitTest` `97/97` across `17` classes = `37` pure JVM + `60` Roborazzi previews, `0` failed, `0` skipped; `lint-results-preDebug.xml` `0` warnings on touched files).
+  - `.\gradlew.bat :domain:test :usecases:test :data:test --no-daemon`: `PASS` (`BUILD SUCCESSFUL in 22s`; `:domain:test` `1/1`, `:usecases:test` `3/3`, `:data:test` `3/3` = `7/7`, `0` failed, `0` skipped).
+  - `.\gradlew.bat :app:verifyRoborazziPreDebug --no-daemon`: `PASS` (`BUILD SUCCESSFUL in 1m 1s`; `results-summary.json`: `total=60, recorded=0, added=0, changed=0, unchanged=60`).
+  - `.\gradlew.bat :usecases:pitest "-PpitestTargetClasses=com.martorell.albert.meteomartocompose.usecases.cityweather.CheckTemperatureThresholdUseCase*" --configuration-cache`: `PASS` (`BUILD SUCCESSFUL in 18s`; `ConditionalsBoundaryMutator` `>` -> `>=` **KILLED** `1/1`; total `10/10` mutations **KILLED**, `12/12` `100%` line coverage, `100%` test strength).
+- Files or artifacts updated: restored `MmWeatherInfo.kt`, `CityWeatherScreen.kt`, `FavoritesDetailScreen.kt` to `2bf8d46`; updated `feature_list.json` (`status: "passing"`), `PROGRESS.md`.
+- Next best step: Independent re-validation by `workflow-validator` in an isolated git worktree, followed by Stage 5 Consolidation (`docs/design-system.md#L93` revert and PR `#27` Round `#1` push) by `workflow-orchestrator`.
+
+
+
+### Session 068
+
+- Date: `2026-12-07`
+- Agent: 🟣 `[ORCHESTRATOR · workflow-orchestrator]`
+- Goal: Complete PR `#27` Review Round `#1` (`review-fix` Mode — Option 1 KISS / DRY) independent re-validation (Iteration 2), incremental atomic consolidation, push, and GitHub PR reply for `city-forecast-threshold-and-weather-info` (Issue `#26`).
+- Completed: Executed independent validation Iteration 2 in `.worktrees/val-city-forecast-threshold-and-weather-info-r1` (`workflow-validator` returned `accept`: verified verbatim revert of `MmWeatherInfo.kt`, `CityWeatherScreen.kt`, and `FavoritesDetailScreen.kt` to `2bf8d46` leaving strictly `CheckTemperatureThresholdUseCase.kt` + `CheckTemperatureThresholdUseCaseTest.kt` in the cumulative code diff, `0` changes in `app/src/`, `assemblePreDebug` `1m 30s` `0` warnings, `testPreDebugUnitTest lintPreDebug` `27s` `0` warnings, uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks` `1m 58s` `60/60` Roborazzi `unchanged` & `104/104` tests passing, `:usecases:pitest` `20s` `10/10` KILLED; Level 4 `N/A` pure `:usecases` slice; Stage 4 Documenter `N/A`); verified Protected-Path Consolidation Diff Guard (`0` violations); reverted `docs/design-system.md#L93` verbatim to `2bf8d46`, appended Iteration 2 to `validation-report.md`, restored `feature_list.json` (`status: "accepted"`, clarified `notes`), cleaned all temporary worktrees & `wt/*` branches, created atomic Round `#1` commits on `feature/city-forecast-threshold-and-weather-info`, pushed to `origin/feature/city-forecast-threshold-and-weather-info`, posted Round `#1` answers comment on PR `#27`, and stayed on `feature/city-forecast-threshold-and-weather-info`.
+- Verification run: Independent validator Iteration 2 re-ran `assemblePreDebug --no-daemon` (`1m 30s`), `testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`27s`), uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks --no-daemon` (`1m 58s`), and `:usecases:pitest` (`20s`, `10/10` KILLED) on JDK `21.0.11`.
+- Files or artifacts updated: reverted `MmWeatherInfo.kt`, `CityWeatherScreen.kt`, `FavoritesDetailScreen.kt`, `docs/design-system.md`; updated `docs/features/city-forecast-threshold-and-weather-info/validator/validation-report.md`, `feature_list.json`, `PROGRESS.md`.
+- Next best step: Human review & merge of PR `#27` into `feature/MM-02-design-system`, then start `city-forecast-state-and-palette` (Issue `#25`).
