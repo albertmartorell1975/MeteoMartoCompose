@@ -1,5 +1,6 @@
 package com.martorell.albert.meteomartocompose.ui.screens.city
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
@@ -7,9 +8,14 @@ import com.martorell.albert.meteomartocompose.domain.cityweather.CurrentLocation
 import com.martorell.albert.meteomartocompose.domain.cityweather.TemperatureAlertResult
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleWeatherPalette
+import com.martorell.albert.meteomartocompose.ui.mappers.CityForecastUiMapper
+import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.usecases.cityweather.CityWeatherInteractors
 import com.martorell.albert.meteomartocompose.utils.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,33 +24,35 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
 import javax.inject.Inject
 
 /**
- * ViewModel for the City Weather screen.
- *
- * This state holder follows the Passive Initialization Mandate: it does not trigger any
- * side effects (like coroutines or API calls) in its init block. All work is triggered
- * explicitly by the UI or through declarative streams.
- *
- * @property cityWeatherInteractors A data class containing all use cases required for this feature.
+ * ViewModel for the Current Location weather forecast screen.
+ * Follows the Passive Initialization Mandate (zero coroutines in `init`), persists logout dialog visibility in
+ * [SavedStateHandle], and uses Main-Thread `Job`/UDF concurrency guards (`loadJob`, `citiesObservationJob`,
+ * `monitoringJob`, `favoriteToggleJob`) to isolate loads, Room observation, alert monitoring, and favorite toggles.
  */
 @HiltViewModel
 class CityWeatherViewModel @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
     private val cityWeatherInteractors: CityWeatherInteractors,
     private val appLogger: AppLogger,
+    private val cityForecastUiMapper: CityForecastUiMapper,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(UiState())
+    private val _state = MutableStateFlow(createInitialState())
     val state = _state.asStateFlow()
 
     private val _events = Channel<TemperatureAlertResult>(Channel.BUFFERED)
     val events: Flow<TemperatureAlertResult> = _events.receiveAsFlow()
 
-    private val loadMutex = Mutex()
-    private val monitoringMutex = Mutex()
+    private var loadJob: Job? = null
+    private var citiesObservationJob: Job? = null
+    private var monitoringJob: Job? = null
+    private var favoriteToggleJob: Job? = null
+    private var currentCityDomain: CityWeatherDomain? = null
 
+    /** Current Location forecast UI state exposing [palette] derived from [CityContent.Success] or [DayBaselinePalette]. */
     data class UiState(
         val content: CityContent = CityContent.Initial,
         val isLoading: Boolean = false,
@@ -53,83 +61,92 @@ class CityWeatherViewModel @Inject constructor(
         val showRationale: Boolean = false,
         val permissionsGranted: Boolean = false,
         val coordinates: CurrentLocationDomain = CurrentLocationDomain(),
-        val logOut: Boolean = false,
+        val isLogoutDialogVisible: Boolean = false,
         val showFab: Boolean = false,
         val isHighTempAlertActive: Boolean = false,
-    )
+    ) {
+        val palette: SimpleWeatherPalette
+            get() = (content as? CityContent.Success)?.forecast?.palette ?: DayBaselinePalette
+    }
 
+    /** Mutually exclusive content phases rendered by the Current Location forecast screen. */
     sealed interface CityContent {
         data object Initial : CityContent
         data object NeedsLocation : CityContent
-        data class Success(val city: CityWeatherDomain) : CityContent
+        data class Success(val forecast: CityForecastUiModel) : CityContent
         data class Error(val error: DomainError) : CityContent
     }
 
     // --- Public Functions ---
 
+    /** Triggers initial Current Location loading idempotently once from [CityContent.Initial]; alert monitoring starts after load succeeds. */
     fun onStart() {
-        // Mutex-based idempotency guard. 
-        // If already loading, tryLock returns false, and we avoid duplicate work.
-        if (!loadMutex.tryLock()) return
+        if (loadJob?.isActive == true || _state.value.content !is CityContent.Initial) return
 
-        viewModelScope.launch {
-            try {
-                if (state.value.content is CityContent.Initial) {
-                    performInitialLoad()
-                    startMonitoring()
-                }
-            } finally {
-                loadMutex.unlock()
-            }
+        loadJob = viewModelScope.launch {
+            performCurrentLocationLoad()
         }
     }
 
-    /**
-     * Public refresh action, always forces a reload regardless of current state.
-     */
+    /** Reloads the Current Location forecast unless a load is already in flight. */
     fun onRefresh() {
-        viewModelScope.launch {
-            // In a refresh, we might want to wait if another load is active, 
-            // or just bypass the guard if it's a manual user action.
-            // Using withLock ensures we don't overlap, but we definitely execute.
-            loadMutex.lock()
-            try {
-                performInitialLoad()
-            } finally {
-                loadMutex.unlock()
-            }
+        if (loadJob?.isActive == true) return
+
+        loadJob = viewModelScope.launch {
+            performCurrentLocationLoad()
         }
     }
 
     fun onFavoriteClicked() {
-        viewModelScope.launch {
-            val currentCity = (_state.value.content as? CityContent.Success)?.city
-            currentCity?.let { city ->
-                cityWeatherInteractors.switchFavoriteUseCase.invoke(city)
+        if (favoriteToggleJob?.isActive == true || loadJob?.isActive == true) return
+        val city = currentCityDomain ?: return
+
+        favoriteToggleJob = viewModelScope.launch {
+            cityWeatherInteractors.switchFavoriteUseCase(city)
+            val toggledFavorite = !city.favorite
+            val latestCity = currentCityDomain
+            if (latestCity?.name == city.name) {
+                currentCityDomain = latestCity.copy(favorite = toggledFavorite)
+            }
+            val trimmedCityName = city.name.trim()
+            _state.update { current ->
+                val currentSuccess = current.content as? CityContent.Success
+                if (currentSuccess != null && currentSuccess.forecast.cityName == trimmedCityName) {
+                    current.copy(
+                        content = CityContent.Success(
+                            currentSuccess.forecast.copy(isFavorite = toggledFavorite),
+                        ),
+                    )
+                } else {
+                    current
+                }
             }
         }
     }
 
-    fun isCityFavorite(): Boolean {
-        return (state.value.content as? CityContent.Success)?.city?.favorite ?: false
-    }
+    fun isCityFavorite(): Boolean =
+        (_state.value.content as? CityContent.Success)?.forecast?.isFavorite ?: false
 
     fun onLogOutClicked() {
-        cityWeatherInteractors.logOutUseCase.invoke()
+        savedStateHandle.remove<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE)
+        _state.update { it.copy(isLogoutDialogVisible = false) }
+        cityWeatherInteractors.logOutUseCase()
     }
 
     fun showLogOutDialog() {
+        savedStateHandle[KEY_LOGOUT_DIALOG_VISIBLE] = true
         _state.update { stateUpdated ->
             stateUpdated.copy(
-                logOut = true,
+                isLogoutDialogVisible = true,
             )
         }
     }
 
     fun hideLogOutDialog() {
+        savedStateHandle.remove<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE)
         _state.update { stateUpdated ->
             stateUpdated.copy(
-                logOut = false
+                isLogoutDialogVisible = false,
             )
         }
     }
@@ -160,7 +177,7 @@ class CityWeatherViewModel @Inject constructor(
                 content = CityContent.NeedsLocation,
                 isLoading = false,
                 locationChecked = false,
-                showRationale = false
+                showRationale = false,
             )
         }
     }
@@ -173,35 +190,46 @@ class CityWeatherViewModel @Inject constructor(
         cityWeatherInteractors.openLocationSettingsUseCase()
     }
 
-    /**
-     * Starts monitoring temperature thresholds using a declarative stream.
-     * This function should be called by the UI when it's ready to receive alerts.
-     */
+    /** Starts collecting temperature threshold updates once after a current-location load succeeds, updating alert flags and palette atomically. */
     fun startMonitoring() {
-        // Guard to ensure only one collection is active for the lifetime of the VM.
-        if (!monitoringMutex.tryLock()) return
+        if (monitoringJob?.isActive == true) return
 
-        viewModelScope.launch {
+        monitoringJob = viewModelScope.launch {
             cityWeatherInteractors.checkTemperatureThresholdUseCase()
                 .collect { result ->
-                    _state.update { it.copy(isHighTempAlertActive = result.isPersistentAlertActive) }
+                    val updatedForecast = currentCityDomain?.let { city ->
+                        cityForecastUiMapper.map(
+                            city = city,
+                            isCurrentLocation = true,
+                            isHighTempAlertActive = result.isPersistentAlertActive,
+                        )
+                    }
+                    _state.update { current ->
+                        current.copy(
+                            isHighTempAlertActive = result.isPersistentAlertActive,
+                            content = if (updatedForecast != null && current.content is CityContent.Success) {
+                                CityContent.Success(updatedForecast)
+                            } else {
+                                current.content
+                            },
+                        )
+                    }
 
                     appLogger.debug(
-                        "TempAlert",
+                        TEMP_ALERT_TAG,
                         "Current Temperature: ${result.currentTemperature}°C  High Alert Threshold: ${result.threshold}°C",
                     )
 
                     if (result.showAlert) {
-                        // Mark as notified immediately to avoid double triggers from rapid emissions
                         cityWeatherInteractors.markCityAlertNotifiedUseCase(
                             cityName = result.cityName,
-                            notified = true
+                            notified = true,
                         )
                         _events.send(result)
-                    } else if (!result.isPersistentAlertActive) {
+                    } else if (!result.isPersistentAlertActive && result.cityName.isNotEmpty()) {
                         cityWeatherInteractors.markCityAlertNotifiedUseCase(
                             cityName = result.cityName,
-                            notified = false
+                            notified = false,
                         )
                     }
                 }
@@ -212,132 +240,167 @@ class CityWeatherViewModel @Inject constructor(
 
     // --- Private Functions ---
 
-    private suspend fun performInitialLoad() {
+    private fun createInitialState(): UiState = UiState(
+        isLogoutDialogVisible = savedStateHandle.get<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE) == true,
+    )
+
+    private suspend fun performCurrentLocationLoad() {
         _state.update {
             it.copy(
                 isLoading = true,
                 locationChecked = false,
                 showGPSDialog = false,
-                showRationale = false
+                showRationale = false,
             )
         }
 
-        val locationGranted = cityWeatherInteractors.checkLocationPermissionsUseCase.invoke()
-        val notificationsGranted =
-            cityWeatherInteractors.checkNotificationPermissionUseCase.invoke()
-        val allPermissionsGranted = locationGranted && notificationsGranted
+        try {
+            val locationGranted = cityWeatherInteractors.checkLocationPermissionsUseCase()
+            val notificationsGranted = cityWeatherInteractors.checkNotificationPermissionUseCase()
+            val allPermissionsGranted = locationGranted && notificationsGranted
 
-        if (allPermissionsGranted) {
-
-            if (cityWeatherInteractors.isGPSEnableUseCase.invoke()) {
-
-                val currentLocation = cityWeatherInteractors.currentLocationUseCase.invoke()
-
-                when (currentLocation) {
-                    is Result.Error -> {
-                        val permissionsGranted =
-                            currentLocation.error !is DomainError.Location.PermissionDenied
-                        _state.update { updatedState ->
-                            updatedState.copy(
-                                content = CityContent.NeedsLocation,
-                                isLoading = false,
-                                showGPSDialog = permissionsGranted,
-                                locationChecked = true,
-                                permissionsGranted = permissionsGranted,
-                            )
-                        }
-                    }
-
-                    is Result.Success -> {
-                        val location = currentLocation.data
-                        cityWeatherInteractors.saveLocationUseCase.invoke(
-                            latitude = location.latitude,
-                            longitude = location.longitude,
-                        )
-
-                        _state.update { updatedState ->
-                            updatedState.copy(
-                                coordinates = location,
-                                showGPSDialog = false,
-                                locationChecked = true,
-                                permissionsGranted = true,
-                            )
-                        }
-
-                        loadCityWeather()
-                    }
-                }
-
-            } else {
-
-                // GPS is not enabled
+            if (!allPermissionsGranted) {
+                clearCurrentCityObservation()
                 _state.update { updatedState ->
                     updatedState.copy(
                         content = CityContent.NeedsLocation,
-                        isLoading = false,
-                        permissionsGranted = true,
+                        permissionsGranted = false,
                         locationChecked = true,
-                        showGPSDialog = true
+                        showFab = false,
                     )
                 }
-
+                return
             }
 
-        } else {
-
-            // Permissions are not granted
-            _state.update { updatedState ->
-                updatedState.copy(
-                    content = CityContent.NeedsLocation,
-                    isLoading = false,
-                    permissionsGranted = false,
-                    locationChecked = true
-                )
+            if (!cityWeatherInteractors.isGPSEnableUseCase()) {
+                clearCurrentCityObservation()
+                _state.update { updatedState ->
+                    updatedState.copy(
+                        content = CityContent.NeedsLocation,
+                        permissionsGranted = true,
+                        locationChecked = true,
+                        showGPSDialog = true,
+                        showFab = false,
+                    )
+                }
+                return
             }
 
+            when (val currentLocation = cityWeatherInteractors.currentLocationUseCase()) {
+                is Result.Error -> {
+                    clearCurrentCityObservation()
+                    val permissionsGranted =
+                        currentLocation.error !is DomainError.Location.PermissionDenied
+                    _state.update { updatedState ->
+                        updatedState.copy(
+                            content = CityContent.NeedsLocation,
+                            showGPSDialog = permissionsGranted,
+                            locationChecked = true,
+                            permissionsGranted = permissionsGranted,
+                            showFab = false,
+                        )
+                    }
+                }
+
+                is Result.Success -> {
+                    val location = currentLocation.data
+                    cityWeatherInteractors.saveLocationUseCase(
+                        latitude = location.latitude,
+                        longitude = location.longitude,
+                    )
+
+                    _state.update { updatedState ->
+                        updatedState.copy(
+                            coordinates = location,
+                            showGPSDialog = false,
+                            locationChecked = true,
+                            permissionsGranted = true,
+                        )
+                    }
+
+                    loadCityWeather(location)
+                }
+            }
+        } finally {
+            _state.update { it.copy(isLoading = false) }
         }
     }
 
-    private suspend fun loadCityWeather() {
-        val loadResult = cityWeatherInteractors.loadCityWeatherByCoordinatesUseCase.invoke(
-            latitude = _state.value.coordinates.latitude.toString(),
-            longitude = _state.value.coordinates.longitude.toString()
+    private suspend fun loadCityWeather(location: CurrentLocationDomain) {
+        val loadResult = cityWeatherInteractors.loadCityWeatherByCoordinatesUseCase(
+            latitude = location.latitude.toString(),
+            longitude = location.longitude.toString(),
         )
 
         when (loadResult) {
             is Result.Error -> {
+                clearCurrentCityObservation()
                 _state.update { stateUpdated ->
                     stateUpdated.copy(
                         content = CityContent.Error(error = loadResult.error),
-                        isLoading = false,
                         locationChecked = true,
-                        showFab = false
+                        showFab = false,
                     )
                 }
             }
 
             is Result.Success -> {
-                cityWeatherInteractors.getAllCitiesUseCase.invoke()
-                    .catch {
-                        _state.update { stateUpdated ->
-                            stateUpdated.copy(
-                                content = CityContent.Error(error = DomainError.Local.DatabaseError),
-                                isLoading = false,
-                                showFab = false
-                            )
-                        }
-                    }
-                    .collect { listOfCities ->
-                        val city = listOfCities.find { it.justAdded }
-                        _state.update { stateUpdated ->
-                            stateUpdated.copy(
-                                content = if (city != null) CityContent.Success(city) else stateUpdated.content,
-                                isLoading = false,
-                                showFab = listOfCities.isNotEmpty()
-                            )
-                        }
-                    }
+                observeCurrentCity()
+                startMonitoring()
             }
         }
+    }
+
+    private fun observeCurrentCity() {
+        if (citiesObservationJob?.isActive == true) return
+
+        citiesObservationJob = viewModelScope.launch {
+            cityWeatherInteractors.getAllCitiesUseCase()
+                .catch {
+                    currentCityDomain = null
+                    _state.update { stateUpdated ->
+                        stateUpdated.copy(
+                            content = CityContent.Error(error = DomainError.Local.DatabaseError),
+                            showFab = false,
+                        )
+                    }
+                }
+                .collect { listOfCities ->
+                    val city = listOfCities.find { it.justAdded }
+                    if (city != null) {
+                        currentCityDomain = city
+                        val forecast = cityForecastUiMapper.map(
+                            city = city,
+                            isCurrentLocation = true,
+                            isHighTempAlertActive = _state.value.isHighTempAlertActive,
+                        )
+                        _state.update { stateUpdated ->
+                            stateUpdated.copy(
+                                content = CityContent.Success(forecast),
+                                showFab = true,
+                            )
+                        }
+                    } else {
+                        _state.update { stateUpdated ->
+                            stateUpdated.copy(
+                                showFab = false,
+                            )
+                        }
+                    }
+                }
+        }
+    }
+
+    private fun clearCurrentCityObservation() {
+        favoriteToggleJob?.cancel()
+        favoriteToggleJob = null
+        citiesObservationJob?.cancel()
+        citiesObservationJob = null
+        currentCityDomain = null
+    }
+
+    companion object {
+        private const val KEY_LOGOUT_DIALOG_VISIBLE = "city_forecast_logout_dialog_visible"
+        private const val TEMP_ALERT_TAG = "TempAlert"
     }
 }

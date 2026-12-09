@@ -1,0 +1,213 @@
+package com.martorell.albert.meteomartocompose.ui.mappers
+
+import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.RainPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.Locale
+
+class CityForecastUiMapperTest {
+
+    private val mapper = CityForecastUiMapper()
+    private val spanishLocale: Locale = Locale.forLanguageTag("es-ES")
+
+    @Test
+    fun `map formats unit-free localized telemetry and normalizes null or blank fields`() {
+        val populatedUs = mapper.map(
+            city = CityWeatherDomain(
+                name = "  Barcelona  ",
+                weatherDescription = "  Clear sky  ",
+                weatherIcon = "  https://openweathermap.org/img/wn/01d@2x.png  ",
+                weatherConditionId = 800,
+                isNight = false,
+                temperature = 25.46,
+                temperatureMin = -0.0,
+                temperatureMax = 30.0,
+                rain = 1.25,
+                pressure = 1013,
+                favorite = true,
+            ),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = Locale.US,
+        )
+
+        assertEquals("Barcelona", populatedUs.cityName)
+        assertEquals("Clear sky", populatedUs.weatherDescription)
+        assertEquals("https://openweathermap.org/img/wn/01d@2x.png", populatedUs.weatherIconUrl)
+        assertEquals("25.5", populatedUs.temperature)
+        assertEquals("0.0", populatedUs.temperatureMin)
+        assertEquals("30.0", populatedUs.temperatureMax)
+        assertEquals("1013", populatedUs.pressure)
+        assertEquals("1.3", populatedUs.rain)
+        assertTrue(populatedUs.isFavorite)
+
+        val formattedUsTelemetry = listOf(
+            populatedUs.temperature,
+            populatedUs.temperatureMin,
+            populatedUs.temperatureMax,
+            populatedUs.pressure,
+            populatedUs.rain,
+        )
+        formattedUsTelemetry.forEach { metric ->
+            assertFalse(metric.contains("°C"))
+            assertFalse(metric.contains("hPa"))
+            assertFalse(metric.contains("mm"))
+            assertFalse(metric.contains("%"))
+        }
+
+        val sparseUs = mapper.map(
+            city = CityWeatherDomain(
+                name = "Sabadell",
+                weatherDescription = null,
+                weatherIcon = "   ",
+                weatherConditionId = 803,
+                isNight = false,
+                temperature = -0.01,
+                temperatureMin = 0.0,
+                temperatureMax = 10.0,
+                rain = null,
+                pressure = 1008,
+                favorite = false,
+            ),
+            isCurrentLocation = false,
+            isHighTempAlertActive = false,
+            locale = Locale.US,
+        )
+
+        assertEquals("", sparseUs.weatherDescription)
+        assertEquals("", sparseUs.weatherIconUrl)
+        assertEquals("0.0", sparseUs.temperature)
+        assertEquals("0.0", sparseUs.rain)
+        assertFalse(sparseUs.isFavorite)
+
+        val localizedEs = mapper.map(
+            city = CityWeatherDomain(
+                name = "Girona",
+                weatherDescription = "Soleado",
+                weatherIcon = "https://openweathermap.org/img/wn/01d@2x.png",
+                weatherConditionId = 800,
+                isNight = false,
+                temperature = 30.5,
+                temperatureMin = -0.01,
+                temperatureMax = -1.2,
+                rain = null,
+                pressure = 1012,
+                favorite = true,
+            ),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = spanishLocale,
+        )
+
+        assertEquals("30,5", localizedEs.temperature)
+        assertEquals("0,0", localizedEs.temperatureMin)
+        assertEquals("-1,2", localizedEs.temperatureMax)
+        assertEquals("1012", localizedEs.pressure)
+        assertEquals("0,0", localizedEs.rain)
+    }
+
+    @Test
+    fun `map enforces palette precedence and restricts ExtremeAlert strictly to current location`() {
+        val currentExtremeAtNight = mapper.map(
+            city = sampleCity(weatherConditionId = 800, isNight = true),
+            isCurrentLocation = true,
+            isHighTempAlertActive = true,
+            locale = Locale.US,
+        )
+        assertEquals(ExtremeAlertPalette, currentExtremeAtNight.palette)
+        assertTrue(currentExtremeAtNight.isHighTempAlertActive)
+
+        val currentNightOverSunny = mapper.map(
+            city = sampleCity(weatherConditionId = 800, isNight = true),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = Locale.US,
+        )
+        assertEquals(NightPalette, currentNightOverSunny.palette)
+        assertFalse(currentNightOverSunny.isHighTempAlertActive)
+
+        assertEquals(
+            SunnyPalette,
+            mapper.map(
+                city = sampleCity(weatherConditionId = 800, isNight = false),
+                isCurrentLocation = true,
+                isHighTempAlertActive = false,
+                locale = Locale.US,
+            ).palette,
+        )
+        assertEquals(
+            RainPalette,
+            mapper.map(
+                city = sampleCity(weatherConditionId = 500, isNight = false),
+                isCurrentLocation = true,
+                isHighTempAlertActive = false,
+                locale = Locale.US,
+            ).palette,
+        )
+        assertEquals(
+            DayBaselinePalette,
+            mapper.map(
+                city = sampleCity(weatherConditionId = 803, isNight = false),
+                isCurrentLocation = true,
+                isHighTempAlertActive = false,
+                locale = Locale.US,
+            ).palette,
+        )
+
+        val favoriteNightWithAlertFlag = mapper.map(
+            city = sampleCity(weatherConditionId = 800, isNight = true),
+            isCurrentLocation = false,
+            isHighTempAlertActive = true,
+            locale = spanishLocale,
+        )
+        assertEquals(NightPalette, favoriteNightWithAlertFlag.palette)
+        assertFalse(favoriteNightWithAlertFlag.isHighTempAlertActive)
+
+        val favoriteSunnyWithAlertFlag = mapper.map(
+            city = sampleCity(weatherConditionId = 800, isNight = false),
+            isCurrentLocation = false,
+            isHighTempAlertActive = true,
+            locale = spanishLocale,
+        )
+        assertEquals(SunnyPalette, favoriteSunnyWithAlertFlag.palette)
+        assertFalse(favoriteSunnyWithAlertFlag.isHighTempAlertActive)
+
+        val favoriteRainWithAlertFlag = mapper.map(
+            city = sampleCity(weatherConditionId = 500, isNight = false),
+            isCurrentLocation = false,
+            isHighTempAlertActive = true,
+            locale = spanishLocale,
+        )
+        assertEquals(RainPalette, favoriteRainWithAlertFlag.palette)
+        assertFalse(favoriteRainWithAlertFlag.isHighTempAlertActive)
+
+        val favoriteBaselineWithAlertFlag = mapper.map(
+            city = sampleCity(weatherConditionId = 803, isNight = false),
+            isCurrentLocation = false,
+            isHighTempAlertActive = true,
+            locale = spanishLocale,
+        )
+        assertEquals(DayBaselinePalette, favoriteBaselineWithAlertFlag.palette)
+        assertFalse(favoriteBaselineWithAlertFlag.isHighTempAlertActive)
+    }
+
+    private fun sampleCity(
+        weatherConditionId: Int,
+        isNight: Boolean,
+    ): CityWeatherDomain = CityWeatherDomain(
+        name = "Barcelona",
+        weatherConditionId = weatherConditionId,
+        isNight = isNight,
+        temperature = 38.0,
+        temperatureMin = 28.0,
+        temperatureMax = 40.0,
+        pressure = 1012,
+    )
+}

@@ -30,10 +30,7 @@ fun NavGraphBuilder.dashboardGraph(
         composable<DashboardScreens.CityForecast> { backStackEntry ->
             val route = backStackEntry.toRoute<DashboardScreens.CityForecast>()
             if (route.isFavoriteDetail) {
-                FavoritesDetailScreen(
-                    modifier = modifier,
-                    onBack = appState::navigateUp,
-                )
+                FavoritesDetailScreen(modifier = modifier)
             } else {
                 val parentEntry = remember(backStackEntry) {
                     appState.dashboardBackStackEntryOrNull(backStackEntry) ?: backStackEntry

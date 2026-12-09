@@ -36,20 +36,23 @@ Following `viewmodel-architecture-governance`:
 
 ### Modeling Example
 ```kotlin
-data class CityWeatherUiState(
+data class UiState(
     // 1. Mutually exclusive primary phases (Sealed Interface)
     val content: CityContent = CityContent.Initial,
-    
+
     // 2. Additive layers and global coordination (Data Class properties)
     val isLoading: Boolean = false,
-    val isLoggingOut: Boolean = false,
-    val highTempAlert: Boolean = false
-)
+    val isLogoutDialogVisible: Boolean = false,
+    val isHighTempAlertActive: Boolean = false,
+) {
+    val palette: SimpleWeatherPalette
+        get() = (content as? CityContent.Success)?.forecast?.palette ?: DayBaselinePalette
+}
 
 sealed interface CityContent {
     data object Initial : CityContent
     data object NeedsLocation : CityContent
-    data class Success(val city: CityWeatherDomain) : CityContent
+    data class Success(val forecast: CityForecastUiModel) : CityContent
     data class Error(val error: DomainError) : CityContent
 }
 ```
@@ -57,19 +60,21 @@ sealed interface CityContent {
 ### UI Implementation
 ```kotlin
 @Composable
-fun CityWeatherContent(state: CityWeatherUiState) {
-    MmScaffold {
-        // 1. Main Content Management (Clean and safe)
-        when (val content = state.content) {
-            is CityContent.Initial -> { /* Splash */ }
-            is CityContent.NeedsLocation -> LocationWarning()
-            is CityContent.Success -> WeatherLayout(content.city)
-            is CityContent.Error -> ErrorLayout(content.error)
-        }
+fun CityWeatherContent(state: CityWeatherViewModel.UiState) {
+    MeteoMartoTheme(palette = state.palette) {
+        MmScaffold {
+            // 1. Main Content Management (Clean and safe)
+            when (val content = state.content) {
+                is CityContent.Initial -> { /* Initial placeholder */ }
+                is CityContent.NeedsLocation -> LocationWarning()
+                is CityContent.Success -> WeatherLayout(content.forecast)
+                is CityContent.Error -> ErrorLayout(content.error)
+            }
 
-        // 2. Additive Overlays (Always on top)
-        if (state.isLoading) MmLoadingOverlay()
-        if (state.isLoggingOut) LogoutDialog()
+            // 2. Additive Overlays (Always on top)
+            if (state.isLoading) MmLoadingOverlay()
+            if (state.isLogoutDialogVisible) LogoutDialog()
+        }
     }
 }
 ```

@@ -30,8 +30,9 @@ import coil3.compose.LocalAsyncImagePreviewHandler
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.martorell.albert.meteomartocompose.R
-import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
+import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
 /**
@@ -39,15 +40,13 @@ import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
  * condition description) and a tonal [MmCard] containing thermal and atmospheric telemetry
  * with an optional high-temperature alert indicator.
  *
- * @param city Domain weather snapshot providing city name, icon URL, and metrics.
- * @param isHighTempAlertActive Whether to show the high-temperature warning icon next to temperature.
+ * @param forecast Formatted, unit-free forecast model providing display metrics, icon URL, and alert state.
  * @param modifier Modifier applied to the root vertical layout.
  * @param titleFontWeight Font weight override applied to the city display heading.
  */
 @Composable
 fun MmWeatherInfo(
-    city: CityWeatherDomain,
-    isHighTempAlertActive: Boolean,
+    forecast: CityForecastUiModel,
     modifier: Modifier = Modifier,
     titleFontWeight: FontWeight = FontWeight.Normal,
 ) {
@@ -56,7 +55,7 @@ fun MmWeatherInfo(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         MmText.DisplayLarge(
-            text = city.name,
+            text = forecast.cityName,
             textAlign = TextAlign.Center,
             fontWeight = titleFontWeight,
         )
@@ -67,7 +66,7 @@ fun MmWeatherInfo(
 
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
-                .data(city.weatherIcon)
+                .data(forecast.weatherIconUrl.ifEmpty { null })
                 .crossfade(enable = !isInspectionMode)
                 .build(),
             contentDescription = stringResource(R.string.weather_icon_description),
@@ -75,9 +74,9 @@ fun MmWeatherInfo(
             contentScale = ContentScale.Crop,
         )
 
-        city.weatherDescription?.let {
+        if (forecast.weatherDescription.isNotEmpty()) {
             MmText.HeadlineMedium(
-                text = it,
+                text = forecast.weatherDescription,
                 textAlign = TextAlign.Center,
             )
         }
@@ -96,11 +95,11 @@ fun MmWeatherInfo(
                     MmText.BodyLarge(
                         text = stringResource(
                             R.string.city_current_temperature,
-                            city.temperature.toString(),
+                            forecast.temperature,
                         ),
                         textAlign = TextAlign.Center,
                     )
-                    if (isHighTempAlertActive) {
+                    if (forecast.isHighTempAlertActive) {
                         Spacer(Modifier.width(MeteoMartoTheme.spacing.small))
                         Icon(
                             imageVector = Icons.Default.Warning,
@@ -111,21 +110,21 @@ fun MmWeatherInfo(
                     }
                 }
                 MmText.BodyMedium(
-                    text = stringResource(R.string.city_max_temperature, city.temperatureMax.toString()),
+                    text = stringResource(R.string.city_max_temperature, forecast.temperatureMax),
                     color = MeteoMartoTheme.colors.hot,
                     textAlign = TextAlign.Center,
                 )
                 MmText.BodyMedium(
-                    text = stringResource(R.string.city_min_temperature, city.temperatureMin.toString()),
+                    text = stringResource(R.string.city_min_temperature, forecast.temperatureMin),
                     color = MeteoMartoTheme.colors.cold,
                     textAlign = TextAlign.Center,
                 )
                 MmText.BodyMedium(
-                    text = stringResource(R.string.city_pressure, city.pressure.toString()),
+                    text = stringResource(R.string.city_pressure, forecast.pressure),
                     textAlign = TextAlign.Center,
                 )
                 MmText.BodyMedium(
-                    text = stringResource(R.string.city_rain, city.rain.toString()),
+                    text = stringResource(R.string.city_rain, forecast.rain),
                     color = MeteoMartoTheme.colors.cold,
                     textAlign = TextAlign.Center,
                 )
@@ -138,15 +137,18 @@ fun MmWeatherInfo(
 
 private const val DYNAMIC_PALETTES_PREVIEW_HEIGHT_DP = 1600
 
-private val PreviewCityWeather = CityWeatherDomain(
-    name = "Sabadell",
-    temperature = 30.5,
-    temperatureMax = 32.0,
-    temperatureMin = 22.0,
+private val PreviewCityForecast = CityForecastUiModel(
+    cityName = "Sabadell",
     weatherDescription = "Sunny",
-    weatherIcon = "https://openweathermap.org/img/wn/01d@2x.png",
-    pressure = 1012,
-    rain = 0.0,
+    weatherIconUrl = "https://openweathermap.org/img/wn/01d@2x.png",
+    temperature = "30.5",
+    temperatureMax = "32.0",
+    temperatureMin = "22.0",
+    pressure = "1012",
+    rain = "0.0",
+    isFavorite = false,
+    isHighTempAlertActive = true,
+    palette = ExtremeAlertPalette,
 )
 
 @OptIn(ExperimentalCoilApi::class)
@@ -161,8 +163,7 @@ private fun MmWeatherInfoPreview() {
                 LocalAsyncImagePreviewHandler provides previewAsyncImageCoil,
             ) {
                 MmWeatherInfo(
-                    city = PreviewCityWeather,
-                    isHighTempAlertActive = true,
+                    forecast = PreviewCityForecast,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(MeteoMartoTheme.spacing.medium),
@@ -187,8 +188,7 @@ private fun MmWeatherInfoPalettesPreview() {
             LocalAsyncImagePreviewHandler provides previewAsyncImageCoil,
         ) {
             MmWeatherInfo(
-                city = PreviewCityWeather,
-                isHighTempAlertActive = true,
+                forecast = PreviewCityForecast,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(MeteoMartoTheme.spacing.medium),

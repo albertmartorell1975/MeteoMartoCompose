@@ -6,13 +6,17 @@ import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.testutil.MainDispatcherRule
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeCityWeatherRepository
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
+import com.martorell.albert.meteomartocompose.ui.mappers.CityForecastUiMapper
 import com.martorell.albert.meteomartocompose.usecases.cityweather.LoadCityWeatherByNameUseCase
-import com.martorell.albert.meteomartocompose.usecases.favoritedetail.FavoriteDetailInteractors
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.util.Locale
 
 class FavoritesDetailViewModelTest {
 
@@ -20,46 +24,88 @@ class FavoritesDetailViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val cityWeatherRepository = FakeCityWeatherRepository()
-    private val viewModel = FavoritesDetailViewModel(
-        savedStateHandle = SavedStateHandle(mapOf(FavoritesDetailViewModel.CITY_NAME_ARG to "Barcelona")),
-        favoriteDetailInteractors = FavoriteDetailInteractors(
-            loadCityWeatherByNameUseCase = LoadCityWeatherByNameUseCase(cityWeatherRepository),
-        ),
+    private val cityForecastUiMapper = CityForecastUiMapper()
+
+    private fun createViewModel(
+        savedStateHandle: SavedStateHandle,
+    ): FavoritesDetailViewModel = FavoritesDetailViewModel(
+        savedStateHandle = savedStateHandle,
+        loadCityWeatherByNameUseCase = LoadCityWeatherByNameUseCase(cityWeatherRepository),
+        cityForecastUiMapper = cityForecastUiMapper,
     )
 
-    @Test
-    fun `initial state is Loading and passive before onStart`() = runTest {
-        assertTrue(viewModel.state.value.content is FavoritesDetailViewModel.DetailContent.Loading)
-        assertTrue(cityWeatherRepository.loadCityByNameCalls.isEmpty())
-    }
+    private fun formatDefault(value: Double): String = String.format(Locale.getDefault(), "%.1f", value)
 
     @Test
-    fun `onStart loads city weather into Success state`() = runTest {
-        val dummyCity = CityWeatherDomain(
-            name = "Barcelona",
-            temperature = 22.5,
-            temperatureMin = 18.0,
-            temperatureMax = 28.0,
-            pressure = 1015,
-        )
-        cityWeatherRepository.loadCityByNameResult = Result.Success(dummyCity)
+    fun `favorites detail is passive trims SavedStateHandle cityName resolves dynamic palette without ExtremeAlert and restores cold`() =
+        runTest {
+            val savedStateHandle = SavedStateHandle(mapOf("cityName" to "  Barcelona  "))
+            val hotFavorite = CityWeatherDomain(
+                name = "Barcelona",
+                weatherConditionId = 800,
+                isNight = false,
+                temperature = 40.0,
+                temperatureMin = 30.0,
+                temperatureMax = 42.0,
+                pressure = 1015,
+                favorite = true,
+            )
+            cityWeatherRepository.loadCityByNameResult = Result.Success(hotFavorite)
 
-        viewModel.onStart()
+            val viewModel = createViewModel(savedStateHandle)
+            assertEquals(FavoritesDetailViewModel.DetailContent.Initial, viewModel.state.value.content)
+            assertFalse(viewModel.state.value.isLoading)
+            assertEquals(DayBaselinePalette, viewModel.state.value.palette)
+            assertTrue(cityWeatherRepository.loadCityByNameCalls.isEmpty())
 
-        val success = viewModel.state.value.content as FavoritesDetailViewModel.DetailContent.Success
-        assertEquals(dummyCity, success.city)
-        assertEquals(listOf("Barcelona"), cityWeatherRepository.loadCityByNameCalls)
-    }
+            viewModel.onStart()
+            val success = viewModel.state.value.content as FavoritesDetailViewModel.DetailContent.Success
+            assertFalse(viewModel.state.value.isLoading)
+            assertEquals(listOf("Barcelona"), cityWeatherRepository.loadCityByNameCalls)
+            assertEquals("Barcelona", success.forecast.cityName)
+            assertEquals(formatDefault(40.0), success.forecast.temperature)
+            assertFalse(success.forecast.isHighTempAlertActive)
+            assertEquals(SunnyPalette, success.forecast.palette)
+            assertEquals(SunnyPalette, viewModel.state.value.palette)
+
+            viewModel.onStart()
+            assertEquals(1, cityWeatherRepository.loadCityByNameCalls.size)
+
+            viewModel.onRefresh()
+            assertEquals(listOf("Barcelona", "Barcelona"), cityWeatherRepository.loadCityByNameCalls)
+
+            val restored = createViewModel(savedStateHandle)
+            assertEquals(FavoritesDetailViewModel.DetailContent.Initial, restored.state.value.content)
+            restored.onStart()
+            val restoredSuccess = restored.state.value.content as FavoritesDetailViewModel.DetailContent.Success
+            assertEquals("Barcelona", restoredSuccess.forecast.cityName)
+            assertEquals(SunnyPalette, restoredSuccess.forecast.palette)
+            assertFalse(restoredSuccess.forecast.isHighTempAlertActive)
+            assertEquals(3, cityWeatherRepository.loadCityByNameCalls.size)
+        }
 
     @Test
-    fun `onStart updates Error state when repository fails`() = runTest {
-        val error = DomainError.Network.NoInternet
-        cityWeatherRepository.loadCityByNameResult = Result.Error(error)
+    fun `favorites detail emits Error under DayBaselinePalette for blank cityName or NotFound`() =
+        runTest {
+            val blankViewModel = createViewModel(SavedStateHandle(mapOf("cityName" to "   ")))
+            blankViewModel.onStart()
+            assertEquals(
+                FavoritesDetailViewModel.DetailContent.Error(DomainError.Local.NotFound),
+                blankViewModel.state.value.content,
+            )
+            assertEquals(DayBaselinePalette, blankViewModel.state.value.palette)
+            assertFalse(blankViewModel.state.value.isLoading)
+            assertTrue(cityWeatherRepository.loadCityByNameCalls.isEmpty())
 
-        viewModel.onStart()
-
-        val errorContent = viewModel.state.value.content as FavoritesDetailViewModel.DetailContent.Error
-        assertEquals(error, errorContent.error)
-        assertEquals(listOf("Barcelona"), cityWeatherRepository.loadCityByNameCalls)
-    }
+            cityWeatherRepository.loadCityByNameResult = Result.Error(DomainError.Local.NotFound)
+            val missingViewModel = createViewModel(SavedStateHandle(mapOf("cityName" to "Madrid")))
+            missingViewModel.onStart()
+            assertEquals(
+                FavoritesDetailViewModel.DetailContent.Error(DomainError.Local.NotFound),
+                missingViewModel.state.value.content,
+            )
+            assertEquals(DayBaselinePalette, missingViewModel.state.value.palette)
+            assertFalse(missingViewModel.state.value.isLoading)
+            assertEquals(listOf("Madrid"), cityWeatherRepository.loadCityByNameCalls)
+        }
 }
