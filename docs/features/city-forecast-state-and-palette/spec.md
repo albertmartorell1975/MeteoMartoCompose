@@ -23,7 +23,7 @@
 ## 2. Goal, Non-Goals & Acceptance Scenarios
 
 ### Goal
-Unify current-location weather and favorite-city detail behind one passive, process-death-resilient `CityWeatherViewModel`, one default-free `CityForecastUiModel`, and one pure unit-free `CityForecastUiMapper` resolving `SimpleWeatherPalette` deterministically (`ExtremeAlert > Night > Sunny > Rain > DayBaseline`). Retire the redundant `FavoritesDetail*` vertical slice (`Screen`, `ViewModel`, `ViewModelTest`, `Interactors`, `Module`) and decouple `MmWeatherInfo` from `CityWeatherDomain` with zero Roborazzi visual diffs so the downstream `city-forecast-screen-and-error-ui` slice can focus purely on the Stitch visual redesign.
+Standardize current-location weather (`CityWeatherViewModel` / `CityWeatherScreen`) and favorite-city detail (`FavoritesDetailViewModel` / `FavoritesDetailScreen`) behind a shared default-free `CityForecastUiModel`, a pure locale-aware unit-free `CityForecastUiMapper` (`Locale.getDefault()`) resolving `SimpleWeatherPalette` deterministically (`ExtremeAlert > Night > Sunny > Rain > DayBaseline`), domain-decoupled `MmWeatherInfo(forecast: CityForecastUiModel)` with zero Roborazzi visual diffs, and two cohesive passive `SavedStateHandle`-backed ViewModels (SRP, retiring `FavoriteDetailInteractors.kt` and `FavoriteDetailModule.kt` while keeping `CityWeatherViewModel` and `FavoritesDetailViewModel` cleanly separated) so the downstream `city-forecast-screen-and-error-ui` slice can focus purely on the Stitch visual redesign.
 
 ### Non-Goals
 * Rewriting `CityWeatherScreen`, `ErrorForecastScreen`, or `LogoutDialog` to match Stitch visual layouts (owned by `city-forecast-screen-and-error-ui`).
@@ -34,7 +34,7 @@ Unify current-location weather and favorite-city detail behind one passive, proc
 
 ### Job Story
 When viewing either my current location's forecast or a saved favorite city's detail — including after Activity recreation or OS process death —
-I want both flows to share a single passive, process-death-safe ViewModel and formatted UI-model contract that resolves the dynamic weather palette deterministically and limits `ExtremeAlert` strictly to my current location,
+I want both flows to share a default-free formatted UI-model contract, locale-aware mapper, and dynamic weather palette resolution backed by cohesive passive, process-death-safe ViewModels that limit `ExtremeAlert` strictly to my current location,
 so that state handling is consistent, deadlock-free, and ready for the Stitch atmospheric UI overhaul.
 
 ### Acceptance Scenarios
@@ -46,8 +46,8 @@ so that state handling is consistent, deadlock-free, and ready for the Stitch at
 
 #### Scenario 2: Favorite City Detail Mode & Current-Location-Only `ExtremeAlert` Guard
 * **Given** a user taps a saved favorite city `"Barcelona"` in `FavoritesScreen`, routing to `DashboardScreens.CityForecast(cityName = "Barcelona")` whose persisted Room record has `temperature = 40.0` (`> 30.0` threshold), `weatherConditionId = 800` (`SUNNY`), and `isNight = false`
-* **When** the destination-scoped `CityWeatherViewModel` reads `"cityName"` from `SavedStateHandle` and `onStart()` executes
-* **Then** `CityWeatherViewModel` loads `"Barcelona"` directly via `LoadCityWeatherByNameUseCase` with zero location/permission/GPS/threshold-monitoring calls, renders inside the unified `CityWeatherScreen` with `isFavoriteDetail == true`, `isHighTempAlertActive == false`, `state.palette == SunnyPalette` (never `ExtremeAlertPalette`), and `showFab == false`; if `"Barcelona"` is missing from Room, it renders `CityContent.Error(DomainError.Local.NotFound)` under neutral `DayBaselinePalette` with a working Retry action (`onRefresh()`).
+* **When** the destination-scoped `FavoritesDetailViewModel` reads `"cityName"` from `SavedStateHandle` and `onStart()` executes
+* **Then** `FavoritesDetailViewModel` loads `"Barcelona"` directly via `LoadCityWeatherByNameUseCase` with zero location/permission/GPS/threshold-monitoring calls, renders inside `FavoritesDetailScreen` via shared `MmWeatherInfo(forecast = content.forecast, titleFontWeight = FontWeight.Bold)` with `isHighTempAlertActive == false` and `state.palette == SunnyPalette` (never `ExtremeAlertPalette`); if `"Barcelona"` is blank or missing from Room, it renders `DetailContent.Error(DomainError.Local.NotFound)` under neutral `DayBaselinePalette` with a working Retry action (`onRefresh()`).
 
 #### Scenario 3: Process Death Restoration & Clean Bundle Teardown (`SavedStateHandle`)
 * **Given** (a) the user has opened the Logout confirmation dialog on Current Location forecast (`isLogoutDialogVisible == true`), or (b) the user is viewing Favorite City Detail `DashboardScreens.CityForecast(cityName = "Barcelona")`
@@ -77,26 +77,25 @@ so that state handling is consistent, deadlock-free, and ready for the Stitch at
 * **Passive Initialization & Hybrid UI State (`viewmodel-architecture-governance`):** Zero coroutines or repo reads in `init`; `data class UiState` wrapping `sealed interface CityContent` + additive `isLoading` / dialog flags; atomic `_state.update { ... }` with object creation performed outside the `update` lambda (`kotlin-flow-state-event-modeling`).
 * **KISS Concurrency Guarding (`viewmodel-architecture-governance` §4):** Tracked `Job?` guards (`loadJob`, `citiesObservationJob`, `monitoringJob`, `favoriteToggleJob`) on `viewModelScope` (`Dispatchers.Main.immediate`) instead of `Mutex`.
 * **Direct `SavedStateHandle` & Clean Bundle Teardown (`viewmodel-architecture-governance` §5):** Read `"cityName"` route arg and `"city_forecast_logout_dialog_visible"` via `private const val` keys; call `savedStateHandle.remove<Boolean>(...)` on dismiss/logout; verify black-box cold restoration in pure JVM unit tests by reusing a `SavedStateHandle` across fresh ViewModel instances.
-* **Default-Free Non-Nullable UI Model & Unit-Free Mapper:** `CityForecastUiModel` has zero defaults and zero nullable fields; `CityForecastUiMapper` (`@Inject constructor()`) formats numbers with `Locale.US` `"%.1f"` / `.toString()` without appending units (`"°C"`, `"hPa"`, `"mm"`).
-* **Compose Side-Effect Hygiene (`compose-side-effects`):** Key `LaunchedEffect` on semantic owners (`viewModel`, `uiState.showFab`, `uiState.isFavoriteDetail`) and use `rememberUpdatedState` for callback lambdas inside long-lived effects.
+* **Default-Free Non-Nullable UI Model & Locale-Aware Unit-Free Mapper:** `CityForecastUiModel` has zero defaults and zero nullable fields; `CityForecastUiMapper` (`@Inject constructor()`) formats numbers with `locale: Locale = Locale.getDefault()` (`"%.1f"` with locale-safe negative-zero normalization) and `pressure.toString()` without appending units (`"°C"`, `"hPa"`, `"mm"`).
+* **Compose Side-Effect Hygiene (`compose-side-effects`):** Key `LaunchedEffect` on semantic owners (`viewModel`, `uiState.showFab`) and use `rememberUpdatedState` for callback lambdas inside long-lived effects.
 * **Pragmatic Pure-JVM Testing (`testing-setup`):** `1–3` cohesive `@Test` per class, `0–6` new `@Test` per slice, Manual Fakes + `MainDispatcherRule`, zero MockK, zero Robolectric unit tests.
 
-### Expected File Changes
-* **Reviewable Code & Tests (drives semantic PR scope check — 3 created, 7 modified, 5 deleted):**
+### Expected File Changes *(Aligned with Approved Camí 1 SRP Amendment)*
+* **Reviewable Code & Tests (`3` created, `9` modified, `2` deleted):**
   * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/model/CityForecastUiModel.kt` — **create**; `@Immutable`, default-free, non-nullable UI model carrying unit-free formatted weather telemetry, `isFavorite`, `isHighTempAlertActive`, and resolved `SimpleWeatherPalette`.
-  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/mappers/CityForecastUiMapper.kt` — **create**; pure `@Inject`-constructed mapper (`CityWeatherDomain` -> `CityForecastUiModel`) enforcing unit-free formatting, `null`/blank normalization, current-location-only `ExtremeAlert`, and `resolveWeatherPalette(...)` precedence.
-  * `usecases/src/main/java/com/martorell/albert/meteomartocompose/usecases/cityweather/CityWeatherInteractors.kt` — **modify**; add `val loadCityWeatherByNameUseCase: LoadCityWeatherByNameUseCase`.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/mappers/CityForecastUiMapper.kt` — **create**; pure `@Inject`-constructed mapper (`CityWeatherDomain` -> `CityForecastUiModel`) enforcing locale-aware (`Locale.getDefault()`) unit-free formatting with locale-safe negative-zero normalization, `null`/blank normalization, current-location-only `ExtremeAlert`, and `resolveWeatherPalette(...)` precedence.
   * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/components/MmWeatherInfo.kt` — **modify**; replace `city: CityWeatherDomain` + `isHighTempAlertActive: Boolean` with `forecast: CityForecastUiModel`, remove `:domain` import, guard empty icon/description, and update `PreviewCityForecast` with exact values preserving `60/60` unchanged Roborazzi PNGs.
-  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModel.kt` — **modify**; unify Current Location & Favorite Detail via direct `SavedStateHandle` (`cityName` + `isLogoutDialogVisible` with `remove` teardown), replace `Mutex` with `Job`/UDF guards, separate `loadJob` from `citiesObservationJob` & `monitoringJob`, emit `CityForecastUiModel` + derived `palette`, enforce current-location-only `ExtremeAlert`, and re-map `currentCityDomain` atomically on threshold/favorite updates.
-  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherScreen.kt` — **modify**; adapt minimally to unified `UiState` (`content.forecast`, `isLogoutDialogVisible`, `isFavoriteDetail`, `MeteoMartoTheme(palette = state.palette)`, current-location-only permission/FAB/alert effects with `rememberUpdatedState`, `viewModel.onRefresh()` on permission grant, bold title & no refresh button on Favorite Detail `Success`, updated `@Preview`).
-  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/navigation/HomeNavGraph.kt` — **modify**; route both Current Location (`parentEntry` VM) and Favorite Detail (`backStackEntry` VM + no-op `setFabVisibility`) of `DashboardScreens.CityForecast` to unified `CityWeatherScreen`, removing `FavoritesDetailScreen`.
-  * `app/src/test/java/com/martorell/albert/meteomartocompose/ui/mappers/CityForecastUiMapperTest.kt` — **create**; `2` cohesive pure-JVM `@Test` methods covering unit-free formatting/normalization and palette precedence + current-location-only `ExtremeAlert`.
-  * `app/src/test/java/com/martorell/albert/meteomartocompose/testutil/fakes/FakeCityWeatherDependencies.kt` — **modify**; change `onLoadCurrentWeather` to `suspend` lambda (`(suspend (String, String) -> Unit)? = null`) so `CityWeatherViewModelTest` can deterministically verify mid-flight `Job` idempotency.
-  * `app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModelTest.kt` — **modify**; `3` cohesive pure-JVM `@Test` methods covering unified Current Location lifecycle/idempotency/favorite toggle/`SavedStateHandle` logout restoration+teardown, Favorite Detail `SavedStateHandle("cityName")` restoration/error/no-`ExtremeAlert`, and live `startMonitoring` `ExtremeAlert` palette switch + reset + logging.
-  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoritesDetailScreen.kt` — **delete**; retired in favor of unified `CityWeatherScreen`.
-  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoritesDetailViewModel.kt` — **delete**; retired in favor of unified `CityWeatherViewModel`.
-  * `app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoritesDetailViewModelTest.kt` — **delete**; covered by unified `CityWeatherViewModelTest`.
-  * `usecases/src/main/java/com/martorell/albert/meteomartocompose/usecases/favoritedetail/FavoriteDetailInteractors.kt` — **delete**; absorbed into `CityWeatherInteractors`.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModel.kt` — **modify**; Current Location only — direct `SavedStateHandle` (`isLogoutDialogVisible` with `remove` teardown), replace `Mutex` with `Job`/UDF guards (`loadJob`, `citiesObservationJob`, `monitoringJob`, `favoriteToggleJob`), reserve `isLoading` exclusively for `performCurrentLocationLoad()`, start `startMonitoring()` only after `loadCityWeather()` succeeds, guard `onFavoriteClicked()` against active `loadJob` and preserve fresher Room telemetry across suspension, emit `CityForecastUiModel` + derived `palette`.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherScreen.kt` — **modify**; Current Location only — wrap `MmScaffold` in `MeteoMartoTheme(palette = state.palette)`, pass `forecast = content.forecast` to `MmWeatherInfo`, use `rememberUpdatedState` + `viewModel.onRefresh()` on permission grant, replace `state.logOut` with `state.isLogoutDialogVisible`.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoritesDetailViewModel.kt` — **modify**; lean `@HiltViewModel` directly injecting `SavedStateHandle`, `LoadCityWeatherByNameUseCase`, and `CityForecastUiMapper` (zero DI module), passive init + `loadJob` guard, `DetailContent.Initial`/`Success`/`Error`, derived `palette`, `isCurrentLocation = false`, `isHighTempAlertActive = false`.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoritesDetailScreen.kt` — **modify**; thin stateful/stateless screen wrapped in `MeteoMartoTheme(palette = state.palette)`, rendering bold `MmWeatherInfo(forecast = content.forecast)`, `MmErrorState` + Retry under `DayBaselinePalette`, `MmLoadingOverlay`, and `@MmPreview`/`@MmDevicePreview`.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/navigation/HomeNavGraph.kt` — **modify**; route `route.isFavoriteDetail` to `FavoritesDetailScreen(modifier = modifier)` (`backStackEntry` scope) and current location to `CityWeatherScreen(viewModel = hiltViewModel(parentEntry), ...)` (`0` edits to `Navigation.kt`).
+  * `app/src/test/java/com/martorell/albert/meteomartocompose/ui/mappers/CityForecastUiMapperTest.kt` — **create**; `2` cohesive pure-JVM `@Test` methods covering localized (`Locale.US` + `es-ES`) unit-free formatting/normalization and palette precedence + current-location-only `ExtremeAlert`.
+  * `app/src/test/java/com/martorell/albert/meteomartocompose/testutil/fakes/FakeCityWeatherDependencies.kt` — **modify**; `suspend` `onLoadCurrentWeather` and `onUpdateFavorite` hooks for deterministic concurrency tests.
+  * `app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModelTest.kt` — **modify**; `3` cohesive pure-JVM `@Test` methods covering Current Location lifecycle/`isLoading` ownership/`SavedStateHandle` logout restoration+teardown, `onFavoriteClicked()` concurrency + `loadJob` guard, and post-load `startMonitoring()` + `ExtremeAlert` switch/reset.
+  * `app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoritesDetailViewModelTest.kt` — **modify**; `2` cohesive pure-JVM `@Test` methods covering `SavedStateHandle("cityName")` trimming & cold restoration, hot sunny favorite non-`ExtremeAlert` palette, and blank/`NotFound` error under `DayBaselinePalette`.
+  * `usecases/src/main/java/com/martorell/albert/meteomartocompose/usecases/favoritedetail/FavoriteDetailInteractors.kt` — **delete**; `FavoritesDetailViewModel` injects `LoadCityWeatherByNameUseCase` directly.
   * `app/src/main/java/com/martorell/albert/meteomartocompose/di/favoritedetail/FavoriteDetailModule.kt` — **delete**; no longer needed.
 * **Excluded Visual Assets, Snapshots & Generated Artifacts (excluded from scope breadth):**
   * `N/A` — `0` drawables, `0` schema files, and `0` Roborazzi snapshot modifications (`60/60` PNGs in `app/src/test/snapshots/` MUST remain `unchanged`).
@@ -104,16 +103,15 @@ so that state handling is consistent, deadlock-free, and ready for the Stitch at
 ## 4. Android Layer Breakdown
 
 ### UI/UX & Visual Assets
-* **UI Involved:** yes (state/contract wiring, dynamic `MeteoMartoTheme(palette = state.palette)` scoping, `MmWeatherInfo` parameter alignment, and retiring duplicate `FavoritesDetailScreen`; no Stitch layout redesign in this slice).
+* **UI Involved:** yes (state/contract wiring, dynamic `MeteoMartoTheme(palette = state.palette)` scoping, `MmWeatherInfo` parameter alignment, and SRP ViewModel/Screen separation sharing `CityForecastUiModel`/`CityForecastUiMapper`/`MmWeatherInfo`; no Stitch layout redesign in this slice).
 * **Design Source:** `DESIGN.md` & `docs/ui/meteomarto_design_contract.txt` (5-palette precedence and static/dynamic rules).
 * **States & Navigation:**
-  * Unified `DashboardScreens.CityForecast(cityName: String? = null)` routes both modes to `CityWeatherScreen`:
-    * `cityName == null` -> `CityWeatherViewModel` scoped to `SubGraphs.Dashboard` (`parentEntry`) so `Navigation.kt` TopAppBar logout & Favorite FAB stay synchronized.
-    * `cityName != null` -> `CityWeatherViewModel` scoped to `backStackEntry` (`SavedStateHandle["cityName"]`) with no-op `setFabVisibility`.
-  * Mutually exclusive `CityContent` phases: `Initial`, `NeedsLocation` (current location only), `Success(forecast: CityForecastUiModel)`, `Error(error: DomainError)`.
-  * Additive overlays on `UiState`: `isLoading`, `isLogoutDialogVisible` (current location only), `showGPSDialog`, `showRationale`, `showFab`, `isHighTempAlertActive`.
-  * Derived `UiState.palette`: returns `(content as? CityContent.Success)?.forecast?.palette ?: DayBaselinePalette`, guaranteeing `Initial`, `NeedsLocation`, and `Error` always render neutrally under `DayBaselinePalette`.
-  * `CityWeatherContent` wraps its root `MmScaffold` in `MeteoMartoTheme(palette = state.palette)` so `MmWeatherInfo`, `MmPrimaryButton`, `MmDialog` (Logout), and `MmLoadingOverlay` inherit the active dynamic palette cleanly without double-scaling `FndDensityProvider`.
+  * Unified `DashboardScreens.CityForecast(cityName: String? = null)` routes cleanly in `HomeNavGraph.kt`:
+    * `cityName == null` -> `CityWeatherScreen` with `CityWeatherViewModel` scoped to `SubGraphs.Dashboard` (`parentEntry`) so `Navigation.kt` TopAppBar logout & Favorite FAB stay synchronized.
+    * `cityName != null` -> `FavoritesDetailScreen` with lean `FavoritesDetailViewModel` scoped naturally to `backStackEntry` (`SavedStateHandle["cityName"]`).
+  * Mutually exclusive phases: `CityWeatherViewModel.CityContent` (`Initial`, `NeedsLocation`, `Success(forecast: CityForecastUiModel)`, `Error(error: DomainError)`) and `FavoritesDetailViewModel.DetailContent` (`Initial`, `Success(forecast: CityForecastUiModel)`, `Error(error: DomainError)`).
+  * Derived `UiState.palette`: returns `(content as? Success)?.forecast?.palette ?: DayBaselinePalette` on both ViewModels, guaranteeing `Initial`, `NeedsLocation`, and `Error` always render neutrally under `DayBaselinePalette`.
+  * Both `CityWeatherContent` and `FavoritesDetailContent` wrap their root `MmScaffold` in `MeteoMartoTheme(palette = state.palette)` without double-scaling `FndDensityProvider`.
 * **Process Death & State Restoration:**
   * **`DashboardScreens.CityForecast(cityName = null)` (Current Location Forecast):**
     * `isLogoutDialogVisible` persisted in `SavedStateHandle` (`KEY_LOGOUT_DIALOG_VISIBLE = "city_forecast_logout_dialog_visible"`) when opened via `showLogOutDialog()` and removed via `savedStateHandle.remove<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE)` in `hideLogOutDialog()` and `onLogOutClicked()`.
@@ -121,7 +119,7 @@ so that state handling is consistent, deadlock-free, and ready for the Stitch at
     * Level 4 Probes 4A & 4B: open Logout confirmation dialog -> Activity recreation (4A) and `KEYCODE_HOME` -> `am kill` -> Recents restore (`PID_AFTER != PID_BEFORE`, 4B) -> verify Logout dialog remains visible; dismiss -> recreate -> verify dialog does NOT reappear.
   * **`DashboardScreens.CityForecast(cityName = "<city>")` (Non-Root Favorite City Detail):**
     * ID-only `cityName` route argument serialized by Navigation Compose into `NavBackStackEntry`'s `SavedStateHandle["cityName"]`.
-    * On Activity recreation (Probe 4A) and OS LMK Process Death (`am kill`, `PID_AFTER != PID_BEFORE`, Probe 4B), fresh `CityWeatherViewModel` reads `"cityName"`, reloads the city from Room SSOT via `LoadCityWeatherByNameUseCase`, restores the city's dynamic palette (never `ExtremeAlertPalette`), and Back/Up returns cleanly to `Favorites`.
+    * On Activity recreation (Probe 4A) and OS LMK Process Death (`am kill`, `PID_AFTER != PID_BEFORE`, Probe 4B), fresh `FavoritesDetailViewModel` reads `"cityName"`, reloads the city from Room SSOT via `LoadCityWeatherByNameUseCase`, restores the city's dynamic palette (never `ExtremeAlertPalette`), and Back/Up returns cleanly to `Favorites`.
 * **Graphic Assets Conversion:** `N/A`
 
 ### API Design
@@ -132,13 +130,14 @@ No persistence changes required (Room `v3` schema already persists `weatherCondi
 
 ## 5. Durable Documentation Impact (For `workflow-documenter` & Stage 5)
 * **KDoc Targets (concise public APIs only — zero `internal`/`private` types, `@Preview`s, or 1:1 wrappers):**
-  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/model/CityForecastUiModel.kt` — add concise 1–3 line English KDoc documenting the default-free, unit-free forecast UI contract and resolved `SimpleWeatherPalette`.
-  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/mappers/CityForecastUiMapper.kt` — add concise 1–3 line English KDoc documenting unit-free telemetry formatting and current-location-only `ExtremeAlert` palette precedence.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/model/CityForecastUiModel.kt` — concise 1–3 line English KDoc documenting the default-free, unit-free forecast UI contract and resolved `SimpleWeatherPalette`.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/mappers/CityForecastUiMapper.kt` — concise 1–3 line English KDoc documenting locale-aware (`Locale.getDefault()`), unit-free telemetry formatting and current-location-only `ExtremeAlert` palette precedence.
   * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/components/MmWeatherInfo.kt` — update existing `MmWeatherInfo` KDoc replacing stale `@param city` / `@param isHighTempAlertActive` with `@param forecast` so Design System Dokka produces `0` warnings.
-  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModel.kt` — sync existing KDoc to reflect unified Current Location + Favorite Detail modes, direct `SavedStateHandle` persistence, and `Job`/UDF concurrency guards.
-  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherScreen.kt` — sync existing KDoc to reflect unified forecast rendering and dynamic `MeteoMartoTheme(palette = state.palette)`.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModel.kt` — sync KDoc for Current Location forecast, direct `SavedStateHandle` logout persistence, `Job`/UDF concurrency guards, and post-load `startMonitoring()`.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherScreen.kt` — sync KDoc for Current Location forecast rendering and dynamic `MeteoMartoTheme(palette = state.palette)`.
+  * `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoritesDetailViewModel.kt` & `FavoritesDetailScreen.kt` — concise English KDoc documenting passive `SavedStateHandle("cityName")` favorite detail loading and dynamic non-`ExtremeAlert` palette rendering.
 * **`docs/design-system.md`:** `update` (Stage 5) — update line 93 (`MmWeatherInfo` catalog row) to note it consumes `CityForecastUiModel` with zero `CityWeatherDomain` coupling.
-* **`docs/navigation-shell.md`:** `update` (Stage 5) — note `HomeNavGraph.kt` routes both `CityForecast(null)` (`SubGraphs.Dashboard`-scoped `CityWeatherViewModel`) and `CityForecast(cityName)` (`backStackEntry`-scoped `CityWeatherViewModel`) to the unified `CityWeatherScreen` (retiring `FavoritesDetailScreen`).
+* **`docs/navigation-shell.md`:** `update` (Stage 5) — note `HomeNavGraph.kt` routes `CityForecast(null)` (`SubGraphs.Dashboard`-scoped `CityWeatherViewModel` -> `CityWeatherScreen`) and `CityForecast(cityName)` (`backStackEntry`-scoped `FavoritesDetailViewModel` -> `FavoritesDetailScreen`) sharing `CityForecastUiModel`, `CityForecastUiMapper`, dynamic palettes, and `MmWeatherInfo`.
 * **`docs/ui_state_management_patterns.md`:** `update` (Stage 5) — align the `CityContent.Success` snippet with `CityForecastUiModel` and `isLogoutDialogVisible`.
 * **`ARCHITECTURE.md`:** `not needed` — no module topology changes.
 * **`CONSTRAINTS.md`:** `not needed` — palette precedence, current-location-only `ExtremeAlert`, unified `CityForecast` route contract, and pure JVM testing rules are already codified.
@@ -149,37 +148,12 @@ No persistence changes required (Room `v3` schema already persists `weatherCondi
 
 - [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `viewmodel-architecture-governance`, `kotlin-coroutines-structured-concurrency`, `kotlin-flow-state-event-modeling`, `compose-side-effects`, `compose-state-hoisting`, and `kotlin-style`. Confirm **zero** KDoc authored or edited (preserve existing KDoc verbatim in modified files; Stage 4 `workflow-documenter` owns all KDoc).
 - [x] **UseCase (`:usecases`):**
-  - Edit `usecases/src/main/java/com/martorell/albert/meteomartocompose/usecases/cityweather/CityWeatherInteractors.kt`: add `val loadCityWeatherByNameUseCase: LoadCityWeatherByNameUseCase` to the `@Inject` constructor.
-  - Delete `usecases/src/main/java/com/martorell/albert/meteomartocompose/usecases/favoritedetail/FavoriteDetailInteractors.kt` (and remove empty directory if applicable).
+  - Keep `CityWeatherInteractors.kt` dedicated to Current Location interactors (no `LoadCityWeatherByNameUseCase`); delete `usecases/src/main/java/com/martorell/albert/meteomartocompose/usecases/favoritedetail/FavoriteDetailInteractors.kt` (`FavoritesDetailViewModel` injects `LoadCityWeatherByNameUseCase` directly).
 - [x] **DI (`:app`):**
   - Delete `app/src/main/java/com/martorell/albert/meteomartocompose/di/favoritedetail/FavoriteDetailModule.kt`.
 - [x] **UI Model & Mapper (`:app`):**
-  - Create `app/src/main/java/com/martorell/albert/meteomartocompose/ui/model/CityForecastUiModel.kt`:
-    ```kotlin
-    @Immutable
-    data class CityForecastUiModel(
-        val cityName: String,
-        val weatherDescription: String,
-        val weatherIconUrl: String,
-        val temperature: String,
-        val temperatureMax: String,
-        val temperatureMin: String,
-        val pressure: String,
-        val rain: String,
-        val isFavorite: Boolean,
-        val isHighTempAlertActive: Boolean,
-        val palette: SimpleWeatherPalette,
-    )
-    ```
-    (Strictly zero defaults `= ...` and zero nullable types `?`.)
-  - Create `app/src/main/java/com/martorell/albert/meteomartocompose/ui/mappers/CityForecastUiMapper.kt`:
-    - `class CityForecastUiMapper @Inject constructor()`
-    - `fun map(city: CityWeatherDomain, isCurrentLocation: Boolean, isHighTempAlertActive: Boolean): CityForecastUiModel`
-    - Compute `val isExtremeAlert = isCurrentLocation && isHighTempAlertActive`.
-    - Trim `city.name`, normalize `weatherDescription = city.weatherDescription?.trim().orEmpty()`, `weatherIconUrl = city.weatherIcon?.trim().orEmpty()`, and `rain = formatDecimal(city.rain ?: DEFAULT_RAIN_VALUE)`.
-    - Format `Double` metrics with `Locale.US` `"%.1f"` (normalizing `-0.0` to `0.0`), `pressure = city.pressure.toString()`, with zero appended unit suffixes.
-    - Resolve `palette = resolveWeatherPalette(condition = city.weatherCondition, isNight = city.isNight, isExtremeAlert = isExtremeAlert)`.
-    - Place `companion object` at the bottom of the class (`DECIMAL_FORMAT = "%.1f"`, `DEFAULT_RAIN_VALUE = 0.0`).
+  - Create `app/src/main/java/com/martorell/albert/meteomartocompose/ui/model/CityForecastUiModel.kt` (`@Immutable`, strictly zero defaults `= ...` and zero nullable types `?`).
+  - Create `app/src/main/java/com/martorell/albert/meteomartocompose/ui/mappers/CityForecastUiMapper.kt` (`@Inject constructor()`, `map(city, isCurrentLocation, isHighTempAlertActive, locale = Locale.getDefault())`, locale-safe negative-zero normalization via `ZERO_VALUE = 0.0`, unit-free formatting, current-location-only `ExtremeAlert`, and `resolveWeatherPalette(...)`).
 - [x] **Design System (`:app` — `ui.designsystem.components`):**
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/components/MmWeatherInfo.kt`:
     - Remove `import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain`.
@@ -196,65 +170,33 @@ No persistence changes required (Room `v3` schema already persists `weatherCondi
     - Bind `forecast.cityName`, `forecast.weatherIconUrl.ifEmpty { null }`, `if (forecast.weatherDescription.isNotEmpty()) MmText.HeadlineMedium(text = forecast.weatherDescription, ...)`, `forecast.temperature`, `forecast.isHighTempAlertActive`, `forecast.temperatureMax`, `forecast.temperatureMin`, `forecast.pressure`, and `forecast.rain` without altering layout, spacing, typography, or colors.
     - Replace `PreviewCityWeather` with `PreviewCityForecast = CityForecastUiModel(...)` using identical rendered strings (`"Sabadell"`, `"Sunny"`, `"https://openweathermap.org/img/wn/01d@2x.png"`, `"30.5"`, `"32.0"`, `"22.0"`, `"1012"`, `"0.0"`, `isFavorite = false`, `isHighTempAlertActive = true`, `palette = ExtremeAlertPalette`) so `60/60` Roborazzi PNGs remain `unchanged`.
     - Preserve existing KDoc verbatim (Stage 4 `workflow-documenter` updates `@param` entries).
-- [x] **Unified ViewModel (`:app` — `ui.screens.city`):**
-  - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModel.kt`:
-    - Inject `private val savedStateHandle: SavedStateHandle`, `private val cityWeatherInteractors: CityWeatherInteractors`, `private val appLogger: AppLogger`, `private val cityForecastUiMapper: CityForecastUiMapper`.
-    - Derive `private val targetCityName: String? = savedStateHandle.get<String>(KEY_CITY_NAME)?.trim()?.takeIf { it.isNotEmpty() }` and `private val isFavoriteDetail: Boolean = targetCityName != null`.
-    - Remove `Mutex` imports and fields (`loadMutex`, `monitoringMutex`); replace with tracked `Job?` properties (`loadJob`, `citiesObservationJob`, `monitoringJob`, `favoriteToggleJob`) and `private var currentCityDomain: CityWeatherDomain? = null`.
-    - Initialize `_state = MutableStateFlow(createInitialState())` passively (zero coroutines/repo calls in constructor/`init`), restoring `isFavoriteDetail` and `isLogoutDialogVisible = !isFavoriteDetail && savedStateHandle.get<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE) == true`.
-    - Update `UiState`: add `val isFavoriteDetail: Boolean = false`, rename `logOut` -> `isLogoutDialogVisible: Boolean = false`, expose derived `val palette: SimpleWeatherPalette get() = (content as? CityContent.Success)?.forecast?.palette ?: DayBaselinePalette`, and change `CityContent.Success(val forecast: CityForecastUiModel)`.
-    - Implement `onStart()` (guarded by `if (loadJob?.isActive == true || _state.value.content !is CityContent.Initial) return`):
-      - If `isFavoriteDetail` (`targetCityName != null`): launch `loadJob` calling `loadFavoriteCity(targetCityName)` (zero monitoring/permissions/location).
-      - Else: start `startMonitoring()` and launch `loadJob` calling `performCurrentLocationLoad()`.
-    - Implement `onRefresh()` (guarded by `if (loadJob?.isActive == true) return`):
-      - If `isFavoriteDetail`: launch `loadJob` calling `loadFavoriteCity(targetCityName)`.
-      - Else: ensure `startMonitoring()` is active and launch `loadJob` calling `performCurrentLocationLoad()`.
-    - In `performCurrentLocationLoad()`: wrap with `try { ... } finally { _state.update { it.copy(isLoading = false) } }` (keeping `isLoading` accurate on every exit path); on `loadCityWeatherByCoordinatesUseCase` `Result.Success`, start `observeCurrentCity()` (`citiesObservationJob` guarded by `if (citiesObservationJob?.isActive == true) return`) so `loadJob` completes cleanly instead of suspending forever on Room's infinite `Flow`.
-    - In `observeCurrentCity()`: collect `getAllCitiesUseCase().catch { ... }`; build `CityForecastUiModel` outside `_state.update { ... }`, update `currentCityDomain = city`, and emit `CityContent.Success(forecast)` with `showFab = true`.
-    - In `loadFavoriteCity(cityName)`: call `loadCityWeatherByNameUseCase(cityName)` inside `try/finally` (`isLoading` reset); on `Result.Success`, map with `isCurrentLocation = false, isHighTempAlertActive = false`, set `currentCityDomain = city`, `showFab = false`; on `Result.Error`, clear `currentCityDomain = null`, emit `CityContent.Error(result.error)`, `showFab = false`.
-    - In `startMonitoring()`: guard with `if (isFavoriteDetail || monitoringJob?.isActive == true) return`; collect `checkTemperatureThresholdUseCase()`, log `"TempAlert"` via `appLogger.debug(...)`, build updated `CityContent.Success` outside `_state.update { ... }` when `currentCityDomain != null` so `forecast.palette` and `forecast.isHighTempAlertActive` stay atomically synchronized, mark notified on `result.showAlert` + `_events.send(result)`, and reset notified (`false`) only when `!result.isPersistentAlertActive && result.cityName.isNotEmpty()`.
-    - In `onFavoriteClicked()`: guard with `if (favoriteToggleJob?.isActive == true) return`; read `val city = currentCityDomain ?: return`; call `switchFavoriteUseCase(city)`, update `currentCityDomain = city.copy(favorite = !city.favorite)`, and re-map `CityContent.Success` outside `_state.update { ... }`.
-    - Keep `isCityFavorite(): Boolean = (_state.value.content as? CityContent.Success)?.forecast?.isFavorite ?: false`.
-    - Implement `showLogOutDialog()` (no-op if `isFavoriteDetail`; writes `savedStateHandle[KEY_LOGOUT_DIALOG_VISIBLE] = true` + `_state.update`), `hideLogOutDialog()` (`savedStateHandle.remove<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE)` + `_state.update`), and `onLogOutClicked()` (`savedStateHandle.remove<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE)` + `_state.update { it.copy(isLogoutDialogVisible = false) }` + `logOutUseCase()`).
-    - Place `companion object` at the very end (`private const val KEY_CITY_NAME = "cityName"`, `private const val KEY_LOGOUT_DIALOG_VISIBLE = "city_forecast_logout_dialog_visible"`, `private const val TEMP_ALERT_TAG = "TempAlert"`).
-    - Preserve existing KDoc verbatim (Stage 4 `workflow-documenter` updates KDoc).
-- [x] **Unified Screen & Navigation Wiring (`:app`):**
-  - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherScreen.kt`:
-    - Key startup `LaunchedEffect(viewModel) { viewModel.onStart() }`.
-    - Guard current-location-only side effects (`viewModel.events` collection, `setFabVisibility`, and Accompanist permission prompt/rationale `LaunchedEffect`) behind `if (!uiState.isFavoriteDetail)`, using `rememberUpdatedState` for `goToHighTempAlert` and `setFabVisibility`, and calling `viewModel.onRefresh()` (instead of `onStart()`) when permissions transition to granted.
-    - Simplify `onLogoutConfirm` to `{ viewModel.onLogOutClicked(); goToLogin() }`.
-    - In `CityWeatherContent`: wrap `MmScaffold(...)` in `MeteoMartoTheme(palette = state.palette) { ... }`; pass `forecast = content.forecast` and `titleFontWeight = if (state.isFavoriteDetail) FontWeight.Bold else FontWeight.Normal` to `MmWeatherInfo(...)`; show `RefreshButton(onRefresh)` in `Success` only when `!state.isFavoriteDetail` (still shown in `NeedsLocation` and `Error`); replace `state.logOut` with `state.isLogoutDialogVisible`; update `CityWeatherScreenPreview()` to build `CityForecastUiModel`.
-    - Preserve existing KDoc verbatim.
-  - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/navigation/HomeNavGraph.kt`:
-    - Remove `FavoritesDetailScreen` import and branch.
-    - Route `DashboardScreens.CityForecast` uniformly to `CityWeatherScreen`, selecting `backStackEntry` when `route.isFavoriteDetail` and `parentEntry` (`SubGraphs.Dashboard`) when `!route.isFavoriteDetail`, and passing a no-op `setFabVisibility` lambda when `route.isFavoriteDetail`.
-  - Delete `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoritesDetailScreen.kt` and `FavoritesDetailViewModel.kt`.
+- [x] **Cohesive SRP ViewModels (`:app` — `CityWeatherViewModel` & `FavoritesDetailViewModel`):**
+  - Edit `CityWeatherViewModel.kt` (Current Location only): inject `SavedStateHandle`, `CityWeatherInteractors`, `AppLogger`, `CityForecastUiMapper`; replace `Mutex` with tracked `Job?` guards (`loadJob`, `citiesObservationJob`, `monitoringJob`, `favoriteToggleJob`); persist `isLogoutDialogVisible` via `KEY_LOGOUT_DIALOG_VISIBLE` with `savedStateHandle.remove<Boolean>(...)` teardown; reserve `isLoading` exclusively for `performCurrentLocationLoad()`; start `startMonitoring()` inside `loadCityWeather()` `Result.Success` alongside `observeCurrentCity()`; guard `onFavoriteClicked()` against active `loadJob`/`favoriteToggleJob`, cancel `favoriteToggleJob` in `clearCurrentCityObservation()`, and update only `favorite`/`isFavorite` on matching `currentCityDomain`/`CityContent.Success` without clobbering fresher Room telemetry; expose derived `UiState.palette`.
+  - Refactor `FavoritesDetailViewModel.kt` (Favorite City Detail only): inject `SavedStateHandle`, `LoadCityWeatherByNameUseCase`, `CityForecastUiMapper` directly (zero DI module); passive init + `loadJob` guard (`onStart()`, `onRefresh()`) + `try/finally` `isLoading` reset; `DetailContent.Initial`/`Success`/`Error` + derived `palette`; map with `isCurrentLocation = false, isHighTempAlertActive = false`; emit `DomainError.Local.NotFound` on blank/missing `"cityName"`.
+- [x] **Screens & Navigation Wiring (`:app`):**
+  - Edit `CityWeatherScreen.kt` (Current Location only): wrap `MmScaffold` in `MeteoMartoTheme(palette = state.palette)`, pass `forecast = content.forecast` to `MmWeatherInfo`, use `rememberUpdatedState`, call `viewModel.onRefresh()` on permission grant, replace `state.logOut` with `state.isLogoutDialogVisible`.
+  - Refactor `FavoritesDetailScreen.kt` (Favorite City Detail only): thin stateful/stateless screen wrapped in `MeteoMartoTheme(palette = state.palette)`, rendering bold `MmWeatherInfo(forecast = content.forecast)`, `MmErrorState` + Retry under `DayBaselinePalette`, `MmLoadingOverlay`, and `@MmPreview`/`@MmDevicePreview`.
+  - Edit `HomeNavGraph.kt`: route `route.isFavoriteDetail` to `FavoritesDetailScreen(modifier = modifier)` (`backStackEntry` scope) and current location to `CityWeatherScreen(viewModel = hiltViewModel(parentEntry), ...)` (`0` edits to `Navigation.kt`).
 - [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
-  - *Budget:* **`2` new `@Test` methods** in `CityForecastUiMapperTest.kt` + **`3` updated `@Test` methods** in `CityWeatherViewModelTest.kt` + **`3` retired `@Test` methods** (`FavoritesDetailViewModelTest.kt` deleted) = **`-1` net `@Test` methods** across the repo (strictly `<= 3`/class, pure JVM, Manual Fakes + `MainDispatcherRule`, `0` MockK, `0` Robolectric).
+  - *Budget:* **`2` new `@Test`** (`CityForecastUiMapperTest.kt`) + **`3` refactored `@Test`** (`CityWeatherViewModelTest.kt`) + **`2` refactored `@Test`** (`FavoritesDetailViewModelTest.kt`, down from `3` on base) = **`+1` net `@Test`** vs base branch (strictly `<= 3`/class, pure JVM, Manual Fakes + `MainDispatcherRule`, `0` MockK, `0` Robolectric).
   - *Planned `*Test.kt` files:*
-    1. **Create** `app/src/test/java/com/martorell/albert/meteomartocompose/ui/mappers/CityForecastUiMapperTest.kt` (`2 @Test`):
-       - `` `map formats unit-free telemetry and normalizes null or blank fields` `` — verifies 1-decimal `Locale.US` formatting, `-0.0`/`null` rain normalization to `"0.0"`, `pressure` string conversion, trimming & blank/null normalization of `weatherDescription`/`weatherIconUrl`, `isFavorite` pass-through, and absence of unit strings (`°C`, `hPa`, `mm`, `%`).
-       - `` `map enforces palette precedence and restricts ExtremeAlert strictly to current location` `` — verifies `ExtremeAlert > Night > Sunny > Rain > DayBaseline` when `isCurrentLocation = true`, and verifies `isCurrentLocation = false` suppresses `ExtremeAlert` (`isHighTempAlertActive == false`) and falls through to `Night` / `Sunny` / `Rain` / `DayBaseline`.
-    2. **Modify** `app/src/test/java/com/martorell/albert/meteomartocompose/testutil/fakes/FakeCityWeatherDependencies.kt`:
-       - Change `var onLoadCurrentWeather: ((String, String) -> Unit)? = null` to `var onLoadCurrentWeather: (suspend (String, String) -> Unit)? = null`.
-    3. **Modify** `app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModelTest.kt` (`3 @Test`):
-       - `` `current location mode is passive loads idempotently guards in-flight refresh toggles favorite and persists logout dialog across recreation` `` — verifies passive `Initial` state, idempotent `onStart()`, mid-flight `onRefresh()` `Job` guard (`CompletableDeferred`), GPS disabled -> `NeedsLocation` recovery, `onFavoriteClicked()` toggling `isCityFavorite()`, black-box `SavedStateHandle` cold restoration of `isLogoutDialogVisible` across fresh ViewModel instances (zero private key references), and `savedStateHandle.keys().isEmpty()` after `hideLogOutDialog()` / `onLogOutClicked()`.
-       - `` `favorite detail mode restores cityName from SavedStateHandle loads dynamic palette without ExtremeAlert and surfaces errors` `` — verifies passive initialization with `SavedStateHandle(mapOf("cityName" to "  Barcelona  "))`, `isFavoriteDetail == true`, zero location/monitoring/logout-dialog side effects, hot sunny favorite (`40.0 > 30.0`) resolving `SunnyPalette` with `isHighTempAlertActive == false`, `onStart()` idempotency + `onRefresh()` reload, `DomainError.Local.NotFound` -> `CityContent.Error` under `DayBaselinePalette`, and cold restoration on a fresh ViewModel instance reusing the same `SavedStateHandle`.
-       - `` `startMonitoring updates ExtremeAlert palette atomically on current location marks city notified and logs threshold` `` — verifies continuous Room stream + `startMonitoring()` emits one-shot alert event, switches `content.forecast.palette` atomically to `ExtremeAlertPalette` & `isHighTempAlertActive == true`, marks city notified, logs `"TempAlert"`, ignores duplicate `startMonitoring()` calls (`monitoringJob?.isActive == true`), and restores `SunnyPalette` + resets notified (`false`) when temperature drops `<= threshold`.
-    4. **Delete** `app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoritesDetailViewModelTest.kt`.
+    1. **Create** `CityForecastUiMapperTest.kt` (`2 @Test`): localized (`Locale.US` + `es-ES`) unit-free formatting/normalization and palette precedence + current-location-only `ExtremeAlert`.
+    2. **Modify** `FakeCityWeatherDependencies.kt`: `suspend` `onLoadCurrentWeather` and `onUpdateFavorite` hooks.
+    3. **Modify** `CityWeatherViewModelTest.kt` (`3 @Test`): Current Location passive init/`isLoading` ownership across Room emissions/GPS recovery/`SavedStateHandle` logout restoration+teardown; `onFavoriteClicked()` fresher telemetry preservation + `loadJob` guard; post-load `startMonitoring()` + `ExtremeAlertPalette` switch/reset.
+    4. **Modify** `FavoritesDetailViewModelTest.kt` (`2 @Test`): `SavedStateHandle("cityName")` trimming & cold restoration + hot sunny favorite non-`ExtremeAlert` `SunnyPalette`; blank/`NotFound` -> `DetailContent.Error` under `DayBaselinePalette`.
 - [x] **Compiler Self-Verification (MANDATORY — JDK 21):**
   - `./gradlew assemblePreDebug --no-daemon`
   - `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`
   - `./gradlew :domain:test :usecases:test :data:test --no-daemon`
   - `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`results-summary.json`: `60/60` `unchanged`, `0` diffs)
   - `./gradlew :app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs --no-daemon`
-  - Record exact verification outputs and hygiene sweeps (`0` `Mutex` in `CityWeatherViewModel.kt`, `0` `FavoritesDetail`/`FavoriteDetail` references across `app/src` & `usecases/src`, `0` `domain.*` imports in `MmWeatherInfo.kt`, `0` MockK/Robolectric unit tests, `0` KDoc edits) in `PROGRESS.md` and `feature_list.json` (`status: "passing"`).
+  - Record exact verification outputs and hygiene sweeps (`0` `Mutex`, `0` `FavoriteDetailInteractors`/`FavoriteDetailModule`, `0` `domain.*` imports in `MmWeatherInfo.kt`, `0` MockK/Robolectric unit tests) in `PROGRESS.md` and `feature_list.json`.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
 - [x] Implementation stays strictly within `city-forecast-state-and-palette` scope (`WIP=1`, zero Stitch layout rewrite, zero `Navigation.kt`/`FabState.kt`/`strings.xml`/`:domain`/`:data`/snapshot modifications) and `CONSTRAINTS.md`.
-- [x] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: unified `CityWeatherViewModel` handles both Current Location (`cityName == null`) and Favorite Detail (`cityName != null`), `CityForecastUiModel` is default-free & non-nullable, `CityForecastUiMapper` is unit-free & restricts `ExtremeAlert` strictly to Current Location, `Job`/UDF guards replace `Mutex` without Room `collect` deadlock, `MmWeatherInfo` consumes `CityForecastUiModel` with zero `:domain` imports, and all 5 legacy `FavoritesDetail*` files are retired.
+- [x] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: cohesive SRP `CityWeatherViewModel` (Current Location) and lean `FavoritesDetailViewModel` (Favorite Detail) share default-free `CityForecastUiModel`, locale-aware unit-free `CityForecastUiMapper` (`Locale.getDefault()`), current-location-only `ExtremeAlert`, `Job`/UDF concurrency guards (`0` `Mutex`), and domain-decoupled `MmWeatherInfo` (`0` `:domain` imports) while retiring `FavoriteDetailInteractors.kt` & `FavoriteDetailModule.kt`.
 - [x] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #18 Process Death) and `kotlin-style` / `compose-side-effects` / `viewmodel-architecture-governance` rules are respected across all touched files.
-- [x] `@compiler` verification evidence is independently re-run and valid (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug` with `0` warnings on all touched files, uncached `:app:verifyRoborazziPreDebug` `60/60` `unchanged`, `:domain:test :usecases:test :data:test` `7/7`, `:app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs`; Closed Test Plan strictly `2` tests in `CityForecastUiMapperTest` + `3` tests in `CityWeatherViewModelTest`, `0` MockK, `0` Robolectric unit tests).
-- [x] On an active emulator, Level 4 Probes 4A (Activity recreation) & 4B (OS LMK `am kill`, `PID_AFTER != PID_BEFORE`) pass across BOTH Current Location (Logout dialog restoration + dismiss teardown + dynamic palette) and non-root Favorite City Detail (`DashboardScreens.CityForecast("<city>")` restoration + dynamic non-`ExtremeAlert` palette + Back -> `Favorites`) with `0` crashes in `logcat`, or Level 4 is recorded as `SKIPPED (headless)` if no emulator is active.
+- [x] `@compiler` verification evidence is independently re-run and valid (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug` with `0` warnings on all touched files, uncached `:app:verifyRoborazziPreDebug` `60/60` `unchanged`, `:domain:test :usecases:test :data:test` `7/7`, `:app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs` `0` warnings; Closed Test Plan strictly `2` tests in `CityForecastUiMapperTest` + `3` tests in `CityWeatherViewModelTest` + `2` tests in `FavoritesDetailViewModelTest`, `0` MockK, `0` Robolectric unit tests).
+- [x] On an active emulator, Level 4 Probes 4A (Activity recreation) & 4B (OS LMK `am kill`, `PID_AFTER != PID_BEFORE`) pass across BOTH Current Location (Logout dialog restoration + dismiss teardown + dynamic palette) and non-root Favorite City Detail (`FavoritesDetailScreen` restoration + dynamic non-`ExtremeAlert` palette + Back -> `Favorites`) with `0` crashes in `logcat`, or Level 4 is recorded as `SKIPPED (headless)` if no emulator is active.
 - [x] Structured validation report written to `docs/features/city-forecast-state-and-palette/validator/validation-report.md`.
