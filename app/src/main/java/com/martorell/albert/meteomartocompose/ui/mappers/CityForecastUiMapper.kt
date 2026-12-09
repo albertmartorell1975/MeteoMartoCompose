@@ -7,9 +7,10 @@ import java.util.Locale
 import javax.inject.Inject
 
 /**
- * Maps [CityWeatherDomain] models into default-free [CityForecastUiModel] instances with unit-free,
- * `Locale.US`-formatted telemetry. Delegates palette selection to [resolveWeatherPalette] with
- * `ExtremeAlert > Night > Sunny > Rain > DayBaseline` precedence while restricting `ExtremeAlert` to current location.
+ * Maps [CityWeatherDomain] models into default-free [CityForecastUiModel] instances with locale-aware
+ * (`Locale.getDefault()` by default), unit-free numeric formatting and locale-safe negative-zero normalization.
+ * Delegates palette selection to [resolveWeatherPalette] with `ExtremeAlert > Night > Sunny > Rain > DayBaseline`
+ * precedence while restricting `ExtremeAlert` to current location.
  */
 class CityForecastUiMapper @Inject constructor() {
 
@@ -17,17 +18,18 @@ class CityForecastUiMapper @Inject constructor() {
         city: CityWeatherDomain,
         isCurrentLocation: Boolean,
         isHighTempAlertActive: Boolean,
+        locale: Locale = Locale.getDefault(),
     ): CityForecastUiModel {
         val isExtremeAlert = isCurrentLocation && isHighTempAlertActive
         return CityForecastUiModel(
             cityName = city.name.trim(),
             weatherDescription = city.weatherDescription?.trim().orEmpty(),
             weatherIconUrl = city.weatherIcon?.trim().orEmpty(),
-            temperature = formatDecimal(city.temperature),
-            temperatureMax = formatDecimal(city.temperatureMax),
-            temperatureMin = formatDecimal(city.temperatureMin),
+            temperature = formatDecimal(city.temperature, locale),
+            temperatureMax = formatDecimal(city.temperatureMax, locale),
+            temperatureMin = formatDecimal(city.temperatureMin, locale),
             pressure = city.pressure.toString(),
-            rain = formatDecimal(city.rain ?: DEFAULT_RAIN_VALUE),
+            rain = formatDecimal(city.rain ?: DEFAULT_RAIN_VALUE, locale),
             isFavorite = city.favorite,
             isHighTempAlertActive = isExtremeAlert,
             palette = resolveWeatherPalette(
@@ -38,16 +40,17 @@ class CityForecastUiMapper @Inject constructor() {
         )
     }
 
-    private fun formatDecimal(value: Double): String {
-        val normalized = if (value == 0.0) DEFAULT_RAIN_VALUE else value
-        val formatted = String.format(Locale.US, DECIMAL_FORMAT, normalized)
-        return if (formatted == NEGATIVE_ZERO_TEXT) ZERO_TEXT else formatted
+    private fun formatDecimal(value: Double, locale: Locale): String {
+        val normalized = if (value == ZERO_VALUE) ZERO_VALUE else value
+        val formatted = String.format(locale, DECIMAL_FORMAT, normalized)
+        val formattedZero = String.format(locale, DECIMAL_FORMAT, ZERO_VALUE)
+        return if (formatted == "$NEGATIVE_SIGN$formattedZero") formattedZero else formatted
     }
 
     companion object {
         private const val DECIMAL_FORMAT = "%.1f"
         private const val DEFAULT_RAIN_VALUE = 0.0
-        private const val NEGATIVE_ZERO_TEXT = "-0.0"
-        private const val ZERO_TEXT = "0.0"
+        private const val ZERO_VALUE = 0.0
+        private const val NEGATIVE_SIGN = "-"
     }
 }

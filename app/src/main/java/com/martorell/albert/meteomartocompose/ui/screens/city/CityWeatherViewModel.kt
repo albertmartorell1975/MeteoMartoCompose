@@ -27,9 +27,10 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Unified ViewModel for Current Location and Favorite City Detail forecast modes, routed via [SavedStateHandle].
+ * ViewModel for the Current Location weather forecast screen.
  * Follows the Passive Initialization Mandate (zero coroutines in `init`), persists logout dialog visibility in
- * [SavedStateHandle], and uses Main-Thread `Job`/UDF concurrency guards to isolate one-shot loads, Room observation, and alert monitoring.
+ * [SavedStateHandle], and uses Main-Thread `Job`/UDF concurrency guards (`loadJob`, `citiesObservationJob`,
+ * `monitoringJob`, `favoriteToggleJob`) to isolate loads, Room observation, alert monitoring, and favorite toggles.
  */
 @HiltViewModel
 class CityWeatherViewModel @Inject constructor(
@@ -38,11 +39,6 @@ class CityWeatherViewModel @Inject constructor(
     private val appLogger: AppLogger,
     private val cityForecastUiMapper: CityForecastUiMapper,
 ) : ViewModel() {
-
-    private val targetCityName: String? =
-        savedStateHandle.get<String>(KEY_CITY_NAME)?.trim()?.takeIf { it.isNotEmpty() }
-
-    private val isFavoriteDetail: Boolean = targetCityName != null
 
     private val _state = MutableStateFlow(createInitialState())
     val state = _state.asStateFlow()
@@ -56,11 +52,10 @@ class CityWeatherViewModel @Inject constructor(
     private var favoriteToggleJob: Job? = null
     private var currentCityDomain: CityWeatherDomain? = null
 
-    /** Unified forecast UI state exposing [palette] derived from [CityContent.Success] or [DayBaselinePalette]. */
+    /** Current Location forecast UI state exposing [palette] derived from [CityContent.Success] or [DayBaselinePalette]. */
     data class UiState(
         val content: CityContent = CityContent.Initial,
         val isLoading: Boolean = false,
-        val isFavoriteDetail: Boolean = false,
         val showGPSDialog: Boolean = false,
         val locationChecked: Boolean = false,
         val showRationale: Boolean = false,
@@ -74,7 +69,7 @@ class CityWeatherViewModel @Inject constructor(
             get() = (content as? CityContent.Success)?.forecast?.palette ?: DayBaselinePalette
     }
 
-    /** Mutually exclusive content phases rendered by the unified City Forecast screen. */
+    /** Mutually exclusive content phases rendered by the Current Location forecast screen. */
     sealed interface CityContent {
         data object Initial : CityContent
         data object NeedsLocation : CityContent
@@ -84,56 +79,44 @@ class CityWeatherViewModel @Inject constructor(
 
     // --- Public Functions ---
 
-    /** Triggers initial weather loading idempotently once from [CityContent.Initial], starting alert monitoring only in Current Location mode. */
+    /** Triggers initial Current Location loading idempotently once from [CityContent.Initial]; alert monitoring starts after load succeeds. */
     fun onStart() {
         if (loadJob?.isActive == true || _state.value.content !is CityContent.Initial) return
 
-        val favoriteCityName = targetCityName
-        if (favoriteCityName != null) {
-            loadJob = viewModelScope.launch {
-                loadFavoriteCity(favoriteCityName)
-            }
-        } else {
-            startMonitoring()
-            loadJob = viewModelScope.launch {
-                performCurrentLocationLoad()
-            }
+        loadJob = viewModelScope.launch {
+            performCurrentLocationLoad()
         }
     }
 
-    /** Reloads the current location or favorite city forecast unless a load is already in flight. */
+    /** Reloads the Current Location forecast unless a load is already in flight. */
     fun onRefresh() {
         if (loadJob?.isActive == true) return
 
-        val favoriteCityName = targetCityName
-        if (favoriteCityName != null) {
-            loadJob = viewModelScope.launch {
-                loadFavoriteCity(favoriteCityName)
-            }
-        } else {
-            startMonitoring()
-            loadJob = viewModelScope.launch {
-                performCurrentLocationLoad()
-            }
+        loadJob = viewModelScope.launch {
+            performCurrentLocationLoad()
         }
     }
 
     fun onFavoriteClicked() {
-        if (isFavoriteDetail || favoriteToggleJob?.isActive == true) return
+        if (favoriteToggleJob?.isActive == true || loadJob?.isActive == true) return
         val city = currentCityDomain ?: return
 
         favoriteToggleJob = viewModelScope.launch {
             cityWeatherInteractors.switchFavoriteUseCase(city)
-            val updatedCity = city.copy(favorite = !city.favorite)
-            currentCityDomain = updatedCity
-            val updatedForecast = cityForecastUiMapper.map(
-                city = updatedCity,
-                isCurrentLocation = true,
-                isHighTempAlertActive = _state.value.isHighTempAlertActive,
-            )
+            val toggledFavorite = !city.favorite
+            val latestCity = currentCityDomain
+            if (latestCity?.name == city.name) {
+                currentCityDomain = latestCity.copy(favorite = toggledFavorite)
+            }
+            val trimmedCityName = city.name.trim()
             _state.update { current ->
-                if (current.content is CityContent.Success) {
-                    current.copy(content = CityContent.Success(updatedForecast))
+                val currentSuccess = current.content as? CityContent.Success
+                if (currentSuccess != null && currentSuccess.forecast.cityName == trimmedCityName) {
+                    current.copy(
+                        content = CityContent.Success(
+                            currentSuccess.forecast.copy(isFavorite = toggledFavorite),
+                        ),
+                    )
                 } else {
                     current
                 }
@@ -151,7 +134,6 @@ class CityWeatherViewModel @Inject constructor(
     }
 
     fun showLogOutDialog() {
-        if (isFavoriteDetail) return
         savedStateHandle[KEY_LOGOUT_DIALOG_VISIBLE] = true
         _state.update { stateUpdated ->
             stateUpdated.copy(
@@ -208,9 +190,9 @@ class CityWeatherViewModel @Inject constructor(
         cityWeatherInteractors.openLocationSettingsUseCase()
     }
 
-    /** Starts collecting temperature threshold updates once in Current Location mode, updating alert flags and palette atomically. */
+    /** Starts collecting temperature threshold updates once after a current-location load succeeds, updating alert flags and palette atomically. */
     fun startMonitoring() {
-        if (isFavoriteDetail || monitoringJob?.isActive == true) return
+        if (monitoringJob?.isActive == true) return
 
         monitoringJob = viewModelScope.launch {
             cityWeatherInteractors.checkTemperatureThresholdUseCase()
@@ -259,9 +241,7 @@ class CityWeatherViewModel @Inject constructor(
     // --- Private Functions ---
 
     private fun createInitialState(): UiState = UiState(
-        isFavoriteDetail = isFavoriteDetail,
-        isLogoutDialogVisible = !isFavoriteDetail &&
-            savedStateHandle.get<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE) == true,
+        isLogoutDialogVisible = savedStateHandle.get<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE) == true,
     )
 
     private suspend fun performCurrentLocationLoad() {
@@ -366,6 +346,7 @@ class CityWeatherViewModel @Inject constructor(
 
             is Result.Success -> {
                 observeCurrentCity()
+                startMonitoring()
             }
         }
     }
@@ -380,7 +361,6 @@ class CityWeatherViewModel @Inject constructor(
                     _state.update { stateUpdated ->
                         stateUpdated.copy(
                             content = CityContent.Error(error = DomainError.Local.DatabaseError),
-                            isLoading = false,
                             showFab = false,
                         )
                     }
@@ -397,15 +377,13 @@ class CityWeatherViewModel @Inject constructor(
                         _state.update { stateUpdated ->
                             stateUpdated.copy(
                                 content = CityContent.Success(forecast),
-                                isLoading = false,
                                 showFab = true,
                             )
                         }
                     } else {
                         _state.update { stateUpdated ->
                             stateUpdated.copy(
-                                isLoading = false,
-                                showFab = listOfCities.isNotEmpty(),
+                                showFab = false,
                             )
                         }
                     }
@@ -413,50 +391,15 @@ class CityWeatherViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadFavoriteCity(cityName: String) {
-        _state.update { it.copy(isLoading = true) }
-        try {
-            when (val result = cityWeatherInteractors.loadCityWeatherByNameUseCase(cityName)) {
-                is Result.Success -> {
-                    currentCityDomain = result.data
-                    val forecast = cityForecastUiMapper.map(
-                        city = result.data,
-                        isCurrentLocation = false,
-                        isHighTempAlertActive = false,
-                    )
-                    _state.update { stateUpdated ->
-                        stateUpdated.copy(
-                            content = CityContent.Success(forecast),
-                            showFab = false,
-                            isHighTempAlertActive = false,
-                        )
-                    }
-                }
-
-                is Result.Error -> {
-                    currentCityDomain = null
-                    _state.update { stateUpdated ->
-                        stateUpdated.copy(
-                            content = CityContent.Error(error = result.error),
-                            showFab = false,
-                            isHighTempAlertActive = false,
-                        )
-                    }
-                }
-            }
-        } finally {
-            _state.update { it.copy(isLoading = false) }
-        }
-    }
-
     private fun clearCurrentCityObservation() {
+        favoriteToggleJob?.cancel()
+        favoriteToggleJob = null
         citiesObservationJob?.cancel()
         citiesObservationJob = null
         currentCityDomain = null
     }
 
     companion object {
-        private const val KEY_CITY_NAME = "cityName"
         private const val KEY_LOGOUT_DIALOG_VISIBLE = "city_forecast_logout_dialog_visible"
         private const val TEMP_ALERT_TAG = "TempAlert"
     }

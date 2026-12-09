@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.annotation.ExperimentalCoilApi
@@ -47,9 +46,9 @@ import com.martorell.albert.meteomartocompose.utils.AppConstants
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
 /**
- * Stateful entry point for the unified City Forecast screen covering both Current Location and Favorite Detail modes.
- * Collects [CityWeatherViewModel.state] lifecycle-aware, triggers passive startup via [LaunchedEffect], and scopes
- * temperature alert events, FAB visibility updates, and runtime permission requests strictly to Current Location mode.
+ * Stateful entry point for the Current Location forecast screen.
+ * Collects [CityWeatherViewModel.state] lifecycle-aware, triggers passive startup via [LaunchedEffect], and wires
+ * temperature alert navigation, FAB visibility updates, and runtime permission requests.
  */
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
@@ -69,50 +68,43 @@ fun CityWeatherScreen(
         viewModel.onStart()
     }
 
-    val locationRationale: Boolean
-    val notificationRationale: Boolean
-    if (!uiState.isFavoriteDetail) {
-        LaunchedEffect(viewModel) {
-            viewModel.events.collect { alert ->
-                latestGoToHighTempAlert(alert.currentTemperature)
-            }
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { alert ->
+            latestGoToHighTempAlert(alert.currentTemperature)
         }
+    }
 
-        LaunchedEffect(uiState.showFab) {
-            latestSetFabVisibility(uiState.showFab)
-        }
+    LaunchedEffect(uiState.showFab) {
+        latestSetFabVisibility(uiState.showFab)
+    }
 
-        val permissionsToRequest = remember(viewModel) { viewModel.getRequiredPermissions() }
-        val permissionState = rememberMultiplePermissionsState(permissions = permissionsToRequest)
+    val permissionsToRequest = remember(viewModel) { viewModel.getRequiredPermissions() }
+    val permissionState = rememberMultiplePermissionsState(permissions = permissionsToRequest)
 
-        LaunchedEffect(uiState.locationChecked, permissionState.allPermissionsGranted) {
-            if (uiState.locationChecked) {
-                if (permissionState.allPermissionsGranted) {
-                    if (!uiState.permissionsGranted) {
-                        viewModel.onRefresh()
-                    }
-                } else if (!uiState.showRationale && !uiState.showGPSDialog) {
-                    if (permissionState.shouldShowRationale) {
-                        viewModel.rationaleDialogShowed()
-                    } else {
-                        permissionState.launchMultiplePermissionRequest()
-                    }
+    LaunchedEffect(uiState.locationChecked, permissionState.allPermissionsGranted) {
+        if (uiState.locationChecked) {
+            if (permissionState.allPermissionsGranted) {
+                if (!uiState.permissionsGranted) {
+                    viewModel.onRefresh()
+                }
+            } else if (!uiState.showRationale && !uiState.showGPSDialog) {
+                if (permissionState.shouldShowRationale) {
+                    viewModel.rationaleDialogShowed()
+                } else {
+                    permissionState.launchMultiplePermissionRequest()
                 }
             }
         }
+    }
 
-        locationRationale = permissionState.permissions.any {
-            (((it.permission == AppConstants.PERMISSION_FINE_LOCATION) ||
-                (it.permission == AppConstants.PERMISSION_COARSE_LOCATION)) &&
-                ((it.status as? PermissionStatus.Denied)?.shouldShowRationale == true))
-        }
-        notificationRationale = permissionState.permissions.any {
-            ((it.permission == AppConstants.PERMISSION_POST_NOTIFICATIONS) &&
-                ((it.status as? PermissionStatus.Denied)?.shouldShowRationale == true))
-        }
-    } else {
-        locationRationale = false
-        notificationRationale = false
+    val locationRationale = permissionState.permissions.any {
+        (((it.permission == AppConstants.PERMISSION_FINE_LOCATION) ||
+            (it.permission == AppConstants.PERMISSION_COARSE_LOCATION)) &&
+            ((it.status as? PermissionStatus.Denied)?.shouldShowRationale == true))
+    }
+    val notificationRationale = permissionState.permissions.any {
+        ((it.permission == AppConstants.PERMISSION_POST_NOTIFICATIONS) &&
+            ((it.status as? PermissionStatus.Denied)?.shouldShowRationale == true))
     }
 
     CityWeatherContent(
@@ -136,9 +128,8 @@ fun CityWeatherScreen(
 }
 
 /**
- * Stateless UI content for the unified City Forecast screen, wrapped in [MeteoMartoTheme] using `state.palette`.
- * Renders mutually exclusive forecast phases from [state] alongside additive logout, GPS, and permission dialogs
- * without internal side effects.
+ * Stateless UI content for the Current Location forecast screen, wrapped in `MeteoMartoTheme(palette = state.palette)`.
+ * Renders mutually exclusive forecast phases alongside additive logout, GPS, and permission dialogs without internal side effects.
  */
 @Composable
 fun CityWeatherContent(
@@ -195,11 +186,8 @@ fun CityWeatherContent(
                         MmWeatherInfo(
                             forecast = content.forecast,
                             modifier = Modifier.fillMaxWidth(),
-                            titleFontWeight = if (state.isFavoriteDetail) FontWeight.Bold else FontWeight.Normal,
                         )
-                        if (!state.isFavoriteDetail) {
-                            RefreshButton(onRefresh)
-                        }
+                        RefreshButton(onRefresh)
                     }
                 }
 
