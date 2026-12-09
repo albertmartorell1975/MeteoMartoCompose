@@ -365,7 +365,7 @@
     "depends_on": [
       "city-forecast-threshold-and-weather-info"
     ],
-    "status": "not_started",
+    "status": "in_progress",
     "require_review_after": "planner",
     "spec_path": "docs/features/city-forecast-state-and-palette/spec.md",
     "validation_path": "docs/features/city-forecast-state-and-palette/validator/validation-report.md",
