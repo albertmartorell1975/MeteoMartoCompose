@@ -22,6 +22,7 @@ class AppShellStateTest {
                 showBackButton = false,
                 showLogoutAction = true,
                 showFavoriteFab = true,
+                paletteSource = ShellPaletteSource.CURRENT_LOCATION,
             ),
             currentLocationChrome,
         )
@@ -53,6 +54,7 @@ class AppShellStateTest {
                 showBackButton = true,
                 showLogoutAction = false,
                 showFavoriteFab = false,
+                paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
             ),
             favoriteDetailChrome,
         )
@@ -78,6 +80,7 @@ class AppShellStateTest {
                 showBackButton = false,
                 showLogoutAction = false,
                 showFavoriteFab = false,
+                paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
             ),
             favoritesListChrome,
         )
@@ -95,7 +98,10 @@ class AppShellStateTest {
         )
 
         val otherChrome = shellState.resolveChrome(ShellDestination.Other)
-        assertEquals(AppShellChrome(), otherChrome)
+        assertEquals(
+            AppShellChrome(paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE),
+            otherChrome,
+        )
         assertFalse(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.Other,

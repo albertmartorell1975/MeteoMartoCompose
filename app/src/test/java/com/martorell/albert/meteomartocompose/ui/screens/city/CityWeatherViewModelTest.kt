@@ -209,7 +209,8 @@ class CityWeatherViewModelTest {
 
             val viewModel = createViewModel()
             viewModel.onStart()
-            assertFalse(viewModel.isCityFavorite())
+            val initialSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
+            assertFalse(initialSuccess.forecast.isFavorite)
 
             val favoriteGate = CompletableDeferred<Unit>()
             cityWeatherRepository.onUpdateFavorite = { favoriteGate.await() }
@@ -220,7 +221,7 @@ class CityWeatherViewModelTest {
             cityWeatherRepository.setCities(listOf(barcelona.copy(temperature = 29.0, favorite = false)))
             val midToggleSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
             assertEquals(formatDefault(29.0), midToggleSuccess.forecast.temperature)
-            assertFalse(viewModel.isCityFavorite())
+            assertFalse(midToggleSuccess.forecast.isFavorite)
 
             cityWeatherRepository.onUpdateFavorite = null
             favoriteGate.complete(Unit)
@@ -228,7 +229,6 @@ class CityWeatherViewModelTest {
             val postToggleSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
             assertEquals(formatDefault(29.0), postToggleSuccess.forecast.temperature)
             assertTrue(postToggleSuccess.forecast.isFavorite)
-            assertTrue(viewModel.isCityFavorite())
 
             val loadGate = CompletableDeferred<Unit>()
             cityWeatherRepository.onLoadCurrentWeather = { _, _ -> loadGate.await() }
@@ -237,7 +237,8 @@ class CityWeatherViewModelTest {
             assertTrue(viewModel.state.value.isLoading)
             viewModel.onFavoriteClicked()
             assertEquals(1, cityWeatherRepository.switchedFavoriteCities.size)
-            assertTrue(viewModel.isCityFavorite())
+            val loadingSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
+            assertTrue(loadingSuccess.forecast.isFavorite)
 
             cityWeatherRepository.onLoadCurrentWeather = null
             loadGate.complete(Unit)
