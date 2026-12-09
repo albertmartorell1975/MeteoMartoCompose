@@ -24,7 +24,7 @@ class FakeCityWeatherRepository(
 
     var loadCurrentWeatherResult: Result<Unit, DomainError> = Result.Success(Unit)
     var loadCurrentWeatherException: Throwable? = null
-    var onLoadCurrentWeather: ((String, String) -> Unit)? = null
+    var onLoadCurrentWeather: (suspend (String, String) -> Unit)? = null
     var loadCityByNameResult: Result<CityWeatherDomain, DomainError> =
         Result.Error(DomainError.Local.NotFound)
     var currentCityFavorite: Boolean = false
