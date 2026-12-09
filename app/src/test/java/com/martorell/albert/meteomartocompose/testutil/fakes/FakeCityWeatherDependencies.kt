@@ -25,6 +25,7 @@ class FakeCityWeatherRepository(
     var loadCurrentWeatherResult: Result<Unit, DomainError> = Result.Success(Unit)
     var loadCurrentWeatherException: Throwable? = null
     var onLoadCurrentWeather: (suspend (String, String) -> Unit)? = null
+    var onUpdateFavorite: (suspend (CityWeatherDomain) -> Unit)? = null
     var loadCityByNameResult: Result<CityWeatherDomain, DomainError> =
         Result.Error(DomainError.Local.NotFound)
     var currentCityFavorite: Boolean = false
@@ -63,6 +64,7 @@ class FakeCityWeatherRepository(
 
     override suspend fun switchFavorite(city: CityWeatherDomain) {
         switchedFavoriteCities += city
+        onUpdateFavorite?.invoke(city)
         citiesFlow.value = citiesFlow.value.map { existing ->
             if (existing.name == city.name) existing.copy(favorite = !existing.favorite) else existing
         }

@@ -10,14 +10,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.Locale
 
 class CityForecastUiMapperTest {
 
     private val mapper = CityForecastUiMapper()
+    private val spanishLocale: Locale = Locale.forLanguageTag("es-ES")
 
     @Test
-    fun `map formats unit-free telemetry and normalizes null or blank fields`() {
-        val populated = mapper.map(
+    fun `map formats unit-free localized telemetry and normalizes null or blank fields`() {
+        val populatedUs = mapper.map(
             city = CityWeatherDomain(
                 name = "  Barcelona  ",
                 weatherDescription = "  Clear sky  ",
@@ -33,33 +35,34 @@ class CityForecastUiMapperTest {
             ),
             isCurrentLocation = true,
             isHighTempAlertActive = false,
+            locale = Locale.US,
         )
 
-        assertEquals("Barcelona", populated.cityName)
-        assertEquals("Clear sky", populated.weatherDescription)
-        assertEquals("https://openweathermap.org/img/wn/01d@2x.png", populated.weatherIconUrl)
-        assertEquals("25.5", populated.temperature)
-        assertEquals("0.0", populated.temperatureMin)
-        assertEquals("30.0", populated.temperatureMax)
-        assertEquals("1013", populated.pressure)
-        assertEquals("1.3", populated.rain)
-        assertTrue(populated.isFavorite)
+        assertEquals("Barcelona", populatedUs.cityName)
+        assertEquals("Clear sky", populatedUs.weatherDescription)
+        assertEquals("https://openweathermap.org/img/wn/01d@2x.png", populatedUs.weatherIconUrl)
+        assertEquals("25.5", populatedUs.temperature)
+        assertEquals("0.0", populatedUs.temperatureMin)
+        assertEquals("30.0", populatedUs.temperatureMax)
+        assertEquals("1013", populatedUs.pressure)
+        assertEquals("1.3", populatedUs.rain)
+        assertTrue(populatedUs.isFavorite)
 
-        val formattedTelemetry = listOf(
-            populated.temperature,
-            populated.temperatureMin,
-            populated.temperatureMax,
-            populated.pressure,
-            populated.rain,
+        val formattedUsTelemetry = listOf(
+            populatedUs.temperature,
+            populatedUs.temperatureMin,
+            populatedUs.temperatureMax,
+            populatedUs.pressure,
+            populatedUs.rain,
         )
-        formattedTelemetry.forEach { metric ->
+        formattedUsTelemetry.forEach { metric ->
             assertFalse(metric.contains("°C"))
             assertFalse(metric.contains("hPa"))
             assertFalse(metric.contains("mm"))
             assertFalse(metric.contains("%"))
         }
 
-        val sparse = mapper.map(
+        val sparseUs = mapper.map(
             city = CityWeatherDomain(
                 name = "Sabadell",
                 weatherDescription = null,
@@ -75,13 +78,39 @@ class CityForecastUiMapperTest {
             ),
             isCurrentLocation = false,
             isHighTempAlertActive = false,
+            locale = Locale.US,
         )
 
-        assertEquals("", sparse.weatherDescription)
-        assertEquals("", sparse.weatherIconUrl)
-        assertEquals("0.0", sparse.temperature)
-        assertEquals("0.0", sparse.rain)
-        assertFalse(sparse.isFavorite)
+        assertEquals("", sparseUs.weatherDescription)
+        assertEquals("", sparseUs.weatherIconUrl)
+        assertEquals("0.0", sparseUs.temperature)
+        assertEquals("0.0", sparseUs.rain)
+        assertFalse(sparseUs.isFavorite)
+
+        val localizedEs = mapper.map(
+            city = CityWeatherDomain(
+                name = "Girona",
+                weatherDescription = "Soleado",
+                weatherIcon = "https://openweathermap.org/img/wn/01d@2x.png",
+                weatherConditionId = 800,
+                isNight = false,
+                temperature = 30.5,
+                temperatureMin = -0.01,
+                temperatureMax = -1.2,
+                rain = null,
+                pressure = 1012,
+                favorite = true,
+            ),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = spanishLocale,
+        )
+
+        assertEquals("30,5", localizedEs.temperature)
+        assertEquals("0,0", localizedEs.temperatureMin)
+        assertEquals("-1,2", localizedEs.temperatureMax)
+        assertEquals("1012", localizedEs.pressure)
+        assertEquals("0,0", localizedEs.rain)
     }
 
     @Test
@@ -90,6 +119,7 @@ class CityForecastUiMapperTest {
             city = sampleCity(weatherConditionId = 800, isNight = true),
             isCurrentLocation = true,
             isHighTempAlertActive = true,
+            locale = Locale.US,
         )
         assertEquals(ExtremeAlertPalette, currentExtremeAtNight.palette)
         assertTrue(currentExtremeAtNight.isHighTempAlertActive)
@@ -98,6 +128,7 @@ class CityForecastUiMapperTest {
             city = sampleCity(weatherConditionId = 800, isNight = true),
             isCurrentLocation = true,
             isHighTempAlertActive = false,
+            locale = Locale.US,
         )
         assertEquals(NightPalette, currentNightOverSunny.palette)
         assertFalse(currentNightOverSunny.isHighTempAlertActive)
@@ -108,6 +139,7 @@ class CityForecastUiMapperTest {
                 city = sampleCity(weatherConditionId = 800, isNight = false),
                 isCurrentLocation = true,
                 isHighTempAlertActive = false,
+                locale = Locale.US,
             ).palette,
         )
         assertEquals(
@@ -116,6 +148,7 @@ class CityForecastUiMapperTest {
                 city = sampleCity(weatherConditionId = 500, isNight = false),
                 isCurrentLocation = true,
                 isHighTempAlertActive = false,
+                locale = Locale.US,
             ).palette,
         )
         assertEquals(
@@ -124,6 +157,7 @@ class CityForecastUiMapperTest {
                 city = sampleCity(weatherConditionId = 803, isNight = false),
                 isCurrentLocation = true,
                 isHighTempAlertActive = false,
+                locale = Locale.US,
             ).palette,
         )
 
@@ -131,6 +165,7 @@ class CityForecastUiMapperTest {
             city = sampleCity(weatherConditionId = 800, isNight = true),
             isCurrentLocation = false,
             isHighTempAlertActive = true,
+            locale = spanishLocale,
         )
         assertEquals(NightPalette, favoriteNightWithAlertFlag.palette)
         assertFalse(favoriteNightWithAlertFlag.isHighTempAlertActive)
@@ -139,6 +174,7 @@ class CityForecastUiMapperTest {
             city = sampleCity(weatherConditionId = 800, isNight = false),
             isCurrentLocation = false,
             isHighTempAlertActive = true,
+            locale = spanishLocale,
         )
         assertEquals(SunnyPalette, favoriteSunnyWithAlertFlag.palette)
         assertFalse(favoriteSunnyWithAlertFlag.isHighTempAlertActive)
@@ -147,6 +183,7 @@ class CityForecastUiMapperTest {
             city = sampleCity(weatherConditionId = 500, isNight = false),
             isCurrentLocation = false,
             isHighTempAlertActive = true,
+            locale = spanishLocale,
         )
         assertEquals(RainPalette, favoriteRainWithAlertFlag.palette)
         assertFalse(favoriteRainWithAlertFlag.isHighTempAlertActive)
@@ -155,6 +192,7 @@ class CityForecastUiMapperTest {
             city = sampleCity(weatherConditionId = 803, isNight = false),
             isCurrentLocation = false,
             isHighTempAlertActive = true,
+            locale = spanishLocale,
         )
         assertEquals(DayBaselinePalette, favoriteBaselineWithAlertFlag.palette)
         assertFalse(favoriteBaselineWithAlertFlag.isHighTempAlertActive)

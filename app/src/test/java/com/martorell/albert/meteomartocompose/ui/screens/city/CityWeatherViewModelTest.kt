@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
 import com.martorell.albert.meteomartocompose.domain.cityweather.CurrentLocationDomain
-import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.testutil.MainDispatcherRule
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeAppLogger
@@ -28,7 +27,6 @@ import com.martorell.albert.meteomartocompose.usecases.cityweather.GetWeatherPer
 import com.martorell.albert.meteomartocompose.usecases.cityweather.IsCurrentCityFavoriteUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.IsGPSEnableUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.LoadCityWeatherByCoordinatesUseCase
-import com.martorell.albert.meteomartocompose.usecases.cityweather.LoadCityWeatherByNameUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.LogOutUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.MarkCityAlertNotifiedUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.OpenAppSettingsUseCase
@@ -42,6 +40,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.util.Locale
 
 class CityWeatherViewModelTest {
 
@@ -67,7 +66,6 @@ class CityWeatherViewModelTest {
             currentLocationUseCase = CurrentLocationUseCase(locationRepository),
             isGPSEnableUseCase = IsGPSEnableUseCase(permissionRepository),
             loadCityWeatherByCoordinatesUseCase = LoadCityWeatherByCoordinatesUseCase(cityWeatherRepository),
-            loadCityWeatherByNameUseCase = LoadCityWeatherByNameUseCase(cityWeatherRepository),
             switchFavoriteUseCase = SwitchFavoriteUseCase(cityWeatherRepository),
             getAllCitiesUseCase = GetAllCitiesUseCase(cityWeatherRepository),
             isCurrentCityFavoriteUseCase = IsCurrentCityFavoriteUseCase(cityWeatherRepository),
@@ -86,9 +84,12 @@ class CityWeatherViewModelTest {
         cityForecastUiMapper = cityForecastUiMapper,
     )
 
+    private fun formatDefault(value: Double): String = String.format(Locale.getDefault(), "%.1f", value)
+
     @Test
-    fun `current location mode is passive loads idempotently guards in-flight refresh toggles favorite and persists logout dialog across recreation`() =
+    fun `current location mode is passive preserves loading across Room emissions recovers from GPS and persists logout dialog`() =
         runTest {
+            cityWeatherRepository.streamCitiesContinuously = true
             val savedStateHandle = SavedStateHandle()
             val barcelona = CityWeatherDomain(
                 name = "Barcelona",
@@ -107,13 +108,12 @@ class CityWeatherViewModelTest {
             val viewModel = createViewModel(savedStateHandle)
             assertEquals(CityWeatherViewModel.CityContent.Initial, viewModel.state.value.content)
             assertFalse(viewModel.state.value.isLoading)
-            assertFalse(viewModel.state.value.isFavoriteDetail)
             assertEquals(DayBaselinePalette, viewModel.state.value.palette)
             assertEquals(0, locationRepository.loadCurrentLocationCallCount)
             assertEquals(0, cityWeatherRepository.listOfCitiesAccessCount)
 
-            val loadGate = CompletableDeferred<Unit>()
-            cityWeatherRepository.onLoadCurrentWeather = { _, _ -> loadGate.await() }
+            val initialLoadGate = CompletableDeferred<Unit>()
+            cityWeatherRepository.onLoadCurrentWeather = { _, _ -> initialLoadGate.await() }
 
             viewModel.onStart()
             assertTrue(viewModel.state.value.isLoading)
@@ -126,12 +126,12 @@ class CityWeatherViewModelTest {
             assertEquals(1, cityWeatherRepository.loadCurrentWeatherCalls.size)
 
             cityWeatherRepository.onLoadCurrentWeather = null
-            loadGate.complete(Unit)
+            initialLoadGate.complete(Unit)
 
             val loadedContent = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
             assertFalse(viewModel.state.value.isLoading)
             assertEquals("Barcelona", loadedContent.forecast.cityName)
-            assertEquals("25.0", loadedContent.forecast.temperature)
+            assertEquals(formatDefault(25.0), loadedContent.forecast.temperature)
             assertEquals(SunnyPalette, loadedContent.forecast.palette)
             assertEquals(SunnyPalette, viewModel.state.value.palette)
             assertTrue(viewModel.state.value.showFab)
@@ -139,10 +139,24 @@ class CityWeatherViewModelTest {
             viewModel.onStart()
             assertEquals(1, locationRepository.loadCurrentLocationCallCount)
 
-            assertFalse(viewModel.isCityFavorite())
-            viewModel.onFavoriteClicked()
-            assertTrue(viewModel.isCityFavorite())
-            assertEquals(listOf("Barcelona"), cityWeatherRepository.switchedFavoriteCities.map { it.name })
+            val refreshGate = CompletableDeferred<Unit>()
+            cityWeatherRepository.onLoadCurrentWeather = { _, _ -> refreshGate.await() }
+            viewModel.onRefresh()
+            assertTrue(viewModel.state.value.isLoading)
+
+            cityWeatherRepository.setCities(listOf(barcelona.copy(temperature = 26.5)))
+            assertTrue(viewModel.state.value.isLoading)
+            val refreshedMidFlight = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
+            assertEquals(formatDefault(26.5), refreshedMidFlight.forecast.temperature)
+
+            cityWeatherRepository.onLoadCurrentWeather = null
+            refreshGate.complete(Unit)
+            assertFalse(viewModel.state.value.isLoading)
+
+            cityWeatherRepository.setCities(listOf(barcelona.copy(justAdded = false)))
+            assertFalse(viewModel.state.value.showFab)
+            cityWeatherRepository.setCities(listOf(barcelona))
+            assertTrue(viewModel.state.value.showFab)
 
             permissionRepository.gpsEnabled = false
             viewModel.onRefresh()
@@ -154,7 +168,7 @@ class CityWeatherViewModelTest {
             permissionRepository.gpsEnabled = true
             viewModel.onRefresh()
             assertTrue(viewModel.state.value.content is CityWeatherViewModel.CityContent.Success)
-            assertEquals(2, locationRepository.loadCurrentLocationCallCount)
+            assertEquals(3, locationRepository.loadCurrentLocationCallCount)
 
             viewModel.showLogOutDialog()
             assertTrue(viewModel.state.value.isLogoutDialogVisible)
@@ -162,7 +176,7 @@ class CityWeatherViewModelTest {
             val recreated = createViewModel(savedStateHandle)
             assertEquals(CityWeatherViewModel.CityContent.Initial, recreated.state.value.content)
             assertTrue(recreated.state.value.isLogoutDialogVisible)
-            assertEquals(2, locationRepository.loadCurrentLocationCallCount)
+            assertEquals(3, locationRepository.loadCurrentLocationCallCount)
 
             recreated.hideLogOutDialog()
             assertFalse(recreated.state.value.isLogoutDialogVisible)
@@ -177,76 +191,61 @@ class CityWeatherViewModelTest {
         }
 
     @Test
-    fun `favorite detail mode restores cityName from SavedStateHandle loads dynamic palette without ExtremeAlert and surfaces errors`() =
+    fun `onFavoriteClicked preserves newer Room telemetry across suspension and is ignored while loadJob is active`() =
         runTest {
-            val savedStateHandle = SavedStateHandle(mapOf("cityName" to "  Barcelona  "))
-            val hotFavorite = CityWeatherDomain(
+            cityWeatherRepository.streamCitiesContinuously = true
+            val barcelona = CityWeatherDomain(
                 name = "Barcelona",
+                justAdded = true,
                 weatherConditionId = 800,
                 isNight = false,
-                temperature = 40.0,
-                temperatureMin = 30.0,
-                temperatureMax = 42.0,
-                pressure = 1015,
-                favorite = true,
+                temperature = 25.0,
+                temperatureMin = 20.0,
+                temperatureMax = 30.0,
+                pressure = 1013,
+                favorite = false,
             )
-            cityWeatherRepository.loadCityByNameResult = Result.Success(hotFavorite)
+            cityWeatherRepository.setCities(listOf(barcelona))
 
-            val viewModel = createViewModel(savedStateHandle)
-            assertEquals(CityWeatherViewModel.CityContent.Initial, viewModel.state.value.content)
-            assertTrue(viewModel.state.value.isFavoriteDetail)
-            assertFalse(viewModel.state.value.isLoading)
-            assertEquals(DayBaselinePalette, viewModel.state.value.palette)
-            assertTrue(cityWeatherRepository.loadCityByNameCalls.isEmpty())
-            assertEquals(0, locationRepository.loadCurrentLocationCallCount)
-            assertEquals(0, cityWeatherRepository.listOfCitiesAccessCount)
-
-            viewModel.showLogOutDialog()
-            assertFalse(viewModel.state.value.isLogoutDialogVisible)
-            viewModel.startMonitoring()
-            assertEquals(0, cityWeatherRepository.listOfCitiesAccessCount)
-
+            val viewModel = createViewModel()
             viewModel.onStart()
-            val success = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
-            assertEquals(listOf("Barcelona"), cityWeatherRepository.loadCityByNameCalls)
-            assertEquals("Barcelona", success.forecast.cityName)
-            assertEquals("40.0", success.forecast.temperature)
-            assertFalse(success.forecast.isHighTempAlertActive)
-            assertFalse(viewModel.state.value.isHighTempAlertActive)
-            assertEquals(SunnyPalette, success.forecast.palette)
-            assertEquals(SunnyPalette, viewModel.state.value.palette)
-            assertFalse(viewModel.state.value.showFab)
-            assertEquals(0, locationRepository.loadCurrentLocationCallCount)
-            assertEquals(0, cityWeatherRepository.listOfCitiesAccessCount)
+            assertFalse(viewModel.isCityFavorite())
 
-            viewModel.onStart()
-            assertEquals(1, cityWeatherRepository.loadCityByNameCalls.size)
+            val favoriteGate = CompletableDeferred<Unit>()
+            cityWeatherRepository.onUpdateFavorite = { favoriteGate.await() }
 
-            cityWeatherRepository.loadCityByNameResult = Result.Error(DomainError.Local.NotFound)
+            viewModel.onFavoriteClicked()
+            assertEquals(listOf("Barcelona"), cityWeatherRepository.switchedFavoriteCities.map { it.name })
+
+            cityWeatherRepository.setCities(listOf(barcelona.copy(temperature = 29.0, favorite = false)))
+            val midToggleSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
+            assertEquals(formatDefault(29.0), midToggleSuccess.forecast.temperature)
+            assertFalse(viewModel.isCityFavorite())
+
+            cityWeatherRepository.onUpdateFavorite = null
+            favoriteGate.complete(Unit)
+
+            val postToggleSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
+            assertEquals(formatDefault(29.0), postToggleSuccess.forecast.temperature)
+            assertTrue(postToggleSuccess.forecast.isFavorite)
+            assertTrue(viewModel.isCityFavorite())
+
+            val loadGate = CompletableDeferred<Unit>()
+            cityWeatherRepository.onLoadCurrentWeather = { _, _ -> loadGate.await() }
+
             viewModel.onRefresh()
-            assertEquals(
-                CityWeatherViewModel.CityContent.Error(DomainError.Local.NotFound),
-                viewModel.state.value.content,
-            )
-            assertEquals(DayBaselinePalette, viewModel.state.value.palette)
-            assertFalse(viewModel.state.value.showFab)
-            assertEquals(listOf("Barcelona", "Barcelona"), cityWeatherRepository.loadCityByNameCalls)
+            assertTrue(viewModel.state.value.isLoading)
+            viewModel.onFavoriteClicked()
+            assertEquals(1, cityWeatherRepository.switchedFavoriteCities.size)
+            assertTrue(viewModel.isCityFavorite())
 
-            cityWeatherRepository.loadCityByNameResult = Result.Success(hotFavorite)
-            val restored = createViewModel(savedStateHandle)
-            assertTrue(restored.state.value.isFavoriteDetail)
-            assertEquals(CityWeatherViewModel.CityContent.Initial, restored.state.value.content)
-
-            restored.onStart()
-            val restoredSuccess = restored.state.value.content as CityWeatherViewModel.CityContent.Success
-            assertEquals("Barcelona", restoredSuccess.forecast.cityName)
-            assertEquals(SunnyPalette, restoredSuccess.forecast.palette)
-            assertFalse(restoredSuccess.forecast.isHighTempAlertActive)
-            assertEquals(3, cityWeatherRepository.loadCityByNameCalls.size)
+            cityWeatherRepository.onLoadCurrentWeather = null
+            loadGate.complete(Unit)
+            assertFalse(viewModel.state.value.isLoading)
         }
 
     @Test
-    fun `startMonitoring updates ExtremeAlert palette atomically on current location marks city notified and logs threshold`() =
+    fun `startMonitoring activates only after current location load succeeds updates ExtremeAlert palette atomically and resets`() =
         runTest {
             cityWeatherRepository.streamCitiesContinuously = true
             val hotCity = CityWeatherDomain(
@@ -263,8 +262,29 @@ class CityWeatherViewModelTest {
             cityWeatherRepository.setCities(listOf(hotCity))
             val viewModel = createViewModel()
 
+            permissionRepository.gpsEnabled = false
+            viewModel.onStart()
+            assertEquals(CityWeatherViewModel.CityContent.NeedsLocation, viewModel.state.value.content)
+            assertFalse(viewModel.state.value.isHighTempAlertActive)
+            assertTrue(cityWeatherRepository.updatedAlertStatuses.isEmpty())
+            assertTrue(appLogger.debugLogs.isEmpty())
+            assertEquals(0, cityWeatherRepository.listOfCitiesAccessCount)
+
+            permissionRepository.gpsEnabled = true
+            val loadGate = CompletableDeferred<Unit>()
+            cityWeatherRepository.onLoadCurrentWeather = { _, _ -> loadGate.await() }
+
             viewModel.events.test {
-                viewModel.onStart()
+                viewModel.onRefresh()
+                assertTrue(viewModel.state.value.isLoading)
+                assertFalse(viewModel.state.value.isHighTempAlertActive)
+                assertTrue(cityWeatherRepository.updatedAlertStatuses.isEmpty())
+                assertTrue(appLogger.debugLogs.isEmpty())
+                assertEquals(0, cityWeatherRepository.listOfCitiesAccessCount)
+                expectNoEvents()
+
+                cityWeatherRepository.onLoadCurrentWeather = null
+                loadGate.complete(Unit)
 
                 val event = awaitItem()
                 assertTrue(event.showAlert)
