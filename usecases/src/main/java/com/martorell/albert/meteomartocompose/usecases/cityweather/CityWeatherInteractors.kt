@@ -8,6 +8,7 @@ data class CityWeatherInteractors @Inject constructor(
     val currentLocationUseCase: CurrentLocationUseCase,
     val isGPSEnableUseCase: IsGPSEnableUseCase,
     val loadCityWeatherByCoordinatesUseCase: LoadCityWeatherByCoordinatesUseCase,
+    val loadCityWeatherByNameUseCase: LoadCityWeatherByNameUseCase,
     val switchFavoriteUseCase: SwitchFavoriteUseCase,
     val getAllCitiesUseCase: GetAllCitiesUseCase,
     val isCurrentCityFavoriteUseCase: IsCurrentCityFavoriteUseCase,
