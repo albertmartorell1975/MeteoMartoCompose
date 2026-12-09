@@ -42,7 +42,6 @@ data class UiState(
 
     // 2. Additive layers and global coordination (Data Class properties)
     val isLoading: Boolean = false,
-    val isFavoriteDetail: Boolean = false,
     val isLogoutDialogVisible: Boolean = false,
     val isHighTempAlertActive: Boolean = false,
 ) {

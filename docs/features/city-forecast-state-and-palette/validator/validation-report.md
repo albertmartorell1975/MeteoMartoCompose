@@ -83,3 +83,87 @@ No blocking findings identified.
 ## 4. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
 
 N/A — Feature accepted and ready for `workflow-documenter`.
+
+
+---
+
+# Validation Report: city-forecast-state-and-palette (Iteration 2 — PR #28 Review Round #1)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Spec Contract**: `docs/features/city-forecast-state-and-palette/spec.md` & `docs/features/city-forecast-state-and-palette/validator/pr-review.md` (`## PR Review Round #1` — Camí 1 SRP Amendment)
+> **Iteration**: `2` (`2026-12-09`, commit `f545d6e`, Round `#1` delta `dfde1d4..f545d6e`, cumulative diff `3cae076..f545d6e`)
+
+---
+
+## 1. 4-Level Validation Matrix
+
+| Validation Level | Status (`PASS` / `FAIL` / `SKIPPED`) | Summary & Evidence |
+| :--- | :--- | :--- |
+| **1. Spec Contract & Acceptance Scenarios** | `PASS` | All 5 Findings from `pr-review.md` (`## PR Review Round #1`) verified 100% against `dfde1d4..f545d6e` and cumulative `3cae076..f545d6e`: (1) SRP split cleanly removes `LoadCityWeatherByNameUseCase` from `CityWeatherInteractors.kt` (keeping `FavoriteDetailInteractors.kt` & `FavoriteDetailModule.kt` deleted), removes all `isFavoriteDetail` branching from `CityWeatherViewModel.kt` & `CityWeatherScreen.kt`, recreates lean `FavoritesDetailViewModel.kt` (direct `SavedStateHandle` + `LoadCityWeatherByNameUseCase` + `CityForecastUiMapper`, `0` DI module) & thin `FavoritesDetailScreen.kt` sharing `CityForecastUiModel`/`CityForecastUiMapper`/`SimpleWeatherPalette`/`MmWeatherInfo`, and routes `route.isFavoriteDetail` in `HomeNavGraph.kt` with `0` `Navigation.kt` edits; (2) `CityForecastUiMapper.map(..., locale: Locale = Locale.getDefault())` with locale-safe negative-zero normalization (`"-0.0"` -> `"0.0"`, `"-0,0"` -> `"0,0"`); (3) `onFavoriteClicked()` guarded by `favoriteToggleJob?.isActive == true \|\| loadJob?.isActive == true`, cancelled in `clearCurrentCityObservation()`, and updates only `favorite`/`isFavorite` on matching `currentCityDomain` & `CityContent.Success`; (4) zero `isLoading = false` writes inside `observeCurrentCity()` + `showFab = false` in `else`; (5) `startMonitoring()` removed from `onStart()`/`onRefresh()` and invoked exclusively inside `loadCityWeather()` `Result.Success`. |
+| **2. Security & Scope Discipline** | `PASS` | Round `#1` delta (`dfde1d4..f545d6e`) touches strictly the 13 authorized files (`CityWeatherInteractors.kt`, `CityForecastUiMapper.kt`, `CityWeatherViewModel.kt`, `CityWeatherScreen.kt`, `HomeNavGraph.kt`, `FavoritesDetailViewModel.kt`, `FavoritesDetailScreen.kt`, `FakeCityWeatherDependencies.kt`, `CityForecastUiMapperTest.kt`, `CityWeatherViewModelTest.kt`, `FavoritesDetailViewModelTest.kt`, `PROGRESS.md`, `feature_list.json`). Zero edits to `spec.md`, `pr-review.md`, `docs/*.md`, `Navigation.kt`, `MmWeatherInfo.kt`, `strings.xml`, `app/src/test/snapshots/**`, `:domain`, `:data`, `AndroidManifest.xml`, or protected harness files. Zero KDoc authored/edited in Round `#1`. Zero security issues (`No issues found`). |
+| **3. Compiler Evidence, Lint & Architecture** | `PASS` | Independently re-executed on JDK `21.0.11` inside `.worktrees/val-city-forecast-state-and-palette-r1`: `assemblePreDebug --no-daemon` (`1m 44s`, `0` warnings); `testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`1m 19s`, config cache stored; `lint-results-preDebug.xml`: `0` issues across all 13 touched/new `.kt` files); uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks --no-daemon` (`2m 18s`, 55/55 executed: `:app` `98/98` = `38` pure JVM + `60` Roborazzi previews, `results-summary.json` `60/60` `unchanged`, `:domain` `1/1`, `:usecases` `3/3`, `:data` `3/3`, total `105/105` passing); `:app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs --no-daemon` (`1m 39s`, `0` warnings). All 18 Mandatory REVISE Triggers pass (incl. Trigger #18 Process Death). All `7/7` audited `@Test` methods across the 3 touched/new test classes are `KEEP` (`<= 3`/class, `0` MockK, `0` Robolectric unit tests). Mutation Testing (PITest): `SKIPPED` (only pure JVM file touched in Round `#1` is `CityWeatherInteractors.kt`, a parameter-holder `data class` with zero executable logic). |
+| **4. Runtime, Activity Recreation & Process Death (`@android-cli`)** | `PASS` | Verified live on `emulator-5554` (API `37`, `com.martorell.albert.meteomartocompose`): Current Location (`CityWeatherScreen` + `CityWeatherViewModel`) confirmed `ExtremeAlertPalette`, non-deadlocking `"Update forecast"`, Logout dialog Probe 4A & Probe 4B (`PID 10239 -> 10964`), and dismiss teardown Probe 4A & Probe 4B (`PID 10964 -> 11217`, dialog stayed dismissed); Favorite City Detail (`FavoritesDetailScreen` + `FavoritesDetailViewModel`, `"Mountain View"`) confirmed bold title, dynamic non-`ExtremeAlert` `NightPalette`, zero warning icon, zero `"Update forecast"`, zero FAB, Probe 4A & Probe 4B (`PID 11217 -> 11495`) restoring from Room SSOT, Back returning cleanly to `Favorites`, and `City` tab preserving Current Location FAB; `0` `AndroidRuntime:E` / `JavaBinder:E` logcat errors; final `--reset-only` hygiene verified (`always_finish_activities=0 \| Night mode: no`). |
+
+---
+
+## 2. Findings
+
+### 2.1 Blocking Findings (Critical / High / Medium)
+No blocking findings identified.
+
+### 2.2 Non-Blocking Code Review Observations (Low / Spec-Smells / Cross-OS Risks)
+
+* **Observation 1 (`CityWeatherViewModel.kt#L393-L399` — `monitoringJob` lifecycle on refresh failure)**: `clearCurrentCityObservation()` cancels `favoriteToggleJob` and `citiesObservationJob` and clears `currentCityDomain = null`, but does not cancel `monitoringJob`. Pre-existing behavior outside Round `#1` Finding 5's requested scope; consider cancelling `monitoringJob` inside `clearCurrentCityObservation()` in a future pass.
+* **Observation 2 (`CityWeatherViewModel.kt#L382-L388` — `currentCityDomain` retained when `justAdded` disappears)**: In `observeCurrentCity()`'s `else` branch (no city with `justAdded`), `showFab` is correctly reset to `false`, while `currentCityDomain` and `CityContent.Success` keep the prior city. Clearing `currentCityDomain = null` in `else` would keep VM RAM state strictly aligned with `showFab = false`.
+* **Observation 3 (`CityWeatherViewModel.kt#L62` — pre-existing unread `coordinates` field in `UiState`)**: Pre-existing legacy field untouched by Round `#1`; candidate for removal in downstream `city-forecast-screen-and-error-ui`.
+* **Observation 4 (`FavoritesDetailScreen.kt#L36-L51` & `HomeNavGraph.kt#L33` — `nestedScrollConnection` not forwarded)**: Matches pre-feature `FavoritesDetailScreen` and `pr-review.md` Finding 1.5/1.6 verbatim (`FavoritesDetailScreen(modifier = modifier)`).
+* **Observation 5 (Stage 4 Documenter KDoc sync targets)**: Sync KDoc in `CityForecastUiMapper.kt`, `CityWeatherViewModel.kt`, and `CityWeatherScreen.kt`, and add concise English KDoc to recreated `FavoritesDetailViewModel.kt` and `FavoritesDetailScreen.kt` during Stage 4 `workflow-documenter`.
+
+---
+
+## 3. Security Assessment Summary
+* **Status**: `No issues found`
+* **Details**: Zero changes to `AndroidManifest.xml`, deep links, intents, permissions, Room queries, or secrets/BuildConfig. `FavoritesDetailViewModel` reads only primitive `"cityName"` from `SavedStateHandle`, validates non-blank, and returns `DomainError.Local.NotFound` on blank/missing. `CityWeatherViewModel` persists only `KEY_LOGOUT_DIALOG_VISIBLE` (`Boolean`) and removes it cleanly via `savedStateHandle.remove<Boolean>(...)` on dismiss and logout confirmation.
+
+---
+
+## 3.1 Per-Test Value & Falsifiability Audit
+
+| `@Test` | Subject & Real Complexity | Production Line That Breaks If Inverted | Verdict (`KEEP` / `CONSOLIDATE` / `DELETE`) |
+| :--- | :--- | :--- | :---: |
+| `CityForecastUiMapperTest.map formats unit-free localized telemetry and normalizes null or blank fields` | Locale-aware `String.format(locale, "%.1f")` (`Locale.US` + `es-ES`), locale-safe `-0.0`/`-0.01` negative-zero normalization, `null` rain default, trimming/blank normalization, unit-free guarantee | `CityForecastUiMapper.kt#L24-L31,#L42-L47` | `KEEP` |
+| `CityForecastUiMapperTest.map enforces palette precedence and restricts ExtremeAlert strictly to current location` | 5-palette precedence (`ExtremeAlert > Night > Sunny > Rain > DayBaseline`) and `isCurrentLocation && isHighTempAlertActive` guard across `Locale.US` and `es-ES` | `CityForecastUiMapper.kt#L22,#L33-L38` | `KEEP` |
+| `CityWeatherViewModelTest.current location mode is passive preserves loading across Room emissions recovers from GPS and persists logout dialog` | Passive init, `onStart()`/`onRefresh()` `loadJob` idempotency (`CompletableDeferred`), `observeCurrentCity()` NOT clearing `isLoading` during suspended refresh, `showFab = false` when `justAdded = false`, GPS `NeedsLocation` recovery, black-box `SavedStateHandle` cold restoration + `remove<Boolean>` teardown | `CityWeatherViewModel.kt#L83,#L92,#L130,#L136,#L145,#L243,#L324,#L368-L388` | `KEEP` |
+| `CityWeatherViewModelTest.onFavoriteClicked preserves newer Room telemetry across suspension and is ignored while loadJob is active` | Suspended `switchFavoriteUseCase` interleaved with fresher Room temperature (`29.0`) preserving telemetry while toggling `isFavorite`, plus `loadJob?.isActive == true` guard ignoring clicks during active refresh | `CityWeatherViewModel.kt#L100,#L105-L122` | `KEEP` |
+| `CityWeatherViewModelTest.startMonitoring activates only after current location load succeeds updates ExtremeAlert palette atomically and resets` | Delayed `startMonitoring()` (zero alert/DB reads on GPS error or suspended `loadJob`), one-shot `_events` emission, atomic `ExtremeAlertPalette` switch, notified flag + `"TempAlert"` log, duplicate `monitoringJob` guard, and `<= threshold` reset to `SunnyPalette` | `CityWeatherViewModel.kt#L194,#L199-L233,#L347-L348` | `KEEP` |
+| `FavoritesDetailViewModelTest.favorites detail is passive trims SavedStateHandle cityName resolves dynamic palette without ExtremeAlert and restores cold` | Passive init, `SavedStateHandle("cityName")` trimming & cold restoration across fresh VM instance, hot sunny favorite (`40.0`) resolving `SunnyPalette` with `isHighTempAlertActive == false`, `onStart()` idempotency, and `onRefresh()` reload | `FavoritesDetailViewModel.kt#L28-L29,#L40-L41,#L51,#L56,#L77-L84` | `KEEP` |
+| `FavoritesDetailViewModelTest.favorites detail emits Error under DayBaselinePalette for blank cityName or NotFound` | Blank `SavedStateHandle("cityName")` short-circuit to `DomainError.Local.NotFound` (zero repo call) and repository `Result.Error(NotFound)` surfacing `DetailContent.Error` under neutral `DayBaselinePalette` | `FavoritesDetailViewModel.kt#L61-L70,#L87-L91` | `KEEP` |
+
+---
+
+## 3.2 Adversarial Attempts Log
+
+1. **Attempt — Round `#1` Scope & Prohibited-File Diff Guard**: Ran `git diff --name-status dfde1d4..f545d6e`, `git diff --name-status 3cae076..f545d6e`, verified deleted `FavoriteDetailInteractors.kt` & `FavoriteDetailModule.kt`, and verified `0` KDoc lines added/edited. -> **Result**: `PASS`.
+2. **Attempt — 18-Trigger Static Hygiene Sweep**: Grepped worktree for `init {`, `import.*\.R$`, `_state.value =`, `Mutex`, `isFavoriteDetail` in `*CityWeather*.kt`, `domain.` in `MmWeatherInfo.kt`, `@Suppress`/`@SuppressLint`, `mockk`/`RobolectricTestRunner`, and `FavoriteDetailInteractors`/`FavoriteDetailModule`. -> **Result**: `PASS` (`0` violations).
+3. **Attempt — Red-Teaming `CityForecastUiMapper.formatDecimal` Negative-Zero & Locale Edge Cases**: Traced `-0.0`, `-0.01`, `-0.05`, `0.0`, `null` rain under `Locale.US`, `es-ES`, and non-ASCII zero-digit locales. -> **Result**: `PASS`.
+4. **Attempt — Red-Teaming `onFavoriteClicked()` Interleaved Room Emission & Test Falsifiability**: Verified fresher temperature preservation across suspension, different-city guard, `loadJob` guard, and `clearCurrentCityObservation()` cancellation. -> **Result**: `PASS`.
+5. **Attempt — Red-Teaming `observeCurrentCity()` `isLoading` Ownership & `startMonitoring()` Ordering**: Verified zero `isLoading` writes in `observeCurrentCity()` and `loadCityWeather()` `Result.Success`-gated `startMonitoring()`. -> **Result**: `PASS`.
+6. **Attempt — Independent Uncached Compiler, Lint XML, Roborazzi & Dokka Re-Execution (JDK `21.0.11`)**: `assemblePreDebug` (`1m 44s`, `0` warnings), `testPreDebugUnitTest lintPreDebug` (`1m 19s`, `0` warnings on all 13 touched/new `.kt` files), uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks` (`2m 18s`, `60/60` Roborazzi `unchanged`, `105/105` total tests passing), `:app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs` (`1m 39s`, `0` warnings). -> **Result**: `PASS`.
+7. **Attempt — Live Emulator Runtime Visual, Non-Deadlocking Refresh & Process Death Probes (`emulator-5554`, API `37`)**: Verified `ExtremeAlertPalette` on Current Location vs bold-title `NightPalette` (non-`ExtremeAlert`) on Favorite Detail, non-deadlocking `"Update forecast"`, Probes 4A & 4B across Logout dialog open, Logout dialog dismiss teardown, and Favorite City Detail + Backstack return (`PID 10239 -> 10964 -> 11217 -> 11495`, `0` logcat errors, `--reset-only` verified). -> **Result**: `PASS`.
+
+---
+
+## 3.3 Level 4 Process Death & Recreation Matrix
+
+| Screen / Destination & Active State | Probe 4A (Activity Recreation) | Probe 4B (LMK `am kill` + Recents) | Logcat & Restored UI Evidence |
+| :--- | :---: | :---: | :--- |
+| `DashboardScreens.CityForecast(cityName = null)` — Current Location (`CityWeatherScreen` + `CityWeatherViewModel`) with Logout confirmation dialog open | `PASS` | `PASS` | `PID 10239 -> 10239` (4A), `10239 -> killed=true -> 10964` (4B); `0` crashes; restored Logout dialog via `SavedStateHandle`. |
+| `DashboardScreens.CityForecast(cityName = null)` — Current Location (`CityWeatherScreen` + `CityWeatherViewModel`) after Logout dialog Cancel teardown | `PASS` | `PASS` | `PID 10964 -> 10964` (4A), `10964 -> killed=true -> 11217` (4B); `0` crashes; restored `Mountain View` (`ExtremeAlertPalette`) with Logout dialog NOT reappearing (`savedStateHandle.remove` verified). |
+| `DashboardScreens.CityForecast(cityName = "Mountain View")` — Non-root Favorite City Detail (`FavoritesDetailScreen` + `FavoritesDetailViewModel`) + Backstack return | `PASS` | `PASS` | `PID 11217 -> 11217` (4A), `11217 -> killed=true -> 11495` (4B); `0` crashes; restored bold `"Mountain View"` under `NightPalette` (non-`ExtremeAlert`, `0` warning icon, `0` Refresh button, `0` FAB) from Room SSOT; Back returned cleanly to `"List of Favorites"`; `City` tab preserved Current Location FAB & `"Update forecast"`. |
+
+---
+
+## 4. Implementation Repair Brief
+
+N/A — Feature accepted and ready for `workflow-documenter`.

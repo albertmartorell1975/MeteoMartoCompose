@@ -6,7 +6,7 @@
 * **`id`:** `city-forecast-state-and-palette`
 * **`area`:** `weather`
 * **`depends_on`:** `["city-forecast-threshold-and-weather-info"]` *(accepted & merged into `feature/MM-02-design-system` via PR `#27`)*
-* **`status`:** `in_progress` *(PR `#28` Review Round `#1` — developer-approved Camí 1 contract amendment)*
+* **`status`:** `accepted` *(PR `#28` Review Round `#1` — developer-approved Camí 1 contract amendment)*
 * **`module_topology`:** `Layer-Based (:domain -> :usecases <- :data -> :app)`
 * **GitHub Issue:** `#25` (`https://github.com/albertmartorell1975/MeteoMartoCompose/issues/25`)
 * **Objective:** Standardize current-location (`CityWeatherViewModel` / `CityWeatherScreen`) and favorite-city detail (`FavoritesDetailViewModel` / `FavoritesDetailScreen`) presentation contracts around a shared default-free & non-nullable `CityForecastUiModel`, a pure unit-free locale-aware `CityForecastUiMapper` (`Locale.getDefault()`) resolving `SimpleWeatherPalette` precedence (`ExtremeAlert > Night > Sunny > Rain > DayBaseline`) with current-location-only `ExtremeAlert`, domain-decoupled `MmWeatherInfo(forecast: CityForecastUiModel)` (`60/60` unchanged Roborazzi PNGs), and two cohesive passive `SavedStateHandle`-backed ViewModels (SRP: `CityWeatherViewModel` for Current Location with Main-Thread `Job`/UDF concurrency guards replacing `Mutex`, Room-safe `isLoading`/`onFavoriteClicked`/`startMonitoring` ordering, and `isLogoutDialogVisible` `remove` teardown; lean `FavoritesDetailViewModel` directly injecting `LoadCityWeatherByNameUseCase` + `CityForecastUiMapper` with zero DI module or `FavoriteDetailInteractors`), while keeping the Stitch atmospheric visual layout rewrite cleanly deferred to downstream `city-forecast-screen-and-error-ui`.
