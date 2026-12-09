@@ -124,9 +124,6 @@ class CityWeatherViewModel @Inject constructor(
         }
     }
 
-    fun isCityFavorite(): Boolean =
-        (_state.value.content as? CityContent.Success)?.forecast?.isFavorite ?: false
-
     fun onLogOutClicked() {
         savedStateHandle.remove<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE)
         _state.update { it.copy(isLogoutDialogVisible = false) }

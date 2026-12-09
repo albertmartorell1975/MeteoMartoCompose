@@ -10,7 +10,14 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
 import com.martorell.albert.meteomartocompose.R
 
-/** Immutable chrome visibility and action flags derived for the active navigation destination. */
+/** Identifies which palette source owns the navigation shell theme for the active destination. */
+enum class ShellPaletteSource {
+    STATIC_DAY_BASELINE,
+    CURRENT_LOCATION,
+    FAVORITE_DETAIL,
+}
+
+/** Immutable chrome visibility, action flags, and [ShellPaletteSource] derived for the active navigation destination. */
 @Immutable
 data class AppShellChrome(
     val showBottomNavigation: Boolean = false,
@@ -19,6 +26,7 @@ data class AppShellChrome(
     val showBackButton: Boolean = false,
     val showLogoutAction: Boolean = false,
     val showFavoriteFab: Boolean = false,
+    val paletteSource: ShellPaletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
 )
 
 internal sealed interface ShellDestination {
@@ -42,6 +50,7 @@ class AppShellState {
             showBackButton = false,
             showLogoutAction = true,
             showFavoriteFab = true,
+            paletteSource = ShellPaletteSource.CURRENT_LOCATION,
         )
 
         ShellDestination.FavoritesList -> AppShellChrome(
@@ -51,6 +60,7 @@ class AppShellState {
             showBackButton = false,
             showLogoutAction = false,
             showFavoriteFab = false,
+            paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
         )
 
         ShellDestination.FavoriteCityDetail -> AppShellChrome(
@@ -60,6 +70,7 @@ class AppShellState {
             showBackButton = true,
             showLogoutAction = false,
             showFavoriteFab = false,
+            paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
         )
 
         ShellDestination.Other -> AppShellChrome()
