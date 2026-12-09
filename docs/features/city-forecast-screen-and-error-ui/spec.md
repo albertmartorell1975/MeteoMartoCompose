@@ -6,7 +6,7 @@
 * **`id`:** `city-forecast-screen-and-error-ui`
 * **`area`:** `weather`
 * **`depends_on`:** `["city-forecast-state-and-palette"]` *(accepted & merged into `feature/MM-02-design-system` via PR `#28`)*
-* **`status`:** `in_progress`
+* **`status`:** `accepted`
 * **`module_topology`:** `Layer-Based (:domain -> :usecases <- :data -> :app)`
 * **GitHub Issue:** `#29` (`https://github.com/albertmartorell1975/MeteoMartoCompose/issues/29`)
 * **Objective:** Rebuild the Current Location (`CityWeatherScreen`), Favorite City Detail (`FavoritesDetailScreen`), Error Forecast (`CityContent.Error`, `CityContent.NeedsLocation`, `DetailContent.Error`), and Logout Confirmation (`LogoutDialog`) UI against the three authoritative Stitch references (`meteomarto_previsi_ciutat_atmospheric/`, `meteomarto_error_previsi_ciutat/`, `meteomarto_di_leg_log_out/`) and `DESIGN.md`; propagate the active dynamic `SimpleWeatherPalette` to the navigation shell chrome (`TopAppBarCustom`, `MmNavigation` bottom bar/rail, `FloatingActionButton`, and system status/navigation bar icon appearance) for WCAG AA legibility across all 5 palettes (including dark `NightPalette` and `ExtremeAlertPalette`) while pinning static `DayBaselinePalette` on `ErrorForecast`, `Favorites`, and `Auth`; and retire legacy `ui/FabState.kt` (`userClickedCount` `produceState` anti-pattern) and unused `ui/navigation/shared/FabCustom.kt` in favor of reactive `StateFlow` observation in `Navigation.kt`.
@@ -160,12 +160,12 @@ No persistence changes required (Room schema v3 and `CityRoomDataSource` unchang
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `DESIGN.md`, `compose-modifier-and-layout-style`, `compose-state-hoisting`, `compose-side-effects`, `edge-to-edge`, and `design-system-governance`. Do NOT author or edit KDoc comments in Stage 2 (preserve existing KDoc verbatim; leave new files KDoc-free for Stage 4 `workflow-documenter`). Do NOT modify any file under `ui/designsystem/**`, `:domain`, `:data`, `:usecases`, or `app/src/test/snapshots/**`.
-- [ ] **Retire Legacy FAB Infrastructure (`:app`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `DESIGN.md`, `compose-modifier-and-layout-style`, `compose-state-hoisting`, `compose-side-effects`, `edge-to-edge`, and `design-system-governance`. Do NOT author or edit KDoc comments in Stage 2 (preserve existing KDoc verbatim; leave new files KDoc-free for Stage 4 `workflow-documenter`). Do NOT modify any file under `ui/designsystem/**`, `:domain`, `:data`, `:usecases`, or `app/src/test/snapshots/**`.
+- [x] **Retire Legacy FAB Infrastructure (`:app`):**
   - Delete `app/src/main/java/com/martorell/albert/meteomartocompose/ui/FabState.kt`.
   - Delete `app/src/main/java/com/martorell/albert/meteomartocompose/ui/navigation/shared/FabCustom.kt`.
   - Update `CityWeatherViewModel.kt` to remove dead `fun isCityFavorite(): Boolean` (preserving existing KDoc and all other behavior verbatim).
-- [ ] **Navigation Shell Dynamic Palette, System Bar Contrast & Reactive FAB (`:app`):**
+- [x] **Navigation Shell Dynamic Palette, System Bar Contrast & Reactive FAB (`:app`):**
   - Update `AppShellState.kt`: add `enum class ShellPaletteSource { STATIC_DAY_BASELINE, CURRENT_LOCATION, FAVORITE_DETAIL }` and `val paletteSource: ShellPaletteSource = ShellPaletteSource.STATIC_DAY_BASELINE` on `AppShellChrome`; map `CurrentLocationForecast -> CURRENT_LOCATION`, `FavoriteCityDetail -> FAVORITE_DETAIL`, `FavoritesList -> STATIC_DAY_BASELINE`, `Other -> STATIC_DAY_BASELINE`.
   - Update `AppState.kt`: remove `FabState` dependency, `remember(coroutineScope) { FabState(coroutineScope) }`, `isFabVisible`, `updateIsFabVisible`, `fabIcon`, and `onFabClick` (keep `coroutineScope` intact).
   - Update `HomeNavGraph.kt`: remove `setFabVisibility` from `dashboardGraph(...)` and `CityWeatherScreen(...)`; pass `nestedScrollConnection = nestedScrollConnection` to `FavoritesDetailScreen(...)`.
@@ -175,14 +175,14 @@ No persistence changes required (Room schema v3 and `CityRoomDataSource` unchang
     - Derive `activeShellPalette` exhaustively via `when (shellChrome.paletteSource)`.
     - Wrap `MmNavigation(...)` in `MeteoMartoTheme(palette = activeShellPalette)` with `SystemBarAppearanceEffect(isLight = MeteoMartoTheme.colors.isLight)` (`!view.isInEditMode` `SideEffect` + `ContextWrapper`-safe `findActivity()` updating `WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars` and `isAppearanceLightNavigationBars`) and apply `modifier.background(MeteoMartoTheme.colors.background)` to `MmNavigation` so `TopAppBarCustom` has the exact active backdrop even when `items.isEmpty()` on `FavoriteCityDetail`.
     - Replace legacy `FabState` FAB with reactive `StateFlow`-driven `FloatingActionButton` (`containerColor = MeteoMartoTheme.colors.primaryContainer`, `contentColor = MeteoMartoTheme.colors.onPrimaryContainer`, `Icons.Default.Favorite` / `Icons.Default.FavoriteBorder`, `R.string.remove_from_favorites` / `R.string.add_to_favorites`).
-- [ ] **Shared Stateless Forecast UI Support (`:app`):**
+- [x] **Shared Stateless Forecast UI Support (`:app`):**
   - Create `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityForecastSupport.kt` (zero KDoc, `internal` composables following `compose-modifier-and-layout-style`, zero inline `Color(0x...)` or hardcoded `dp`/`sp` literals):
     - `ForecastAtmosphericBackdrop(modifier: Modifier = Modifier)` using `Modifier.drawWithCache` radial gradients backed by `MeteoMartoTheme.colors.primaryContainer` and `secondaryContainer` fading cleanly to `Color.Transparent`.
     - `ForecastSuccessBody(forecast: CityForecastUiModel, modifier: Modifier = Modifier, titleFontWeight: FontWeight = FontWeight.Normal, showBottomFabClearance: Boolean = false, actionButton: (@Composable () -> Unit)? = null)` rendering scrollable centered `Column` constrained to `widthIn(max = MeteoMartoTheme.dimensions.maxContentWidth)` with `MmWeatherInfo`, optional `actionButton`, and bottom clearance (`dimensions.buttonHeight + spacing.large`) when `showBottomFabClearance == true`.
     - `ForecastErrorContent(title: String, description: String, retryLabel: String, onRetry: () -> Unit, modifier: Modifier = Modifier)` wrapped in `MeteoMartoTheme(palette = DayBaselinePalette)` with `ForecastAtmosphericBackdrop` + scrollable centered `MmErrorState` (`ic_error_forecast`).
     - `LogoutConfirmationDialog(onConfirm: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier)` delegating to `MmDialog` (inheriting active `MeteoMartoTheme` palette) with bold `HeadlineSmall` `R.string.logout_title`, `BodyMedium` `R.string.logout_explanation`, `MmTertiaryButton` (`LabelLarge` `R.string.logout_cancel`), and `MmSecondaryButton` (`LabelLarge` `R.string.logout_accept`).
     - Add stateless `@MmPreview` previews for `ForecastAtmosphericBackdrop` and `ForecastErrorContent`.
-- [ ] **Rebuild `CityWeatherScreen.kt` & `FavoritesDetailScreen.kt` + Strings (`:app`):**
+- [x] **Rebuild `CityWeatherScreen.kt` & `FavoritesDetailScreen.kt` + Strings (`:app`):**
   - Update `app/src/main/res/values/strings.xml`: add `forecast_error_title` (`"Failed to find out the city forecast"`), `add_to_favorites` (`"Add to favorites"`), and `remove_from_favorites` (`"Remove from favorites"`); remove unused `favorite`.
   - Update `CityWeatherScreen.kt`:
     - Remove `setFabVisibility` param, `latestSetFabVisibility`, and `LaunchedEffect(uiState.showFab)`.
@@ -197,14 +197,14 @@ No persistence changes required (Room schema v3 and `CityRoomDataSource` unchang
     - Render `DetailContent.Success` via `ForecastAtmosphericBackdrop` + `ForecastSuccessBody(forecast = content.forecast, titleFontWeight = FontWeight.Bold)`.
     - Render `DetailContent.Error` via `ForecastErrorContent(title = stringResource(R.string.forecast_error_title), description = content.error.toUiText().asString(), retryLabel = stringResource(R.string.retry_action), onRetry = onRefresh)`.
     - Provide stateless `@MmPreview` / `@MmDevicePreview` coverage (`SunnyPalette`, `NightPalette`, `Error`, `Loading`).
-- [ ] **UI Design Assets & Folders:** Verify `app/src/main/res/drawable/ic_error_forecast.webp` remains intact and zero screen mockups from `docs/ui/screens/` are added to `res/drawable/`.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** Verify `app/src/main/res/drawable/ic_error_forecast.webp` remains intact and zero screen mockups from `docs/ui/screens/` are added to `res/drawable/`.
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: **`0` net new `@Test` methods** (strictly within `0–6` slice budget and `1–3` per class; zero Robolectric UI tests; zero MockK).
   - *Planned `*Test.kt` edits*:
     1. `app/src/test/java/com/martorell/albert/meteomartocompose/ui/navigation/AppShellStateTest.kt` — strengthen existing `@Test` #1 (`resolveChrome and tab selection map current forecast favorite detail favorites list and other routes`) to assert `paletteSource` across all 4 `ShellDestination` cases (`CURRENT_LOCATION`, `FAVORITE_DETAIL`, `STATIC_DAY_BASELINE`, `STATIC_DAY_BASELINE`). (`2 @Test` preserved.)
     2. `app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModelTest.kt` — update the 4 `viewModel.isCityFavorite()` assertions in existing `@Test` #2 (`onFavoriteClicked preserves newer Room telemetry across suspension and is ignored while loadJob is active`) to read `(viewModel.state.value.content as CityWeatherViewModel.CityContent.Success).forecast.isFavorite` directly. (`3 @Test` preserved.)
     3. `FavoritesDetailViewModelTest.kt` (`2 @Test`) and `CityForecastUiMapperTest.kt` (`2 @Test`) remain green untouched.
-- [ ] **Compiler Self-Verification (MANDATORY — JDK 21):**
+- [x] **Compiler Self-Verification (MANDATORY — JDK 21):**
   - `.\gradlew.bat assemblePreDebug --no-daemon` (verify full Hilt DI graph, Compose compilation, resources, and `app-pre-debug.apk` with `0` compiler warnings on modified/new files).
   - `.\gradlew.bat testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`98/98` `:app` tests = `38` pure JVM + `60` Roborazzi previews, `0` failed/skipped, `0` lint warnings on all touched/new files and `strings.xml` entries).
   - `.\gradlew.bat :domain:test :usecases:test :data:test --no-daemon` (`7/7` passing).
@@ -214,13 +214,13 @@ No persistence changes required (Room schema v3 and `CityRoomDataSource` unchang
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `city-forecast-screen-and-error-ui` scope (`WIP=1`) and `CONSTRAINTS.md` (`0` edits to `ui/designsystem/**`, `app/src/test/snapshots/**`, `:domain`, `:data`, `:usecases`, `FavoritesScreen.kt`, `HighTemperatureAlertScreen.kt`).
-- [ ] All 6 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: dynamic 5-palette rendering across both screen body and `NavigationShell` chrome (`TopAppBarCustom`, `MmNavigation`, `FloatingActionButton`, system bar icons), reactive Favorite FAB sync after `FabState`/`FabCustom` retirement, neutral `DayBaselinePalette` `ErrorForecast` with `ic_error_forecast` + localized `DomainError.toUiText()`, inherited-palette `LogoutDialog`, and `FavoritesDetailScreen` dynamic palette + `Favorites` static `DayBaselinePalette` handoff.
-- [ ] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #15 Dead Code and Trigger #18 Process Death) and security rules (`android-intent-security`) are respected across all layers.
-- [ ] `@compiler` verification evidence is present and valid (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug`, uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks` confirming `60/60` Roborazzi `unchanged` and `98/98` `:app` + `7/7` module tests within strict `0` net new test budget and `0` lint/compiler warnings on touched files).
-- [ ] Live Level 4 verification on active `emulator-5554` (API 37):
+- [x] Implementation stays strictly within `city-forecast-screen-and-error-ui` scope (`WIP=1`) and `CONSTRAINTS.md` (`0` edits to `ui/designsystem/**`, `app/src/test/snapshots/**`, `:domain`, `:data`, `:usecases`, `FavoritesScreen.kt`, `HighTemperatureAlertScreen.kt`).
+- [x] All 6 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: dynamic 5-palette rendering across both screen body and `NavigationShell` chrome (`TopAppBarCustom`, `MmNavigation`, `FloatingActionButton`, system bar icons), reactive Favorite FAB sync after `FabState`/`FabCustom` retirement, neutral `DayBaselinePalette` `ErrorForecast` with `ic_error_forecast` + localized `DomainError.toUiText()`, inherited-palette `LogoutDialog`, and `FavoritesDetailScreen` dynamic palette + `Favorites` static `DayBaselinePalette` handoff.
+- [x] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #15 Dead Code and Trigger #18 Process Death) and security rules (`android-intent-security`) are respected across all layers.
+- [x] `@compiler` verification evidence is present and valid (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug`, uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks` confirming `60/60` Roborazzi `unchanged` and `98/98` `:app` + `7/7` module tests within strict `0` net new test budget and `0` lint/compiler warnings on touched files).
+- [x] Live Level 4 verification on active `emulator-5554` (API 37):
   - Visual & contrast audit against the 3 Stitch `screen.png` references across dynamic palettes (including dark `NightPalette` / `ExtremeAlertPalette` TopAppBar, NavigationBar, FAB, and system bar icon contrast in BOTH OS Light Mode and OS Dark Mode).
   - Offline/error flow confirming neutral `DayBaselinePalette` `ErrorForecast` (`ic_error_forecast`, `"Failed to find out the city forecast"`, localized `DomainError`, `"Update forecast"` recovery).
   - Reactive Favorite FAB cross-tab sync test (favorite on `City` -> unmark on `Favorites` -> return to `City` -> immediately shows outline heart `FavoriteBorder`).
   - Probes 4A (Activity recreation) & 4B (OS LMK `am kill`, `PID_AFTER != PID_BEFORE`) on `CityWeatherScreen` with `LogoutDialog` open (inherited palette + restoration), after `Cancel` (teardown), after `Continue` (session revoked -> `Login` under `DayBaselinePalette`), and on `FavoritesDetailScreen` (dynamic palette + TopAppBar restoration + Back -> `Favorites` `DayBaselinePalette`), plus 200% `font_scale` scroll/FAB-clearance sanity check (resetting `font_scale` & `uimode` afterward).
-- [ ] Structured validation report written to `docs/features/city-forecast-screen-and-error-ui/validator/validation-report.md`.
+- [x] Structured validation report written to `docs/features/city-forecast-screen-and-error-ui/validator/validation-report.md`.
