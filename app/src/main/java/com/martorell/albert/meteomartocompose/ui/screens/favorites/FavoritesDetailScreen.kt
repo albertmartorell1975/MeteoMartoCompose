@@ -1,44 +1,46 @@
 package com.martorell.albert.meteomartocompose.ui.screens.favorites
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.LocalAsyncImagePreviewHandler
+import com.martorell.albert.meteomartocompose.R
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevicePreview
-import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmErrorState
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmLoadingOverlay
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmScaffold
-import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmWeatherInfo
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleWeatherPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
 import com.martorell.albert.meteomartocompose.ui.mappers.toUiText
 import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
+import com.martorell.albert.meteomartocompose.ui.screens.city.ForecastAtmosphericBackdrop
+import com.martorell.albert.meteomartocompose.ui.screens.city.ForecastErrorContent
+import com.martorell.albert.meteomartocompose.ui.screens.city.ForecastSuccessBody
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
 /**
  * Stateful entry point for the Favorite City Detail screen.
- * Collects [FavoritesDetailViewModel.state] lifecycle-aware and triggers passive startup via [LaunchedEffect].
+ * Collects [FavoritesDetailViewModel.state] lifecycle-aware, wires optional top-bar nested scrolling, and triggers passive startup via [LaunchedEffect].
  */
 @Composable
 fun FavoritesDetailScreen(
     modifier: Modifier = Modifier,
+    nestedScrollConnection: NestedScrollConnection? = null,
     viewModel: FavoritesDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
@@ -50,13 +52,15 @@ fun FavoritesDetailScreen(
     FavoritesDetailContent(
         state = uiState,
         onRefresh = viewModel::onRefresh,
-        modifier = modifier,
+        modifier = modifier.then(
+            if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier,
+        ),
     )
 }
 
 /**
  * Stateless UI content for the Favorite City Detail screen, wrapped in `MeteoMartoTheme(palette = state.palette)`.
- * Renders initial, loading, error retry, and forecast detail phases without internal side effects.
+ * Renders the shared atmospheric forecast detail layout, neutral `DayBaselinePalette` error retry, and loading overlay.
  */
 @Composable
 fun FavoritesDetailContent(
@@ -70,31 +74,24 @@ fun FavoritesDetailContent(
                 is FavoritesDetailViewModel.DetailContent.Initial -> Unit
 
                 is FavoritesDetailViewModel.DetailContent.Error -> {
-                    MmErrorState(
-                        message = content.error.toUiText().asString(),
+                    ForecastErrorContent(
+                        title = stringResource(R.string.forecast_error_title),
+                        description = content.error.toUiText().asString(),
+                        retryLabel = stringResource(R.string.retry_action),
                         onRetry = onRefresh,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
 
                 is FavoritesDetailViewModel.DetailContent.Success -> {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .verticalScroll(rememberScrollState())
-                                .padding(MeteoMartoTheme.spacing.medium),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            MmWeatherInfo(
-                                forecast = content.forecast,
-                                titleFontWeight = FontWeight.Bold,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        ForecastAtmosphericBackdrop(modifier = Modifier.fillMaxSize())
+
+                        ForecastSuccessBody(
+                            forecast = content.forecast,
+                            titleFontWeight = FontWeight.Bold,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
                 }
             }
@@ -107,15 +104,16 @@ fun FavoritesDetailContent(
 }
 
 @OptIn(ExperimentalCoilApi::class)
-@MmPreview
-@MmDevicePreview
 @Composable
-private fun FavoritesDetailScreenPreview() {
+private fun PreviewFavoritesDetailSuccess(
+    palette: SimpleWeatherPalette,
+    description: String,
+) {
     val dummyState = FavoritesDetailViewModel.UiState(
         content = FavoritesDetailViewModel.DetailContent.Success(
             forecast = CityForecastUiModel(
                 cityName = "Sabadell",
-                weatherDescription = "Sunny",
+                weatherDescription = description,
                 weatherIconUrl = "https://openweathermap.org/img/wn/01d@2x.png",
                 temperature = "25.5",
                 temperatureMax = "30.0",
@@ -124,19 +122,42 @@ private fun FavoritesDetailScreenPreview() {
                 rain = "0.0",
                 isFavorite = true,
                 isHighTempAlertActive = false,
-                palette = SunnyPalette,
+                palette = palette,
             ),
         ),
     )
 
-    MeteoMartoTheme {
-        CompositionLocalProvider(LocalAsyncImagePreviewHandler provides previewAsyncImageCoil) {
+    MeteoMartoTheme(palette = palette) {
+        CompositionLocalProvider(
+            LocalInspectionMode provides true,
+            LocalAsyncImagePreviewHandler provides previewAsyncImageCoil,
+        ) {
             FavoritesDetailContent(
                 state = dummyState,
                 onRefresh = {},
             )
         }
     }
+}
+
+@MmPreview
+@MmDevicePreview
+@Composable
+private fun FavoritesDetailSunnyPreview() {
+    PreviewFavoritesDetailSuccess(
+        palette = SunnyPalette,
+        description = "clear sky",
+    )
+}
+
+@MmPreview
+@MmDevicePreview
+@Composable
+private fun FavoritesDetailNightPreview() {
+    PreviewFavoritesDetailSuccess(
+        palette = NightPalette,
+        description = "clear night",
+    )
 }
 
 @MmPreview
