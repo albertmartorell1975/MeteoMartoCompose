@@ -394,7 +394,7 @@
     "depends_on": [
       "city-forecast-state-and-palette"
     ],
-    "status": "accepted",
+    "status": "in_progress",
     "require_review_after": "planner",
     "spec_path": "docs/features/city-forecast-screen-and-error-ui/spec.md",
     "validation_path": "docs/features/city-forecast-screen-and-error-ui/validator/validation-report.md",
