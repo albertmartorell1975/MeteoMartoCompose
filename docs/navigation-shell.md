@@ -41,7 +41,7 @@ flowchart TD
 | `ui/navigation/AppShellState.kt` | Pure, stateless mapper translating `NavBackStackEntry?` into `@Immutable AppShellChrome` and top-level tab selection (`isTopLevelRouteSelected`). Directly unit-tested on the JVM (`AppShellStateTest`). | **No** (pure Kotlin logic) |
 | `ui/navigation/Destinations.kt` | Type-safe Kotlinx Serialization route definitions (`SubGraphs`, `AuthScreens`, `DashboardScreens`) and tab-switching helper `navigatePoppingUpToStartDestination<T>`. | **No** (contracts only) |
 | `ui/navigation/TopLevelRoute.kt` | `@Immutable` descriptor pairing a top-level route with `@StringRes titleRes` and `ImageVector icon`. | **No** (value descriptor) |
-| `ui/navigation/HomeNavGraph.kt` | Authenticated `SubGraphs.Dashboard` graph (`CityForecast`, `Favorites`, `HighTemperatureAlert` dialog + deep link). | No (graph wiring) |
+| `ui/navigation/HomeNavGraph.kt` | Authenticated `SubGraphs.Dashboard` graph routing both `CityForecast(null)` (`SubGraphs.Dashboard`-scoped `CityWeatherViewModel`) and `CityForecast(cityName)` (`backStackEntry`-scoped `CityWeatherViewModel`) to the unified `CityWeatherScreen`, alongside `Favorites` and the `HighTemperatureAlert` dialog + deep link. | No (graph wiring) |
 | `ui/navigation/authSubGraph.kt` | Unauthenticated `SubGraphs.Auth` graph (`Login`, `SignUp`). | No (graph wiring) |
 | `ui/navigation/shared/TopAppBarCustom.kt` | 100% stateless top app bar rendering `MmText.TitleLarge` with optional Back navigation and Logout actions. | **No** (stateless UI) |
 | `ui/designsystem/components/MmNavigation.kt` | Design System adaptive navigation shell switching automatically between compact Bottom Navigation Bar (`< 600dp`) and expanded Navigation Rail (`>= 600dp`), decoupled from `NavDestination` via `isItemSelected`. | **No** (stateless DS component) |
@@ -72,9 +72,9 @@ Separating `AppState` from `AppShellState` keeps Compose/Navigation infrastructu
 
 * **`SubGraphs.Auth`** (`startDestination = AuthScreens.Login`): `Login`, `SignUp`.
 * **`SubGraphs.Dashboard`** (`startDestination = DashboardScreens.CityForecast()`):
-  * **`DashboardScreens.CityForecast(val cityName: String? = null)`**: Unified forecast destination serving both modes:
-    * `cityName == null` (or blank, normalized via `CityForecast.fromCityName(...)`) -> **Current Location** mode (`isFavoriteDetail == false`).
-    * Non-blank `cityName` -> **Favorite City Detail** mode (`isFavoriteDetail == true`).
+  * **`DashboardScreens.CityForecast(val cityName: String? = null)`**: Unified forecast destination wired in `HomeNavGraph.kt` to a single `CityWeatherScreen` + `CityWeatherViewModel` (retiring legacy `FavoritesDetailScreen` / `FavoritesDetailViewModel`):
+    * `cityName == null` (or blank, normalized via `CityForecast.fromCityName(...)`) -> **Current Location** mode (`isFavoriteDetail == false`), scoping `CityWeatherViewModel` to `SubGraphs.Dashboard` (`parentEntry`) so `Navigation.kt` TopAppBar logout & Favorite FAB stay synchronized.
+    * Non-blank `cityName` -> **Favorite City Detail** mode (`isFavoriteDetail == true`), scoping `CityWeatherViewModel` to its destination `backStackEntry` with a no-op `setFabVisibility` lambda so it never clobbers Current Location FAB visibility.
     * The `cityName` parameter name matches the `SavedStateHandle["cityName"]` key so non-root favorite details survive Activity recreation and OS LMK process death without passing heavy domain objects through Binder `Bundle`s.
   * **`DashboardScreens.Favorites`**: Single unique Favorites list route (zero duplicate registrations).
   * **`DashboardScreens.HighTemperatureAlert(val temperature: Double)`**: Full-screen `dialog` destination wired to the `meteomarto://alert/high-temperature/{temperature}` deep link (`AppConstants.DEEP_LINK_BASE`).
