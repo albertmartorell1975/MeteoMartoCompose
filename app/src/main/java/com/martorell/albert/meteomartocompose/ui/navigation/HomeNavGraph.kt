@@ -14,7 +14,6 @@ import androidx.navigation.toRoute
 import com.martorell.albert.meteomartocompose.ui.screens.city.CityWeatherScreen
 import com.martorell.albert.meteomartocompose.ui.screens.city.CityWeatherViewModel
 import com.martorell.albert.meteomartocompose.ui.screens.city.HighTemperatureAlertScreen
-import com.martorell.albert.meteomartocompose.ui.screens.favorites.FavoritesDetailScreen
 import com.martorell.albert.meteomartocompose.ui.screens.favorites.FavoritesScreen
 import com.martorell.albert.meteomartocompose.utils.AppConstants
 
@@ -29,26 +28,27 @@ fun NavGraphBuilder.dashboardGraph(
     ) {
         composable<DashboardScreens.CityForecast> { backStackEntry ->
             val route = backStackEntry.toRoute<DashboardScreens.CityForecast>()
-            if (route.isFavoriteDetail) {
-                FavoritesDetailScreen(
-                    modifier = modifier,
-                    onBack = appState::navigateUp,
-                )
+            val viewModelStoreOwner = if (route.isFavoriteDetail) {
+                backStackEntry
             } else {
-                val parentEntry = remember(backStackEntry) {
+                remember(backStackEntry) {
                     appState.dashboardBackStackEntryOrNull(backStackEntry) ?: backStackEntry
                 }
-                val viewModel: CityWeatherViewModel = hiltViewModel(parentEntry)
-
-                CityWeatherScreen(
-                    viewModel = viewModel,
-                    modifier = modifier,
-                    nestedScrollConnection = nestedScrollConnection,
-                    goToLogin = appState::navigateToAuth,
-                    goToHighTempAlert = appState::navigateToHighTemperatureAlert,
-                    setFabVisibility = setFabVisibility,
-                )
             }
+            val viewModel: CityWeatherViewModel = hiltViewModel(viewModelStoreOwner)
+
+            CityWeatherScreen(
+                viewModel = viewModel,
+                modifier = modifier,
+                nestedScrollConnection = nestedScrollConnection,
+                goToLogin = appState::navigateToAuth,
+                goToHighTempAlert = appState::navigateToHighTemperatureAlert,
+                setFabVisibility = if (route.isFavoriteDetail) {
+                    {}
+                } else {
+                    setFabVisibility
+                },
+            )
         }
 
         composable<DashboardScreens.Favorites> {
