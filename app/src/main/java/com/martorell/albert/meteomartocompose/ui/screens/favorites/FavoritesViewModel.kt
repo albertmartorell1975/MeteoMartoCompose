@@ -1,6 +1,5 @@
 package com.martorell.albert.meteomartocompose.ui.screens.favorites
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
@@ -12,6 +11,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -22,31 +22,32 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
  * ViewModel for the Favorites list screen, passively observing favorite cities from Room via `WhileSubscribed`.
- * Persists the pending delete confirmation target in `SavedStateHandle` across Process Death and guards single-flight removal via `removeJob`.
+ * Persists the pending delete confirmation target via [PendingFavoriteDeleteStore] across Process Death and guards single-flight removal via `removeJob`.
  */
 @HiltViewModel
 class FavoritesViewModel @Inject constructor(
-    private val savedStateHandle: SavedStateHandle,
+    private val pendingDeleteStore: PendingFavoriteDeleteStore,
     private val getAllCitiesUseCase: GetAllCitiesUseCase,
     private val removeCityAsFavoriteUseCase: RemoveCityAsFavoriteUseCase,
     private val cityForecastUiMapper: CityForecastUiMapper,
 ) : ViewModel() {
 
-    private val _retryTrigger = MutableStateFlow(0)
-    private val _pendingDeleteCity = MutableStateFlow(readPendingDeleteCity())
+    private val retryRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val _pendingDeleteCity = MutableStateFlow(pendingDeleteStore.restore())
+    private var hasLoadedOnce = false
+    private var pendingRetryLoading = false
     private var removeJob: Job? = null
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state: StateFlow<UiState> = combine(
-        _retryTrigger.flatMapLatest { attempt ->
-            observeFavoritesStream(emitLoadingOnStart = attempt > 0)
-        },
+        retryRequests
+            .onStart { emit(Unit) }
+            .flatMapLatest { observeFavoritesStream() },
         _pendingDeleteCity,
     ) { streamState, pendingDeleteCityName ->
         UiState(
@@ -77,22 +78,23 @@ class FavoritesViewModel @Inject constructor(
 
     /** Re-subscribes to the favorites Room stream to recover from a local database error. */
     fun onRetry() {
-        _retryTrigger.update { it + 1 }
+        pendingRetryLoading = true
+        retryRequests.tryEmit(Unit)
     }
 
-    /** Opens the delete confirmation dialog for [cityName] and persists the non-blank target in `SavedStateHandle`. */
+    /** Opens the delete confirmation dialog for [cityName] and persists the non-blank target via [PendingFavoriteDeleteStore]. */
     fun onDeleteCityRequested(cityName: String) {
-        val normalized = cityName.trim().takeIf { it.isNotEmpty() } ?: return
-        savedStateHandle[KEY_PENDING_DELETE_CITY] = normalized
-        _pendingDeleteCity.value = normalized
+        if (cityName.isBlank()) return
+        pendingDeleteStore.save(cityName)
+        _pendingDeleteCity.value = cityName
     }
 
-    /** Dismisses the delete confirmation dialog and removes the persisted target from `SavedStateHandle`. */
+    /** Dismisses the delete confirmation dialog and removes the persisted target via [PendingFavoriteDeleteStore]. */
     fun onDeleteDialogDismissed() {
         clearPendingDeleteTarget()
     }
 
-    /** Removes the pending favorite city from Room (guarded against concurrent taps) and clears `SavedStateHandle`. */
+    /** Removes the pending favorite city from Room (guarded against concurrent taps) and clears [PendingFavoriteDeleteStore]. */
     fun onConfirmDeleteFavorite() {
         if (removeJob?.isActive == true) return
         val cityName = _pendingDeleteCity.value ?: return
@@ -105,7 +107,7 @@ class FavoritesViewModel @Inject constructor(
         }
     }
 
-    private fun observeFavoritesStream(emitLoadingOnStart: Boolean): Flow<StreamState> =
+    private fun observeFavoritesStream(): Flow<StreamState> =
         getAllCitiesUseCase()
             .map { cities ->
                 cities
@@ -119,6 +121,7 @@ class FavoritesViewModel @Inject constructor(
                     }
             }
             .onEach { favorites ->
+                hasLoadedOnce = true
                 val pendingCity = _pendingDeleteCity.value
                 if (pendingCity != null && favorites.none { it.cityName == pendingCity }) {
                     clearPendingDeleteTarget()
@@ -133,11 +136,13 @@ class FavoritesViewModel @Inject constructor(
                 StreamState(content = content, isLoading = false)
             }
             .onStart {
-                if (emitLoadingOnStart) {
+                if (!hasLoadedOnce || pendingRetryLoading) {
+                    pendingRetryLoading = false
                     emit(StreamState(content = FavoritesContent.Initial, isLoading = true))
                 }
             }
             .catch {
+                hasLoadedOnce = true
                 emit(
                     StreamState(
                         content = FavoritesContent.Error(error = DomainError.Local.DatabaseError),
@@ -146,13 +151,8 @@ class FavoritesViewModel @Inject constructor(
                 )
             }
 
-    private fun readPendingDeleteCity(): String? =
-        savedStateHandle.get<String>(KEY_PENDING_DELETE_CITY)
-            ?.trim()
-            ?.takeIf { it.isNotEmpty() }
-
     private fun clearPendingDeleteTarget() {
-        savedStateHandle.remove<String>(KEY_PENDING_DELETE_CITY)
+        pendingDeleteStore.clear()
         _pendingDeleteCity.value = null
     }
 
@@ -169,7 +169,6 @@ class FavoritesViewModel @Inject constructor(
     )
 
     companion object {
-        private const val KEY_PENDING_DELETE_CITY = "favorites_pending_delete_city"
         private const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }

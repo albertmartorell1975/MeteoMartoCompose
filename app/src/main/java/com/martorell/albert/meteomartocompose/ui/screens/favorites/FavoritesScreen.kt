@@ -5,13 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -21,7 +19,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.annotation.ExperimentalCoilApi
@@ -29,15 +26,10 @@ import coil3.compose.LocalAsyncImagePreviewHandler
 import com.martorell.albert.meteomartocompose.R
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevicePreview
-import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDialog
-import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDialogPreviewLayout
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmErrorState
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmLoadingOverlay
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmScaffold
-import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmSecondaryButton
-import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmTertiaryButton
-import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmText
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
@@ -166,40 +158,6 @@ fun FavoritesContent(
     }
 }
 
-@Composable
-private fun DeleteFavoriteConfirmationDialog(
-    cityName: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    MmDialog(
-        onDismissRequest = onDismiss,
-        modifier = modifier,
-        title = {
-            MmText.HeadlineSmall(
-                text = stringResource(R.string.delete_favority_city_title),
-                fontWeight = FontWeight.Bold,
-            )
-        },
-        text = {
-            MmText.BodyMedium(
-                text = stringResource(R.string.delete_favority_city_explanation, cityName),
-            )
-        },
-        confirmButton = {
-            MmSecondaryButton(onClick = onConfirm) {
-                MmText.LabelLarge(text = stringResource(R.string.delete_favority_city_action))
-            }
-        },
-        dismissButton = {
-            MmTertiaryButton(onClick = onDismiss) {
-                MmText.LabelLarge(text = stringResource(R.string.delete_favority_city_cancel))
-            }
-        },
-    )
-}
-
 @OptIn(ExperimentalCoilApi::class)
 @MmPreview
 @MmDevicePreview
@@ -314,50 +272,4 @@ private fun FavoritesScreenLoadingPreview() {
         onDeleteDialogDismiss = {},
         onConfirmDeleteFavorite = {},
     )
-}
-
-@MmPreview
-@Composable
-private fun DeleteFavoriteConfirmationDialogPreview() {
-    MeteoMartoTheme(palette = DayBaselinePalette) {
-        Surface(color = MeteoMartoTheme.colors.background) {
-            Surface(
-                shape = MeteoMartoTheme.shapes.dialog,
-                color = MeteoMartoTheme.colors.surface,
-                modifier = Modifier.padding(MeteoMartoTheme.spacing.medium),
-            ) {
-                MmDialogPreviewLayout(
-                    modifier = Modifier.padding(MeteoMartoTheme.spacing.large),
-                    title = {
-                        MmText.HeadlineSmall(
-                            text = stringResource(R.string.delete_favority_city_title),
-                            fontWeight = FontWeight.Bold,
-                        )
-                    },
-                    text = {
-                        MmText.BodyMedium(
-                            text = stringResource(
-                                R.string.delete_favority_city_explanation,
-                                "Barcelona",
-                            ),
-                        )
-                    },
-                    confirmButton = {
-                        MmSecondaryButton(onClick = {}) {
-                            MmText.LabelLarge(
-                                text = stringResource(R.string.delete_favority_city_action),
-                            )
-                        }
-                    },
-                    dismissButton = {
-                        MmTertiaryButton(onClick = {}) {
-                            MmText.LabelLarge(
-                                text = stringResource(R.string.delete_favority_city_cancel),
-                            )
-                        }
-                    },
-                )
-            }
-        }
-    }
 }
