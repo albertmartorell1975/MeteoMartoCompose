@@ -150,3 +150,35 @@
     - Pass `containerColor = colors.surfaceContainerLow` and `contentColor = colors.onSurface` to `MmCard` (its default `border` automatically picks up `colors.outlineVariant` for each palette: `DayBaseline` `#F3F5F8`/`#C4CCD4`, `Sunny` `#FCF2E6`/`#DECBB1`, `Rain` `#E5EEF5`/`#BCCCDD`, `Night` `#161C21`/`#44474C`).
     - Zero hardcoded `Color(0x...)` literals; zero edits to `ui/designsystem/**`, `app/src/test/snapshots/**` (`60/60` Roborazzi PNGs remain `unchanged`), `FavoritesViewModel.kt`, `FavoritesScreen.kt`, `FavoriteEmptyState.kt`, `DeleteFavoriteConfirmationDialog.kt`, or tests (`0` net new `@Test`).
     - Preserve existing KDoc in `FavoriteItem.kt` verbatim for Stage 4 `workflow-documenter`.
+
+
+---
+
+## PR Review Round #4
+
+- **PR**: `#32` (`https://github.com/albertmartorell1975/MeteoMartoCompose/pull/32`)
+- **Base Commit Audited**: `0cacf84`
+- **Reviewer**: `@albertmartorell1975` (OWNER — explicit visual contrast & gradient refinement in chat referencing `docs/ui/screens/meteomarto_llista_de_preferits_atmospheric/{screen.png,code.html}`)
+- **Visual Refinement Approved by Developer**:
+  - Match the Stitch mockup's higher-contrast diagonal atmospheric gradient and soft elevation on individual `FavoriteItem` cards (`code.html` `.card-clouds`, `.card-sunny`, `.card-rain`) while strictly reusing existing `FndColors`, `FndShapes`, and `FndSpacing` tokens (zero hardcoded `Color(0x...)` literals, zero edits to `ui/designsystem/**` or Roborazzi snapshots).
+  - Keep `FavoritesScreen` shell (`DayBaselinePalette`), `TopAppBarCustom`, `MmNavigation`, `FavoriteEmptyState`, `MmErrorState`, and `DeleteFavoriteConfirmationDialog` unchanged.
+
+---
+
+### Finding 1 — Diagonal Atmospheric Gradient & Soft Elevation on `FavoriteItem` (`FavoriteItem.kt`)
+- **Source**: `@albertmartorell1975` (explicit request matching `docs/ui/screens/meteomarto_llista_de_preferits_atmospheric/{screen.png,code.html}`)
+- **Required Fix**:
+  - In `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoriteItem.kt`:
+    - Keep `MeteoMartoTheme(palette = city.palette)` wrapping `MmCard`.
+    - Read `val spacing = MeteoMartoTheme.spacing`, `val colors = MeteoMartoTheme.colors`, and `val shapes = MeteoMartoTheme.shapes` inside the scoped theme.
+    - Add a private helper `favoriteCardGradientBrush(palette: SimpleWeatherPalette, colors: FndColors): Brush` returning a diagonal `Brush.linearGradient` (`Offset.Zero` -> `Offset.Infinite`):
+      - `startColor = if (palette == SunnyPalette) colors.background else colors.surface`
+      - `endColor = if (palette == DayBaselinePalette) colors.surfaceContainerHigh else colors.primaryContainer`
+      - Resulting token pairs (all verified WCAG AA/AAA for `onSurface` and `onSurfaceVariant`):
+        - `DayBaselinePalette`: `#FFFFFF -> #E4E8EE` (border `#C4CCD4`)
+        - `SunnyPalette`: `#FFF8F0 -> #FFE0B2` (border `#DECBB1`)
+        - `RainPalette`: `#F4F8FB -> #CDE0F5` (border `#BCCCDD`)
+        - `NightPalette`: `#161C21 -> #332B66` (border `#44474C`)
+    - Apply `.shadow(elevation = spacing.extraSmall, shape = shapes.card, ambientColor = colors.outline, spotColor = colors.outline)` followed by `.background(brush = favoriteCardGradientBrush(palette = city.palette, colors = colors), shape = shapes.card)` on `MmCard`'s `modifier`, passing `containerColor = Color.Transparent` and `contentColor = colors.onSurface` to `MmCard` (preserving `MmCard`'s default `outlineVariant` border and `contentPadding = PaddingValues(spacing.medium)`).
+    - Zero hardcoded `Color(0x...)` literals; zero edits to `ui/designsystem/**`, `app/src/test/snapshots/**` (`60/60` Roborazzi PNGs remain `unchanged`), `FavoritesViewModel.kt`, `FavoritesScreen.kt`, `FavoriteEmptyState.kt`, `DeleteFavoriteConfirmationDialog.kt`, or unit tests (`0` net new `@Test`).
+    - Preserve existing KDoc in `FavoriteItem.kt` verbatim for Stage 4 `workflow-documenter`.

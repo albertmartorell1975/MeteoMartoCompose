@@ -267,3 +267,26 @@ N/A — Round `#2` Level 4 live runtime re-validation accepted with zero finding
 ### 2. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
 
 N/A — Round `#3` accepted and ready for Stage 4 `workflow-documenter` (KDoc sync on `FavoriteItem.kt`) and Stage 5 Consolidation (`DESIGN.md` & `spec.md`).
+
+---
+
+# Validation Report: favorites-list-overhaul — Iteration 6 (PR `#32` Review Round `#4`)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Spec Contract**: `docs/features/favorites-list-overhaul/spec.md` + `docs/features/favorites-list-overhaul/validator/pr-review.md` (`## PR Review Round #4`)
+> **Iteration**: `6` (PR `#32` Review Round `#4`, delta `0cacf84..e6dcaf1`, worktree `.worktrees/favorites-list-overhaul-val-r4`)
+
+VERDICT: accept
+
+## 1. 4-Level Validation Matrix (Iteration 6 — Round `#4`)
+
+| Validation Level | Status | Summary & Evidence |
+| :--- | :---: | :--- |
+| **1. Spec & Round `#4` Contract** | `PASS` | Only `FavoriteItem.kt` changed (`+37 / -2`). `MeteoMartoTheme(palette = city.palette)` wraps `MmCard`; private `favoriteCardGradientBrush(palette, colors)` builds diagonal `Brush.linearGradient` strictly from `FndColors` (`DayBaseline`: `#FFFFFF -> #E4E8EE`, `Sunny`: `#FFF8F0 -> #FFE0B2`, `Rain`: `#F4F8FB -> #CDE0F5`, `Night`: `#161C21 -> #332B66`); `.shadow(elevation = spacing.extraSmall, shape = shapes.card, ambientColor = colors.outline, spotColor = colors.outline)` + `.background(brush, shapes.card)` applied with `containerColor = Color.Transparent`, `contentColor = colors.onSurface`, and default `outlineVariant` border preserved. All 16 foreground/endpoint contrast pairs pass WCAG AA (`onSurfaceVariant >= 4.83:1`, `onSurface >= 9.66:1` AAA). |
+| **2. Security & Scope Discipline** | `PASS` | `0` hardcoded `Color(0x...)` literals, `0` `@Suppress`, `0` edits to `ui/designsystem/**` or `app/src/test/snapshots/**`, `0` edits to `:domain`/`:data`/`AndroidManifest.xml`, `0` test budget changes (`3/3` in `FavoritesViewModelTest`). |
+| **3. Compiler, Lint, Unit Tests & Roborazzi** | `PASS` | JDK `21.0.11`: `assemblePreDebug` `PASS` (`1m 1s`, `0` warnings); `testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` `PASS` (`8s`, `0` lint warnings on modified files); uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks` `PASS` (`1m 37s`: `:app` `98/98`, `:domain` `1/1`, `:usecases` `3/3`, `:data` `3/3`, Roborazzi `60/60 unchanged`). |
+| **4. Runtime, Visual Gradient, Dark OS & Process Death (`emulator-5554`)** | `PASS` | Live Round `#4` APK on `emulator-5554`: neutral `DayBaseline` TopAppBar/backdrop (`#F8F9FA`) and bottom bar (`#ECEFF3`) identical in OS Light & OS Dark modes; `FavoriteItem` pixel-verified diagonal gradient top-left `#FEFFFF` -> center `#F1F3F6` -> bottom-right `#E5E9EF`, crisp `#C4CCD4` 1dp border, soft elevation shadow falloff `#E5E8EA -> #F6F7F8`; `run-probe.mjs --mode=both` on open `DeleteFavoriteConfirmationDialog` **Probe 4A** `PASS` (`PID 12098 -> 12098`) & **Probe 4B** `PASS` (`PID 12098 -> 12660`, dialog restored verbatim); `0` crashes (`logcat` clean); emulator hygiene reset (`always_finish_activities=0`, `Night mode: no`). |
+
+## 2. Implementation Repair Brief
+N/A — Round `#4` accepted, KDoc synced (`a2828e4`), and consolidated for PR `#32`.
