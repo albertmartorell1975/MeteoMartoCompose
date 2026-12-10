@@ -39,7 +39,7 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPa
 import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
-/** Neutral `MmCard` displaying a favorite city's name, weather condition, temperature, and accessible delete action. */
+/** Weather-themed `MmCard` scoped to `city.palette`, displaying a favorite city's name, weather condition, temperature, and accessible delete action. */
 @Composable
 fun FavoriteItem(
     city: CityForecastUiModel,
@@ -47,73 +47,78 @@ fun FavoriteItem(
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val spacing = MeteoMartoTheme.spacing
-    val colors = MeteoMartoTheme.colors
     val isInspectionMode = LocalInspectionMode.current
 
-    MmCard(
-        onClick = onClick,
-        modifier = modifier,
-        contentPadding = PaddingValues(spacing.medium),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MmText.TitleLarge(
-                text = city.cityName,
-                color = colors.onSurface,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+    MeteoMartoTheme(palette = city.palette) {
+        val spacing = MeteoMartoTheme.spacing
+        val colors = MeteoMartoTheme.colors
 
-            IconButton(onClick = onDeleteClick) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = stringResource(
-                        R.string.delete_favorite_city_content_description,
-                        city.cityName,
-                    ),
-                    tint = colors.onSurfaceVariant,
+        MmCard(
+            onClick = onClick,
+            modifier = modifier,
+            containerColor = colors.surfaceContainerLow,
+            contentColor = colors.onSurface,
+            contentPadding = PaddingValues(spacing.medium),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MmText.TitleLarge(
+                    text = city.cityName,
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+
+                IconButton(onClick = onDeleteClick) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = stringResource(
+                            R.string.delete_favorite_city_content_description,
+                            city.cityName,
+                        ),
+                        tint = colors.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(spacing.small))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+            ) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current)
+                        .data(city.weatherIconUrl.ifEmpty { null })
+                        .crossfade(enable = !isInspectionMode)
+                        .build(),
+                    contentDescription = stringResource(R.string.weather_icon_description),
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.size(spacing.extraLarge + spacing.medium),
+                )
+
+                MmText.BodyMedium(
+                    text = city.weatherDescription.ifEmpty {
+                        stringResource(R.string.weather_not_available)
+                    },
+                    color = colors.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+
+                MmText.TitleLarge(
+                    text = stringResource(R.string.favorite_item_temperature, city.temperature),
+                    color = colors.onSurface,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
                 )
             }
-        }
-
-        Spacer(modifier = Modifier.height(spacing.small))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(spacing.small),
-        ) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current)
-                    .data(city.weatherIconUrl.ifEmpty { null })
-                    .crossfade(enable = !isInspectionMode)
-                    .build(),
-                contentDescription = stringResource(R.string.weather_icon_description),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(spacing.extraLarge + spacing.medium),
-            )
-
-            MmText.BodyMedium(
-                text = city.weatherDescription.ifEmpty {
-                    stringResource(R.string.weather_not_available)
-                },
-                color = colors.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-
-            MmText.TitleLarge(
-                text = stringResource(R.string.favorite_item_temperature, city.temperature),
-                color = colors.onSurface,
-                fontWeight = FontWeight.Medium,
-                maxLines = 1,
-            )
         }
     }
 }
