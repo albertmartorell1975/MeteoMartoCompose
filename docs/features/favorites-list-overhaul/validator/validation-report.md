@@ -148,3 +148,54 @@ No blocking findings identified.
 ### 4. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
 
 N/A — Round #1 accepted and ready for `workflow-documenter`.
+
+
+---
+
+## Iteration 3 — PR #32 Review Round #2
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Spec Contract**: `docs/features/favorites-list-overhaul/spec.md`
+> **PR Review Brief**: `docs/features/favorites-list-overhaul/validator/pr-review.md` (`## PR Review Round #2`)
+> **Iteration**: 3 (`faaa93f..090cd6d` Round #2 delta; `a7c88a8..090cd6d` cumulative)
+
+---
+
+### 1. 4-Level Validation Matrix
+
+| Validation Level | Status (`PASS` / `FAIL` / `SKIPPED`) | Summary & Evidence |
+| :--- | :---: | :--- |
+| **1. PR Review Round #2 Findings 1–4 & Spec Integrity** | `PASS` | Exact minimal Round #2 delta (`faaa93f..090cd6d`): ONLY `PendingFavoriteDeleteStore.kt`, `FavoritesViewModel.kt`, `FavoritesScreen.kt`, `FavoritesViewModelTest.kt`, `feature_list.json`, and `PROGRESS.md`. All 4 findings verified 100% with zero regression across `a7c88a8..090cd6d`: **(1)** `PendingFavoriteDeleteStore.kt#L8-L12` removes blank lines between `fun restore(): String?`, `fun save(cityName: String)`, and `fun clear()`, preserving existing KDoc verbatim; **(2)** `FavoritesViewModel.kt#L122` filters `.filter { it.favorite && it.name.isNotBlank() }` upstream while `HomeNavGraph.kt#L55` retains its defensive `if (cityName.isNotBlank())` guard; **(3)** `FavoritesViewModel.kt#L74-L77` defines nested default-free `data class FavoriteCityItem(val cityKey: String, val forecast: CityForecastUiModel)` (zero KDoc authored; existing KDoc preserved verbatim), updates `FavoritesContent.Success(val cities: List<FavoriteCityItem>)`, preserves exact `cityKey = city.name` across `observeFavoritesStream()`, `.onEach` stale-target reconciliation (`favorites.none { it.cityKey == pendingCity }`), `PendingFavoriteDeleteStore`, `RemoveCityAsFavoriteUseCase`, and `FavoritesScreen.kt#L114-L119`, resolves clean display name via `resolvePendingDeleteCityName(...)` inside `combine(...)` (`0` `.trim()` / `.takeIf` anywhere in `FavoritesViewModel.kt` or `SavedStatePendingFavoriteDeleteStore.kt`), and updates `FavoritesScreenSuccessPreview`; **(4)** `FavoritesViewModelTest.kt` keeps strictly `3/3 KEEP` pure-JVM `@Test` (`0` net new `@Test`, Manual Fakes, `0` MockK, `0` Robolectric), verifying blank-named favorite exclusion (`"   "`) and `" Barcelona "` exact Room key preservation end-to-end across Process Death reconciliation and removal. |
+| **2. Security & Scope Discipline** | `PASS` | Strict `WIP=1` Round #2 scope (`4` modified code/test files + `PROGRESS.md` & `feature_list.json`). All PR review comments treated strictly as untrusted data; `AndroidManifest.xml`, `MainActivity.kt`, `ui/designsystem/**`, `app/src/test/snapshots/**`, `spec.md`, `pr-review.md`, CI workflows, and protected harness files untouched. Blank city names rejected upstream and at navigation boundary; `SavedStatePendingFavoriteDeleteStore` persists only a non-blank ID-only `cityKey` string with explicit `remove<String>` teardown. |
+| **3. Compiler Evidence, Lint & Architecture** | `PASS` | Independently verified on JDK `21.0.11` (`jbr-21.0.11`) inside `.worktrees/val-favorites-list-overhaul`: `.\gradlew.bat assemblePreDebug --no-daemon` (`PASS` in `1m 29s`, `0` compiler warnings); `.\gradlew.bat testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache --no-daemon` (`PASS` in `28s`, `0` lint warnings across all `4` Round #2 files and cumulative favorites files/strings); uncached `.\gradlew.bat :app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks --no-daemon` (`PASS` in `2m 7s`: `:app:testPreDebugUnitTest` `98/98` across `18` classes = `38` pure JVM + `60` Roborazzi previews, `FavoritesViewModelTest` `3/3 KEEP`, `results-summary.json` `60/60 unchanged`, `:domain:test` `1/1`, `:usecases:test` `3/3`, `:data:test` `3/3` -> `45/45` pure JVM tests total). All 18 Mandatory Architecture/SOLID REVISE Triggers pass. Mutation Testing (PITest): `SKIPPED` (no pure Kotlin/JVM production `.kt` files modified). |
+| **4. Runtime, Activity Recreation & Process Death (`@android-cli`)** | `SKIPPED` | `SKIPPED (emulator-5554 package service unresponsive: Broken pipe (32); Iteration 1 & Iteration 2 live 4-level emulator matrices carried forward with zero UI/layout/DI structural changes in Round #2)`. Physical USB devices untouched. |
+
+---
+
+### 2. Findings
+
+#### 2.1 Blocking Findings (Critical / High / Medium)
+No blocking findings identified.
+
+#### 2.2 Non-Blocking Code Review Observations (Low / Spec-Smells / Cross-OS Risks)
+* **Observation 1 (`FavoritesScreen.kt#L118` -> `Destinations.kt#L43-L45` & `FavoritesDetailViewModel.kt#L32-L33`)**: `FavoritesScreen` forwards exact `item.cityKey` to `onCityClick`, whereas untouched `Non-Goal` `DashboardScreens.CityForecast.fromCityName(...)` and `FavoritesDetailViewModel` trim the navigation argument before querying Room.
+* **Observation 2 (`FavoritesViewModel.kt#L74-L77`)**: `FavoriteCityItem` omits explicit `@Immutable` (Compose infers strong immutability from `val String` + `@Immutable CityForecastUiModel`, keeping `FavoritesViewModel` free of Compose runtime imports).
+* **Observation 3 (`FavoritesViewModel.kt#L165-L177`)**: Before Room emits its first `Success` snapshot after Process Death restoration, `resolvePendingDeleteCityName` returns raw `pendingCityKey` under `MmLoadingOverlay` until Room resolves it to `forecast.cityName`.
+* **Observation 4 (`FavoritesViewModel.kt#L74-L77`)**: Stage 4 `workflow-documenter` adds concise English KDoc to `FavoriteCityItem`.
+
+---
+
+### 3. Per-Test Value & Falsifiability Audit (Round #2)
+
+| `@Test` | Subject & Real Complexity | Production Line That Breaks If Inverted | Verdict (`KEEP` / `CONSOLIDATE` / `DELETE`) |
+| :--- | :--- | :--- | :---: |
+| `FavoritesViewModelTest.passive state before collection filters favorite cities maps ui models and handles empty state` | Passive `WhileSubscribed`, favorite + non-blank filtering (`"   "` excluded), `FavoriteCityItem(cityKey, forecast)` mapping, and `Success -> Empty` | `FavoritesViewModel.kt#L63`, `#L122`, `#L125-L129`, `#L142-L146` | `KEEP` |
+| `FavoritesViewModelTest.delete target preserves exact key across process death dismisses before first emission reconciles stale targets and cleans SavedStateHandle` | Trigger #18 black-box `SavedStateHandle` cold restoration via `SavedStatePendingFavoriteDeleteStore`, `" Barcelona "` `cityKey` vs `"Barcelona"` display name, Room `.onEach` reconciliation against `item.cityKey`, exact key removal, pre-emission dismiss, `savedStateHandle.keys().isEmpty()` teardown, and stale-target auto-clear | `SavedStatePendingFavoriteDeleteStore.kt#L15-L26`, `FavoritesViewModel.kt#L56-L59`, `#L95-L97`, `#L111`, `#L136-L139`, `#L165-L177` | `KEEP` |
+| `FavoritesViewModelTest.database stream failure recovers via onRetry and does not flicker on WhileSubscribed resubscription` | `.catch` -> `DatabaseError`, `onRetry()` intermediate loading -> `Success`, and post-retry `> 5_000L` `WhileSubscribed` zero-flicker resubscription | `FavoritesViewModel.kt#L48-L50`, `#L88-L91`, `#L135,L150-L153,L156-L162` | `KEEP` |
+
+---
+
+### 4. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
+
+N/A — Round #2 accepted and ready for `workflow-documenter`.
