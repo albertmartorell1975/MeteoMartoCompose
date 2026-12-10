@@ -23,7 +23,7 @@ flowchart TD
     AppState --> WindowSizeClass["WindowSizeClass"]
     AppState --> SnackbarHostState["SnackbarHostState"]
 
-    AppShellState --> AppShellChrome["AppShellChrome (@Immutable)"]
+    AppShellState --> AppShellConfig["AppShellConfig (@Immutable)"]
     AppShellState --> TopLevelRoute["TopLevelRoute (NAV_OPTIONS)"]
 
     NavHost --> AuthSubGraph["authSubGraph.kt (SubGraphs.Auth)"]
@@ -36,9 +36,11 @@ flowchart TD
 | :--- | :--- | :---: |
 | `MainActivity.kt` | Single-activity entry point installing the native Android 12+ SplashScreen API (`installSplashScreen().setKeepOnScreenCondition { viewModel.state.value is MainUiState.Loading }`), configuring `enableEdgeToEdge()`, `window.isNavigationBarContrastEnforced = false`, and `adjustResize` (`AndroidManifest.xml`). | Yes (Activity window boundary) |
 | `ui/MainViewModel.kt` | Passive startup session resolver exposing `StateFlow<MainUiState>` (`Loading`, `Authenticated`, `Unauthenticated`) via `SharingStarted.Lazily` with zero artificial delay. | Yes (ViewModel) |
-| `ui/navigation/Navigation.kt` | Root composable hoisting `appState: AppState = rememberAppState()`, wrapping startup and `NavigationShell` inside a single `MeteoMartoComposeLayout(fontScale = fontScale)`, applying dynamic 5-palette shell theming (`MeteoMartoTheme(palette = activeShellPalette)` + `SystemBarAppearanceEffect`), and assembling `MmNavigation`, `TopAppBarCustom`, reactive `StateFlow` Favorite `FloatingActionButton`, `MmSnackbarHost`, and `NavHost`. | Yes (Compose lifecycle boundary) |
+| `ui/navigation/Navigation.kt` | Root composable hoisting `appState: AppState = rememberAppState()`, wrapping startup and `NavigationShell` inside a single `MeteoMartoComposeLayout(fontScale = fontScale)`, applying dynamic 5-palette shell theming (`MeteoMartoTheme(palette = activeShellPalette)` + `SystemBarAppearanceEffect` + shell-level `ForecastAtmosphericBackdrop`), and assembling transparent `MmNavigation`, `TopAppBarCustom`, `ShellFavoriteFab`, `MmSnackbarHost`, and `NavHost`. | Yes (Compose lifecycle boundary) |
+| `ui/navigation/SystemBarAppearanceEffect.kt` | `LocalInspectionMode`-safe `SideEffect` helper updating `WindowCompat.getInsetsController` status/navigation bar icon polarity from `MeteoMartoTheme.colors.isLight` via `ContextWrapper`-safe `findActivity()`. | Yes (Window boundary) |
+| `ui/navigation/ShellFavoriteFab.kt` | Reactive squircle (`16dp` `RoundedCornerShape(spacing.medium)`) Favorite `FloatingActionButton` driven by `CityWeatherViewModel.UiState`. | **No** (stateless UI) |
 | `ui/navigation/AppState.kt` | `@Stable` hoisted navigation state holder created by `rememberAppState()`. Owns `NavHostController`, `SnackbarHostState`, `CoroutineScope`, `WindowSizeClass`, and intent-driven navigation methods. | Yes (Compose/Navigation runtime) |
-| `ui/navigation/AppShellState.kt` | Pure, stateless mapper translating `NavBackStackEntry?` into `@Immutable AppShellChrome` (including `ShellPaletteSource`) and top-level tab selection (`isTopLevelRouteSelected`). Directly unit-tested on the JVM (`AppShellStateTest`). | **No** (pure Kotlin logic) |
+| `ui/navigation/AppShellState.kt` | Pure, stateless mapper translating `NavBackStackEntry?` into `@Immutable AppShellConfig` (including `ShellPaletteSource`) and top-level tab selection (`isTopLevelRouteSelected`). Directly unit-tested on the JVM (`AppShellStateTest`). | **No** (pure Kotlin logic) |
 | `ui/navigation/Destinations.kt` | Type-safe Kotlinx Serialization route definitions (`SubGraphs`, `AuthScreens`, `DashboardScreens`) and tab-switching helper `navigatePoppingUpToStartDestination<T>`. | **No** (contracts only) |
 | `ui/navigation/TopLevelRoute.kt` | `@Immutable` descriptor pairing a top-level route with `@StringRes titleRes` and `ImageVector icon`. | **No** (value descriptor) |
 | `ui/navigation/HomeNavGraph.kt` | Authenticated `SubGraphs.Dashboard` graph routing `CityForecast(null)` (`SubGraphs.Dashboard`-scoped `CityWeatherViewModel` -> `CityWeatherScreen`) and `CityForecast(cityName)` (`backStackEntry`-scoped `FavoritesDetailViewModel` -> `FavoritesDetailScreen`) sharing `CityForecastUiModel`, `CityForecastUiMapper`, dynamic palettes, and `MmWeatherInfo`, alongside `Favorites` and the `HighTemperatureAlert` dialog + deep link. | No (graph wiring) |
@@ -55,13 +57,13 @@ Separating `AppState` from `AppShellState` keeps Compose/Navigation infrastructu
 * **`AppShellState` (Pure Decision Engine)**
   * Holds **zero** `NavHostController`, `CoroutineScope`, or Compose runtime state.
   * Classifies the active `NavBackStackEntry?` into an internal exhaustive `ShellDestination` (`CurrentLocationForecast`, `FavoriteCityDetail`, `FavoritesList`, `Other`) using proactive `hasRoute<T>()` checks (no `try-catch` control flow).
-  * Maps each `ShellDestination` deterministically to an `@Immutable AppShellChrome` (visibility of bottom navigation, top bar, title resource, back button, logout action, favorite FAB, and `ShellPaletteSource`) and computes `isTopLevelRouteSelected(...)`.
-  * Because it has no Android runtime dependencies, all routing chrome combinations are tested directly in pure JVM unit tests (`AppShellStateTest`).
+  * Maps each `ShellDestination` deterministically via `resolveConfig(...)` to an `@Immutable AppShellConfig` (visibility of bottom navigation, top bar, title resource, back button, logout action, favorite FAB, and `ShellPaletteSource`) and computes `isTopLevelRouteSelected(...)`.
+  * Because it has no Android runtime dependencies, all routing configuration combinations are tested directly in pure JVM unit tests (`AppShellStateTest`).
 
 * **`AppState` (Hoisted Compose Orchestrator)**
   * Annotated `@Stable` and instantiated once via `rememberAppState()`.
   * Owns live UI infrastructure: `navController`, `snackbarHostState`, `coroutineScope`, and `windowSizeClass` (`currentWindowAdaptiveInfo().windowSizeClass`).
-  * **Delegates** chrome and tab-selection queries to `AppShellState` (`shellChrome`, `isTopLevelRouteSelected(entry, route)`).
+  * **Delegates** shell config and tab-selection queries to `AppShellState` (`shellConfig`, `isTopLevelRouteSelected(entry, route)`).
   * Exposes **intent-driven navigation actions** (`onNavItemClick`, `navigateToDashboard`, `navigateToAuth`, `navigateToSignUp`, `navigateToCityForecast`, `navigateToHighTemperatureAlert`, `navigateUp`) plus `dashboardBackStackEntryOrNull(currentEntry)` so sub-graphs never manipulate raw `NavOptionsBuilder` flags directly.
 
 ---
@@ -85,7 +87,7 @@ When an app launches logged out (`startDestination = SubGraphs.Auth`) and then c
 
 ---
 
-## 4. Shell Chrome Matrix (`AppShellState` -> `AppShellChrome`)
+## 4. Shell Configuration Matrix (`AppShellState` -> `AppShellConfig`)
 
 | `ShellDestination` | Bottom Bar / Rail | TopAppBar | Title Resource | Back Arrow | Logout Action | Favorite FAB | `ShellPaletteSource` | Selected Tab |
 | :--- | :---: | :---: | :--- | :---: | :---: | :---: | :--- | :--- |
@@ -116,6 +118,6 @@ When an app launches logged out (`startDestination = SubGraphs.Auth`) and then c
 `Navigation.kt` collects `mainViewModel.state`, `designSystemViewModel.fontScale`, `dashboardViewModel.state`, and active `favoriteDetailViewModel.state` (guarded via `lifecycle.currentStateAsState()` against `DESTROYED` pop transitions) with `collectAsStateWithLifecycle()` instead of `collectAsState()`. Unlike `collectAsState()`, which keeps collecting upstream `Flow`s even while the app is backgrounded (`Lifecycle.State.STOPPED`), `collectAsStateWithLifecycle()` automatically cancels upstream collection below `STARTED` and resumes seamlessly on foreground return, saving resources and pairing cleanly with both `SharingStarted.WhileSubscribed(5_000)` (continuous streams like `fontScale`) and `SharingStarted.Lazily` (one-shot passive startup in `MainViewModel`).
 
 ### Dynamic 5-Palette Shell Chrome, System Bar Polarity & Reactive Favorite FAB
-* **Dynamic Shell Theming (`ShellPaletteSource`)**: `NavigationShell` maps `shellChrome.paletteSource` (`CURRENT_LOCATION` -> `dashboardUiState.palette`, `FAVORITE_DETAIL` -> `favoriteDetailUiState.palette`, `STATIC_DAY_BASELINE` -> `DayBaselinePalette`) into `MeteoMartoTheme(palette = activeShellPalette)` around `MmNavigation` (with `Modifier.background(MeteoMartoTheme.colors.background)`), ensuring full WCAG AA contrast for `TopAppBarCustom`, `MmNavigation`, and `FloatingActionButton` across all 5 KISS palettes (including dark `NightPalette` and `ExtremeAlertPalette`) while pinning `DayBaselinePalette` on `ErrorForecast`, `Favorites`, and `Auth`.
-* **System Bar Appearance (`SystemBarAppearanceEffect`)**: A `!view.isInEditMode` `SideEffect` unwraps `Activity` safely via `ContextWrapper`-aware `findActivity()` and updates `WindowCompat.getInsetsController(window, view)` (`isAppearanceLightStatusBars` and `isAppearanceLightNavigationBars`) from `MeteoMartoTheme.colors.isLight` while preserving `MainActivity`'s `window.isNavigationBarContrastEnforced = false`.
-* **Reactive `StateFlow` Favorite FAB**: Legacy `FabState` (`userClickedCount` `produceState`) and `FabCustom` are retired; `NavigationShell` renders the `FloatingActionButton` (`primaryContainer`/`onPrimaryContainer`) directly from `dashboardUiState.showFab` and `(dashboardUiState.content as? CityContent.Success)?.forecast?.isFavorite`, keeping cross-tab favorite changes synchronized automatically.
+* **Dynamic Shell Theming (`ShellPaletteSource`) & Seamless Atmospheric Backdrop**: `NavigationShell` maps `shellConfig.paletteSource` (`CURRENT_LOCATION` -> `dashboardUiState.palette`, `FAVORITE_DETAIL` -> `favoriteDetailUiState.palette`, `STATIC_DAY_BASELINE` -> `DayBaselinePalette`) into `MeteoMartoTheme(palette = activeShellPalette)`. A full-bleed `Box` paints `MeteoMartoTheme.colors.background` plus `ForecastAtmosphericBackdrop` (when `paletteSource != STATIC_DAY_BASELINE`) behind `MmNavigation(..., containerColor = Color.Transparent)`, while `CityWeatherScreen` and `FavoritesDetailScreen` pass `drawOwnBackdrop = false` so the atmospheric glow flows continuously behind `TopAppBarCustom` with zero horizontal seam across all 5 KISS palettes (while pinning `DayBaselinePalette` on `ErrorForecast`, `Favorites`, and `Auth`).
+* **System Bar Appearance (`SystemBarAppearanceEffect.kt`)**: Guarded via `if (LocalInspectionMode.current) return`, this `SideEffect` unwraps `Activity` safely via `ContextWrapper`-aware `findActivity()` and updates `WindowCompat.getInsetsController(window, view)` (`isAppearanceLightStatusBars` and `isAppearanceLightNavigationBars`) from `MeteoMartoTheme.colors.isLight` while preserving `MainActivity`'s `window.isNavigationBarContrastEnforced = false`.
+* **Reactive Squircle Favorite FAB (`ShellFavoriteFab.kt`)**: Legacy `FabState` (`userClickedCount` `produceState`) and `FabCustom` are retired; `ShellFavoriteFab` renders a squircle (`RoundedCornerShape(MeteoMartoTheme.spacing.medium)` = `16.dp`) `FloatingActionButton` (`primaryContainer`/`onPrimaryContainer`) driven directly by `dashboardUiState.showFab` and `(dashboardUiState.content as? CityContent.Success)?.forecast?.isFavorite`, keeping cross-tab favorite changes synchronized automatically.

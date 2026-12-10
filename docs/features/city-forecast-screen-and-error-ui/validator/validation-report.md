@@ -80,3 +80,30 @@ No blocking findings identified.
 ## 4. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
 
 N/A — Feature accepted and ready for `workflow-documenter`.
+
+
+---
+
+# Validation Report: city-forecast-screen-and-error-ui (Iteration 2 — PR #30 Review Round #1)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Spec Contract**: `docs/features/city-forecast-screen-and-error-ui/spec.md` & `docs/features/city-forecast-screen-and-error-ui/validator/pr-review.md` (`## PR Review Round #1`)
+> **Iteration**: 2 — PR #30 Review Round #1 (`review-fix` Mode)
+
+---
+
+## 1. 4-Level Validation Matrix
+
+| Validation Level | Status (`PASS` / `FAIL` / `SKIPPED`) | Summary & Evidence |
+| :--- | :---: | :--- |
+| **1. Spec Contract & Acceptance Scenarios** | `PASS` | Audited Round #1 delta (`git diff 6c3e5bd..0234c77`, HEAD `0234c77`) and cumulative feature diff (`ec6363c..0234c77`) against all 5 Findings in `pr-review.md` and all 6 `Given / When / Then` Acceptance Scenarios in `spec.md`: `AppShellConfig` rename (`0` code leftovers), `Navigation.kt` decomposition (`41` -> `31` imports) + `LocalInspectionMode.current`, `CityForecastSupport.kt` split into 4 dedicated files, CodeRabbit `Channel(Channel.CONFLATED)` + deferred `onHighTempAlertDelivered`, and Option B seamless shell backdrop + squircle `16dp` FAB + borderless `MmWeatherInfo` + dark-palette icon halo + strictly `7` `MmWeatherInfo*` PNGs updated (`53` others untouched; `60` total). `0` edits to `spec.md`, `pr-review.md`, durable docs, `:domain`, `:data`, `:usecases`, or protected harness files; `0` KDoc in all `6` new files; existing KDoc preserved verbatim. |
+| **2. Security & Scope Discipline** | `PASS` | Zero changes to `AndroidManifest.xml`, `MainActivity.kt`, `di/**`, exported components, Intent/deep-link handling, or `PendingIntent`s. Zero hardcoded secrets/API keys. `SavedStateHandle` stores only boolean dialog visibility (`KEY_LOGOUT_DIALOG_VISIBLE`, explicitly removed on dismiss/confirm) and primitive `"cityName"`. |
+| **3. Compiler Evidence, Lint & Architecture** | `PASS` | Independently executed on JDK `21.0.11` inside `.worktrees/val-city-forecast-screen-and-error-ui`:<br>• `.\gradlew.bat assemblePreDebug --no-daemon`: **PASS** (`1m 34s`, `0` compiler warnings).<br>• `.\gradlew.bat testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache --no-daemon`: **PASS** (`1m 27s`, configuration cache stored; `0` Lint warnings/errors on all `16` touched/new `.kt` files & `3` new strings).<br>• Uncached `.\gradlew.bat :app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks --no-daemon`: **PASS** (`2m 6s`; `results-summary.json`: `total=60, unchanged=60`; `:app` `98/98`, `:domain` `1/1`, `:usecases` `3/3`, `:data` `3/3`; `5/5 KEEP` audited tests, `0` net new `@Test`, `0` MockK/Robolectric unit tests).<br>• `.\gradlew.bat :app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs --no-daemon`: **PASS** (`1m 35s`, `0` Design System Dokka warnings; only expected stale `[AppShellChrome]` KDoc link in `AppShellState.kt` deferred to Stage 4).<br>• Visually inspected all `7` updated `MmWeatherInfo*` PNGs via `read_file`. |
+| **4. Runtime, Activity Recreation & Process Death (`@android-cli`)** | `PASS` | Executed live on `emulator-5554` (API `37`) against pre-installed Round `#1` APK (`0234c77`): visually confirmed ZERO horizontal seam below `TopAppBarCustom` on `ErrorForecast` (`DayBaselinePalette`), `CityWeatherScreen` (`ExtremeAlertPalette`), and `FavoritesDetailScreen` (`SunnyPalette`); squircle `16dp` Favorite FAB + cross-tab reactive sync; borderless Stitch `MmWeatherInfo` + dark-palette radial icon halo; and Probes 4A & 4B across `FavoritesDetailScreen` (`PID 21701 -> 21701`, `22406 -> 22597`), `CityWeatherScreen` `LogoutConfirmationDialog` open (`PID 22597 -> 22985`), and post-`Cancel` dismiss (`PID 22985 -> 23264`) with `0` app crashes. |
+
+## 2. Non-Blocking Observations (Stage 4 & Stage 5 Sync Targets)
+- Sync KDoc in `AppShellState.kt` (`[AppShellChrome]` -> `[AppShellConfig]`), `AppState.kt`, `MmNavigation.kt` (`@param containerColor`), `MmWeatherInfo.kt` (borderless atmospheric layout + dark-palette icon halo), `CityWeatherViewModel.kt`, `CityWeatherScreen.kt`, `FavoritesDetailScreen.kt`, and non-trivial `internal` helpers; sync `docs/navigation-shell.md` and `docs/design-system.md` in Stage 5.
+
+## 3. Verdict
+**`VERDICT: accept`** — Ready for Stage 4 `workflow-documenter`, Stage 5 incremental consolidation, and push to PR `#30`.
