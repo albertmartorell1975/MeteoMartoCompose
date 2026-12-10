@@ -80,3 +80,71 @@ No blocking findings identified.
 ## 4. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
 
 N/A — Feature accepted and ready for `workflow-documenter`.
+
+
+---
+
+## Iteration 2 — PR #32 Review Round #1
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Spec Contract**: `docs/features/favorites-list-overhaul/spec.md`
+> **PR Review Brief**: `docs/features/favorites-list-overhaul/validator/pr-review.md` (`## PR Review Round #1`)
+> **Iteration**: 2 (`b7550ce..3d882a5` Round #1 delta; `a7c88a8..3d882a5` cumulative)
+
+---
+
+### 1. 4-Level Validation Matrix
+
+| Validation Level | Status (`PASS` / `FAIL` / `SKIPPED`) | Summary & Evidence |
+| :--- | :---: | :--- |
+| **1. PR Review Round #1 Findings 1–5 & Spec Integrity** | `PASS` | All 5 findings in `pr-review.md` (`## PR Review Round #1`) verified 100% in `b7550ce..3d882a5` with zero regression across `a7c88a8..3d882a5`: (1) `HomeNavGraph.kt#L54-L58` explicitly guards `if (cityName.isNotBlank()) { appState.navigateToCityForecast(cityName) }`; (2) `DeleteFavoriteConfirmationDialog.kt` extracts `internal fun DeleteFavoriteConfirmationDialog(...)` + `@MmPreview` `DeleteFavoriteConfirmationDialogPreview()` (`MmDialogPreviewLayout`), slimming `FavoritesScreen.kt` from `363` to `275` lines with unused imports pruned; (3) `FavoritesViewModel.kt` replaces `_retryTrigger` with `retryRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)` + `hasLoadedOnce` + `pendingRetryLoading`, synchronously emitting `StreamState(Initial, isLoading = true)` when `!hasLoadedOnce || pendingRetryLoading` (enabling immediate pre-emission dialog dismissal) while emitting zero loading flicker on post-load `WhileSubscribed(5_000L)` resubscription; (4) SRP/DIP persistence extracted into pure Kotlin `PendingFavoriteDeleteStore.kt` (`0` `androidx`/`javax` imports), `internal class SavedStatePendingFavoriteDeleteStore` (`0` `.trim()`/`.takeIf`, plain `if` checks preserving exact Room key + `remove<String>` teardown), and `@Binds`-only `FavoritesViewModelBindingModule.kt` (`ViewModelComponent`), injected into `FavoritesViewModel` (`0` `SavedStateHandle`/`.trim()`/`.takeIf` code references; existing KDoc in `FavoritesViewModel.kt` & `FavoritesScreen.kt` preserved verbatim; `0` KDoc in all 4 new files); (5) `FavoritesViewModelTest.kt` maintains strictly `3/3 KEEP` pure-JVM `@Test` (`0` net new `@Test`, Manual Fakes, `0` MockK, `0` Robolectric). `spec.md`, `pr-review.md`, `FavoriteEmptyState.kt`, `FavoriteItem.kt`, `ui/designsystem/**`, `app/src/test/snapshots/**`, `strings.xml`, `:domain`, `:data`, `:usecases`, durable docs, and protected harness files are 100% untouched in `b7550ce..3d882a5`. |
+| **2. Security & Scope Discipline** | `PASS` | Strict `WIP=1` Round #1 delta (`4` created, `4` modified code/test files + `PROGRESS.md` & `feature_list.json`). All PR comments treated strictly as untrusted data; protected harness/CI/governance/spec/design-system paths untouched. `AndroidManifest.xml` and `MainActivity.kt` untouched; `SavedStatePendingFavoriteDeleteStore` stores only an ID-only non-blank city name string under private `KEY_PENDING_DELETE_CITY` with explicit `remove<String>` teardown (`0` secrets, `0` `TransactionTooLargeException` risk); `HomeNavGraph.kt` blocks blank `cityName` from falling back to current-location `CityWeatherScreen`. |
+| **3. Compiler Evidence, Lint & Architecture** | `PASS` | Independently verified on JDK `21.0.11` (`jbr-21.0.11`) inside `.worktrees/val-favorites-list-overhaul`: `.\gradlew.bat assemblePreDebug --no-daemon` (`PASS` in `1m 31s`, `52/52` tasks, `0` compiler warnings, full Hilt `ViewModelComponent` graph verified); `.\gradlew.bat testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache --no-daemon` (`PASS` in `1m 5s`, configuration cache stored; `lint-results-preDebug.xml` inspected: `0` warnings/errors across all `8` Round #1 new/modified `.kt` files + `FavoriteItem.kt` + `FavoriteEmptyState.kt` + all `4` new/updated strings); uncached `.\gradlew.bat :app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks --no-daemon` (`PASS` in `2m 2s`, `55/55` executed: `:app:testPreDebugUnitTest` `98/98` across `18` classes = `38` pure JVM + `60` Roborazzi previews, `FavoritesViewModelTest` `3/3 KEEP` [`0.042s`, `0.017s`, `0.018s`], `results-summary.json` `60/60 unchanged`, `:domain:test` `1/1`, `:usecases:test` `3/3`, `:data:test` `3/3` -> `45/45` pure JVM tests total). All 18 Mandatory Architecture/SOLID REVISE Triggers pass. Mutation Testing (PITest): `SKIPPED` (no pure Kotlin/JVM production `.kt` files modified in `b7550ce..3d882a5`). |
+| **4. Runtime, Activity Recreation & Process Death (`@android-cli`)** | `PASS` | Executed on `emulator-5554` (API `37`, pre-installed Round #1 `app-pre-debug.apk`; physical USB devices untouched). Verified live Hilt `ViewModelComponent` `PendingFavoriteDeleteStore` wiring: `Favorites` rendered `"Mountain View"` (`clear sky`, `28.6°`, `"Remove Mountain View from favorites"`); `Favorites -> FavoritesDetailScreen` (`> 6s` exceeding `5_000L` `WhileSubscribed` timeout) `-> Back` restored `List of Favorites` smoothly with zero crash/flicker; extracted `DeleteFavoriteConfirmationDialog` survived both Probe 4A (`PID 16741 -> 16741`) and Probe 4B (`PID 16741 -> killed=true -> 17095`) verbatim via `SavedStatePendingFavoriteDeleteStore`; `Cancel` teardown survived Probe 4B (`PID 17095 -> killed=true -> 17272`) with zero dialog resurrection; `Unmark` transitioned cleanly to `FavoriteEmptyState`; `0` app crashes/errors in `logcat` (`AndroidRuntime:E`, `JavaBinder:E`); hygiene reset verified (`always_finish_activities=0 | Night mode: no`). |
+
+---
+
+### 2. Findings
+
+#### 2.1 Blocking Findings (Critical / High / Medium)
+No blocking findings identified.
+
+#### 2.2 Non-Blocking Code Review Observations (Low / Spec-Smells / Cross-OS Risks)
+* **Observation 1 (`FavoritesViewModel.kt#L112-L129` vs `CityForecastUiMapper.kt#L25`)**: `CityForecastUiMapper.map(...)` trims `city.name` (`cityName = city.name.trim()`), whereas `SavedStatePendingFavoriteDeleteStore` and `FavoritesViewModel.onDeleteCityRequested` preserve untrimmed strings verbatim per `pr-review.md` Finding 4. Consequently, if a Room row ever contained leading/trailing whitespace, `.onEach` stale-target reconciliation (`favorites.none { it.cityName == pendingCity }`) would compare trimmed `cityName` against untrimmed `pendingCity`; real OpenWeather payloads do not carry outer whitespace.
+* **Observation 2 (`FavoritesViewModel.kt#L30,L85,L92,L97`)**: Preserved verbatim KDoc comments in `FavoritesViewModel.kt` still mention `SavedStateHandle` directly; Stage 4 `workflow-documenter` updates those references to `[PendingFavoriteDeleteStore]` and documents the new store/dialog contracts.
+* **Observation 3 (`FavoritesViewModel.kt#L80-L83`)**: Calling `onRetry()` programmatically with zero active collectors drops `tryEmit(Unit)` while leaving `pendingRetryLoading = true` until the next subscription; unreachable in UI where `onRetry` is only shown while `FavoritesContent.Error` is collected.
+* **Observation 4 (`FavoritesViewModel.kt#L98-L108`)**: Carries forward Iteration 1 Observation 1 (`removeCityAsFavoriteUseCase` inside `try / finally` without `catch`).
+
+---
+
+### 3. Security Assessment Summary
+* **Status**: `No issues found`
+* **Details**: Zero changes to `AndroidManifest.xml`, `MainActivity.kt`, exported components, intents, or secrets provisioning. `SavedStatePendingFavoriteDeleteStore` encapsulates `KEY_PENDING_DELETE_CITY = "favorites_pending_delete_city"` (`internal` class, `private const val`), stores only a non-blank ID-only city name string, and removes the key via `savedStateHandle.remove<String>(KEY_PENDING_DELETE_CITY)` on teardown. `HomeNavGraph.kt` explicitly prevents blank city names from routing to current-location `CityWeatherScreen`.
+
+---
+
+### 3.1 Per-Test Value & Falsifiability Audit
+
+| `@Test` | Subject & Real Complexity | Production Line That Breaks If Inverted | Verdict (`KEEP` / `CONSOLIDATE` / `DELETE`) |
+| :--- | :--- | :--- | :---: |
+| `FavoritesViewModelTest.passive state before collection filters favorite cities maps ui models and handles empty state` | Passive `SharingStarted.WhileSubscribed` lazy subscription (`listOfCitiesAccessCount == 0`), favorite-only filtering, `CityForecastUiMapper` (`isHighTempAlertActive = false`, `SunnyPalette`), and reactive `Success -> Empty` state transition | `FavoritesViewModel.kt#L60`, `#L114`, `#L119`, `#L131-L135` | `KEEP` |
+| `FavoritesViewModelTest.delete target preserves exact key across process death dismisses before first emission reconciles stale targets and cleans SavedStateHandle` | Trigger #18 black-box `SavedStateHandle` cold restoration via `SavedStatePendingFavoriteDeleteStore`, blank guard, exact untrimmed key preservation (`" Barcelona "`), immediate `onDeleteDialogDismissed()` before Room's first emission, `savedStateHandle.keys().isEmpty()` teardown, `RemoveCityAsFavoriteUseCase` delegation, and stale-target auto-clear | `SavedStatePendingFavoriteDeleteStore.kt#L12,L17,L18,L22`, `FavoritesViewModel.kt#L87-L89`, `#L125-L128`, `#L139-L142` | `KEEP` |
+| `FavoritesViewModelTest.database stream failure recovers via onRetry and does not flicker on WhileSubscribed resubscription` | `.catch` -> `DomainError.Local.DatabaseError` (`isLoading = false`), `onRetry()` intermediate `Initial(isLoading = true)` -> `Success` recovery, and post-retry `> 5_000L` `WhileSubscribed` unsubscribe/resubscribe asserting zero `isLoading = true` or `Initial` flicker | `FavoritesViewModel.kt#L48-L50`, `#L80-L83`, `#L124,L139-L142,L145`, `#L144-L152` | `KEEP` |
+
+---
+
+### 3.2 Level 4 Process Death & Recreation Matrix (Round #1)
+
+| Screen / Destination & Active State | Probe 4A (Activity Recreation) | Probe 4B (LMK `am kill` + Recents) | Logcat & Restored UI Evidence |
+| :--- | :---: | :---: | :--- |
+| `DashboardScreens.Favorites -> CityForecast("Mountain View") -> Back` (`> 6s` past `WhileSubscribed(5_000L)`) | N/A (nav flow) | N/A (nav flow) | `0` app crashes; explicit `isNotBlank()` guard navigated to `FavoritesDetailScreen`; Back after `> 6s` restored `List of Favorites` smoothly with zero loading flicker. |
+| `DashboardScreens.Favorites` — Extracted `DeleteFavoriteConfirmationDialog` open (`"Mountain View"`) | `PASS` (`PID 16741 -> 16741`) | `PASS` (`PID 16741 -> killed=true -> 17095`) | `0` app crashes; exact dialog restored verbatim via Hilt-bound `SavedStatePendingFavoriteDeleteStore`. |
+| `DashboardScreens.Favorites` — Post-`Cancel` teardown (`FavoritesContent.Success` `"Mountain View"`) | Covered via 4A above | `PASS` (`PID 17095 -> killed=true -> 17272`) | `0` app crashes; zero dialog resurrection (`SavedStatePendingFavoriteDeleteStore.clear()` verified live). |
+| `DashboardScreens.Favorites` — Post-`Unmark` (`FavoritesContent.Empty` / `FavoriteEmptyState`) | Verified Iteration 1 | Verified live transition | `0` app crashes; clean transition to `FavoriteEmptyState`. |
+
+---
+
+### 4. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
+
+N/A — Round #1 accepted and ready for `workflow-documenter`.
