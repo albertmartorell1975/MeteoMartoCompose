@@ -45,7 +45,7 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPa
 import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
-/** Weather-themed `MmCard` scoped to `city.palette`, displaying a favorite city's name, weather condition, temperature, and accessible delete action. */
+/** Weather-themed atmospheric diagonal gradient `MmCard` scoped to `city.palette`, displaying a favorite city's name, weather condition, temperature, and accessible delete action. */
 @Composable
 fun FavoriteItem(
     city: CityForecastUiModel,
