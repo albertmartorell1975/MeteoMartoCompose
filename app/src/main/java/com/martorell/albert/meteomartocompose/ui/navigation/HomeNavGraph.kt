@@ -22,7 +22,6 @@ fun NavGraphBuilder.dashboardGraph(
     appState: AppState,
     nestedScrollConnection: NestedScrollConnection,
     modifier: Modifier = Modifier,
-    setFabVisibility: (isVisible: Boolean) -> Unit,
 ) {
     navigation<SubGraphs.Dashboard>(
         startDestination = DashboardScreens.CityForecast(),
@@ -30,7 +29,10 @@ fun NavGraphBuilder.dashboardGraph(
         composable<DashboardScreens.CityForecast> { backStackEntry ->
             val route = backStackEntry.toRoute<DashboardScreens.CityForecast>()
             if (route.isFavoriteDetail) {
-                FavoritesDetailScreen(modifier = modifier)
+                FavoritesDetailScreen(
+                    modifier = modifier,
+                    nestedScrollConnection = nestedScrollConnection,
+                )
             } else {
                 val parentEntry = remember(backStackEntry) {
                     appState.dashboardBackStackEntryOrNull(backStackEntry) ?: backStackEntry
@@ -43,7 +45,6 @@ fun NavGraphBuilder.dashboardGraph(
                     nestedScrollConnection = nestedScrollConnection,
                     goToLogin = appState::navigateToAuth,
                     goToHighTempAlert = appState::navigateToHighTemperatureAlert,
-                    setFabVisibility = setFabVisibility,
                 )
             }
         }

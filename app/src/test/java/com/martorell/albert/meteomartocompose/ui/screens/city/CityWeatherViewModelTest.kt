@@ -209,7 +209,8 @@ class CityWeatherViewModelTest {
 
             val viewModel = createViewModel()
             viewModel.onStart()
-            assertFalse(viewModel.isCityFavorite())
+            val initialSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
+            assertFalse(initialSuccess.forecast.isFavorite)
 
             val favoriteGate = CompletableDeferred<Unit>()
             cityWeatherRepository.onUpdateFavorite = { favoriteGate.await() }
@@ -220,7 +221,7 @@ class CityWeatherViewModelTest {
             cityWeatherRepository.setCities(listOf(barcelona.copy(temperature = 29.0, favorite = false)))
             val midToggleSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
             assertEquals(formatDefault(29.0), midToggleSuccess.forecast.temperature)
-            assertFalse(viewModel.isCityFavorite())
+            assertFalse(midToggleSuccess.forecast.isFavorite)
 
             cityWeatherRepository.onUpdateFavorite = null
             favoriteGate.complete(Unit)
@@ -228,7 +229,6 @@ class CityWeatherViewModelTest {
             val postToggleSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
             assertEquals(formatDefault(29.0), postToggleSuccess.forecast.temperature)
             assertTrue(postToggleSuccess.forecast.isFavorite)
-            assertTrue(viewModel.isCityFavorite())
 
             val loadGate = CompletableDeferred<Unit>()
             cityWeatherRepository.onLoadCurrentWeather = { _, _ -> loadGate.await() }
@@ -237,7 +237,8 @@ class CityWeatherViewModelTest {
             assertTrue(viewModel.state.value.isLoading)
             viewModel.onFavoriteClicked()
             assertEquals(1, cityWeatherRepository.switchedFavoriteCities.size)
-            assertTrue(viewModel.isCityFavorite())
+            val loadingSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
+            assertTrue(loadingSuccess.forecast.isFavorite)
 
             cityWeatherRepository.onLoadCurrentWeather = null
             loadGate.complete(Unit)
@@ -245,7 +246,7 @@ class CityWeatherViewModelTest {
         }
 
     @Test
-    fun `startMonitoring activates only after current location load succeeds updates ExtremeAlert palette atomically and resets`() =
+    fun `startMonitoring activates after load defers notified until delivery drains stale events and resets`() =
         runTest {
             cityWeatherRepository.streamCitiesContinuously = true
             val hotCity = CityWeatherDomain(
@@ -274,41 +275,75 @@ class CityWeatherViewModelTest {
             val loadGate = CompletableDeferred<Unit>()
             cityWeatherRepository.onLoadCurrentWeather = { _, _ -> loadGate.await() }
 
+            viewModel.onRefresh()
+            assertTrue(viewModel.state.value.isLoading)
+            assertFalse(viewModel.state.value.isHighTempAlertActive)
+            assertTrue(cityWeatherRepository.updatedAlertStatuses.isEmpty())
+            assertTrue(appLogger.debugLogs.isEmpty())
+            assertEquals(0, cityWeatherRepository.listOfCitiesAccessCount)
+
+            cityWeatherRepository.onLoadCurrentWeather = null
+            loadGate.complete(Unit)
+
+            assertTrue(viewModel.state.value.isHighTempAlertActive)
+            val bufferedAlertSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
+            assertTrue(bufferedAlertSuccess.forecast.isHighTempAlertActive)
+            assertEquals(ExtremeAlertPalette, bufferedAlertSuccess.forecast.palette)
+            assertEquals(ExtremeAlertPalette, viewModel.state.value.palette)
+            assertTrue(cityWeatherRepository.updatedAlertStatuses.isEmpty())
+            assertTrue(
+                appLogger.debugLogs.contains(
+                    FakeAppLogger.LogEntry(
+                        tag = "TempAlert",
+                        message = "Current Temperature: 35.0°C  High Alert Threshold: 30.0°C",
+                    ),
+                ),
+            )
+
+            val accessCountBeforeDuplicateStart = cityWeatherRepository.listOfCitiesAccessCount
+            viewModel.startMonitoring()
+            assertEquals(accessCountBeforeDuplicateStart, cityWeatherRepository.listOfCitiesAccessCount)
+
+            cityWeatherRepository.setCities(
+                listOf(
+                    hotCity.copy(
+                        temperature = 30.0,
+                        isAlertNotified = false,
+                    ),
+                ),
+            )
+            assertFalse(viewModel.state.value.isHighTempAlertActive)
+            assertEquals(listOf("Barcelona" to false), cityWeatherRepository.updatedAlertStatuses)
+
             viewModel.events.test {
-                viewModel.onRefresh()
-                assertTrue(viewModel.state.value.isLoading)
-                assertFalse(viewModel.state.value.isHighTempAlertActive)
-                assertTrue(cityWeatherRepository.updatedAlertStatuses.isEmpty())
-                assertTrue(appLogger.debugLogs.isEmpty())
-                assertEquals(0, cityWeatherRepository.listOfCitiesAccessCount)
                 expectNoEvents()
 
-                cityWeatherRepository.onLoadCurrentWeather = null
-                loadGate.complete(Unit)
+                cityWeatherRepository.setCities(
+                    listOf(
+                        hotCity.copy(
+                            temperature = 36.0,
+                            isAlertNotified = false,
+                        ),
+                    ),
+                )
 
                 val event = awaitItem()
                 assertTrue(event.showAlert)
                 assertEquals("Barcelona", event.cityName)
-                assertEquals(35.0, event.currentTemperature, 0.0)
+                assertEquals(36.0, event.currentTemperature, 0.0)
                 assertTrue(viewModel.state.value.isHighTempAlertActive)
 
                 val alertSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
                 assertTrue(alertSuccess.forecast.isHighTempAlertActive)
                 assertEquals(ExtremeAlertPalette, alertSuccess.forecast.palette)
                 assertEquals(ExtremeAlertPalette, viewModel.state.value.palette)
-                assertEquals(listOf("Barcelona" to true), cityWeatherRepository.updatedAlertStatuses)
-                assertTrue(
-                    appLogger.debugLogs.contains(
-                        FakeAppLogger.LogEntry(
-                            tag = "TempAlert",
-                            message = "Current Temperature: 35.0°C  High Alert Threshold: 30.0°C",
-                        ),
-                    ),
-                )
+                assertEquals(listOf("Barcelona" to false), cityWeatherRepository.updatedAlertStatuses)
 
-                val accessCountBeforeDuplicateStart = cityWeatherRepository.listOfCitiesAccessCount
-                viewModel.startMonitoring()
-                assertEquals(accessCountBeforeDuplicateStart, cityWeatherRepository.listOfCitiesAccessCount)
+                viewModel.onHighTempAlertDelivered(event.cityName)
+                assertEquals(
+                    listOf("Barcelona" to false, "Barcelona" to true),
+                    cityWeatherRepository.updatedAlertStatuses,
+                )
 
                 cityWeatherRepository.setCities(
                     listOf(
