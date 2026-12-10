@@ -1,111 +1,121 @@
 package com.martorell.albert.meteomartocompose.ui.screens.favorites
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.constraintlayout.compose.ConstraintLayout
-import androidx.constraintlayout.compose.Dimension
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImage
 import coil3.compose.LocalAsyncImagePreviewHandler
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.martorell.albert.meteomartocompose.R
-import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmCard
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevicePreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmText
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
+import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
+/** Neutral `MmCard` displaying a favorite city's name, weather condition, temperature, and accessible delete action. */
 @Composable
 fun FavoriteItem(
+    city: CityForecastUiModel,
+    onClick: () -> Unit,
+    onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
-    city: CityWeatherDomain,
-    clickOnRow: () -> Unit,
-    clickOnDelete: () -> Unit
 ) {
+    val spacing = MeteoMartoTheme.spacing
+    val colors = MeteoMartoTheme.colors
+    val isInspectionMode = LocalInspectionMode.current
 
-    ConstraintLayout(
-        modifier = modifier
-            .fillMaxSize()
-            .clickable { clickOnRow() }) {
+    MmCard(
+        onClick = onClick,
+        modifier = modifier,
+        contentPadding = PaddingValues(spacing.medium),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MmText.TitleLarge(
+                text = city.cityName,
+                color = colors.onSurface,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
 
-        val spacing = MeteoMartoTheme.spacing
-        val (deleteIcon, cityName, weather, weatherIcon) = createRefs()
-
-        MmText.TitleLarge(
-            modifier = Modifier
-                .constrainAs(cityName) {
-                    top.linkTo(parent.top, margin = spacing.medium)
-                    start.linkTo(parent.start, margin = spacing.medium)
-                    end.linkTo(deleteIcon.start, margin = spacing.medium)
-                    bottom.linkTo(weatherIcon.top, margin = spacing.medium)
-                    width = Dimension.fillToConstraints
-                },
-            text = city.name,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            fontWeight = FontWeight.Bold
-        )
-
-        Icon(
-            Icons.Default.Delete,
-            contentDescription = null,
-            modifier = Modifier
-                .constrainAs(deleteIcon) {
-                    top.linkTo(parent.top, margin = spacing.medium)
-                    end.linkTo(parent.end, margin = spacing.medium)
-                }
-                .clickable { clickOnDelete() },
-            tint = MeteoMartoTheme.colors.onSurface
-        )
-
-        AsyncImage(
-            modifier = Modifier
-                .height(dimensionResource(R.dimen.weather_icon_size))
-                .width(
-                    dimensionResource(R.dimen.weather_icon_size)
+            IconButton(onClick = onDeleteClick) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = stringResource(
+                        R.string.delete_favorite_city_content_description,
+                        city.cityName,
+                    ),
+                    tint = colors.onSurfaceVariant,
                 )
-                .constrainAs(weatherIcon) {
-                    top.linkTo(cityName.bottom, margin = spacing.small)
-                    end.linkTo(weather.start, margin = spacing.small)
-                    start.linkTo(parent.start, margin = spacing.medium)
+            }
+        }
+
+        Spacer(modifier = Modifier.height(spacing.small))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(city.weatherIconUrl.ifEmpty { null })
+                    .crossfade(enable = !isInspectionMode)
+                    .build(),
+                contentDescription = stringResource(R.string.weather_icon_description),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.size(spacing.extraLarge + spacing.medium),
+            )
+
+            MmText.BodyMedium(
+                text = city.weatherDescription.ifEmpty {
+                    stringResource(R.string.weather_not_available)
                 },
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(city.weatherIcon).crossfade(true).build(),
-            contentDescription = city.weatherDescription,
-            contentScale = ContentScale.Crop
-        )
+                color = colors.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
 
-        MmText.TitleMedium(
-            color = MeteoMartoTheme.colors.onSurface.copy(alpha = 0.6f),
-            modifier = Modifier.constrainAs(weather) {
-                top.linkTo(cityName.bottom, margin = spacing.small)
-                bottom.linkTo(weatherIcon.bottom)
-                start.linkTo(weatherIcon.end)
-                end.linkTo(parent.end, margin = spacing.medium)
-                width = Dimension.fillToConstraints
-            },
-            text = city.weatherDescription ?: stringResource(R.string.weather_not_available),
-            overflow = TextOverflow.Ellipsis
-        )
-
+            MmText.TitleLarge(
+                text = stringResource(R.string.favorite_item_temperature, city.temperature),
+                color = colors.onSurface,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+            )
+        }
     }
-
 }
 
 @OptIn(ExperimentalCoilApi::class)
@@ -113,68 +123,33 @@ fun FavoriteItem(
 @MmDevicePreview
 @Composable
 private fun FavoriteItemPreview() {
-    MeteoMartoTheme {
-        val spacing = MeteoMartoTheme.spacing
-        ConstraintLayout(modifier = Modifier.fillMaxSize()) {
-
-            // Create references for the composables to constrain
-            val (deleteIcon, cityName, weather, weatherIcon) = createRefs()
-
-            MmText.TitleLarge(
-                modifier = Modifier
-                    .constrainAs(cityName) {
-                        top.linkTo(parent.top, margin = spacing.medium)
-                        start.linkTo(parent.start, margin = spacing.medium)
-                        end.linkTo(deleteIcon.start, margin = spacing.medium)
-                        width = Dimension.fillToConstraints
-                    },
-                text = "Sabadell",
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Icon(
-                Icons.Default.Delete,
-                contentDescription = null,
-                modifier = Modifier
-                    .constrainAs(deleteIcon) {
-                        top.linkTo(parent.top, margin = spacing.medium)
-                        end.linkTo(parent.end, margin = spacing.medium)
-                    }
-                    .clickable {},
-                tint = MeteoMartoTheme.colors.onSurface
-            )
-
-            CompositionLocalProvider(LocalAsyncImagePreviewHandler provides previewAsyncImageCoil) {
-                AsyncImage(
+    MeteoMartoTheme(palette = DayBaselinePalette) {
+        Surface(color = MeteoMartoTheme.colors.background) {
+            CompositionLocalProvider(
+                LocalInspectionMode provides true,
+                LocalAsyncImagePreviewHandler provides previewAsyncImageCoil,
+            ) {
+                FavoriteItem(
+                    city = CityForecastUiModel(
+                        cityName = "Barcelona",
+                        weatherDescription = "Clear sky",
+                        weatherIconUrl = "https://openweathermap.org/img/wn/01d@2x.png",
+                        temperature = "24.5",
+                        temperatureMax = "27.0",
+                        temperatureMin = "19.0",
+                        pressure = "1015",
+                        rain = "0.0",
+                        isFavorite = true,
+                        isHighTempAlertActive = false,
+                        palette = SunnyPalette,
+                    ),
+                    onClick = {},
+                    onDeleteClick = {},
                     modifier = Modifier
-                        .height(dimensionResource(R.dimen.weather_icon_size))
-                        .width(
-                            dimensionResource(R.dimen.weather_icon_size)
-                        )
-                        .constrainAs(weatherIcon) {
-                            top.linkTo(cityName.bottom, margin = spacing.small)
-                            end.linkTo(weather.start, margin = spacing.medium)
-                            start.linkTo(parent.start, margin = spacing.medium)
-                        },
-                    model = "https://example.com/image.jpg",
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop
+                        .fillMaxWidth()
+                        .padding(MeteoMartoTheme.spacing.medium),
                 )
             }
-
-            MmText.TitleMedium(
-                color = MeteoMartoTheme.colors.onSurface.copy(alpha = 0.6f),
-                modifier = Modifier.constrainAs(weather) {
-                    top.linkTo(cityName.bottom, margin = spacing.small)
-                    start.linkTo(weatherIcon.end, margin = spacing.medium)
-                    end.linkTo(parent.end, margin = spacing.medium)
-                    width = Dimension.fillToConstraints
-                },
-                text = "Sunny day in the city",
-                overflow = TextOverflow.Ellipsis
-            )
-
         }
     }
 }

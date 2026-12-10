@@ -51,11 +51,9 @@ fun NavGraphBuilder.dashboardGraph(
 
         composable<DashboardScreens.Favorites> {
             FavoritesScreen(
+                goToDetail = appState::navigateToCityForecast,
                 modifier = modifier,
                 nestedScrollConnection = nestedScrollConnection,
-                goToDetail = { city ->
-                    city?.name?.takeIf { it.isNotBlank() }?.let(appState::navigateToCityForecast)
-                },
             )
         }
 

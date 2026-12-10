@@ -1,93 +1,175 @@
 package com.martorell.albert.meteomartocompose.ui.screens.favorites
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
-import com.martorell.albert.meteomartocompose.usecases.favorites.FavoritesInteractors
+import com.martorell.albert.meteomartocompose.ui.mappers.CityForecastUiMapper
+import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
+import com.martorell.albert.meteomartocompose.usecases.cityweather.GetAllCitiesUseCase
+import com.martorell.albert.meteomartocompose.usecases.favorites.RemoveCityAsFavoriteUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/**
+ * ViewModel for the Favorites list screen, passively observing favorite cities from Room via `WhileSubscribed`.
+ * Persists the pending delete confirmation target in `SavedStateHandle` across Process Death and guards single-flight removal via `removeJob`.
+ */
 @HiltViewModel
 class FavoritesViewModel @Inject constructor(
-    private val favoritesInteractors: FavoritesInteractors
+    private val savedStateHandle: SavedStateHandle,
+    private val getAllCitiesUseCase: GetAllCitiesUseCase,
+    private val removeCityAsFavoriteUseCase: RemoveCityAsFavoriteUseCase,
+    private val cityForecastUiMapper: CityForecastUiMapper,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(UiState())
-    val state = _state.asStateFlow()
+    private val _retryTrigger = MutableStateFlow(0)
+    private val _pendingDeleteCity = MutableStateFlow(readPendingDeleteCity())
+    private var removeJob: Job? = null
 
-    data class UiState(
-        val content: FavoritesContent = FavoritesContent.Loading,
-        val cityToUnMarkAsFavorite: String = ""
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val state: StateFlow<UiState> = combine(
+        _retryTrigger.flatMapLatest { attempt ->
+            observeFavoritesStream(emitLoadingOnStart = attempt > 0)
+        },
+        _pendingDeleteCity,
+    ) { streamState, pendingDeleteCityName ->
+        UiState(
+            content = streamState.content,
+            isLoading = streamState.isLoading,
+            pendingDeleteCityName = pendingDeleteCityName,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
+        initialValue = createInitialState(),
     )
 
+    /** Favorites list UI state combining [content], an additive [isLoading] overlay flag, and the Process-Death-safe [pendingDeleteCityName]. */
+    data class UiState(
+        val content: FavoritesContent = FavoritesContent.Initial,
+        val isLoading: Boolean = true,
+        val pendingDeleteCityName: String? = null,
+    )
+
+    /** Mutually exclusive content phases rendered by the Favorites list screen. */
     sealed interface FavoritesContent {
-        data object Loading : FavoritesContent
-        data class Success(val cities: List<CityWeatherDomain>) : FavoritesContent
+        data object Initial : FavoritesContent
+        data object Empty : FavoritesContent
+        data class Success(val cities: List<CityForecastUiModel>) : FavoritesContent
         data class Error(val error: DomainError) : FavoritesContent
     }
 
-    fun onStart() {
-        viewModelScope.launch {
-            getAllFavoritesCities()
+    /** Re-subscribes to the favorites Room stream to recover from a local database error. */
+    fun onRetry() {
+        _retryTrigger.update { it + 1 }
+    }
+
+    /** Opens the delete confirmation dialog for [cityName] and persists the non-blank target in `SavedStateHandle`. */
+    fun onDeleteCityRequested(cityName: String) {
+        val normalized = cityName.trim().takeIf { it.isNotEmpty() } ?: return
+        savedStateHandle[KEY_PENDING_DELETE_CITY] = normalized
+        _pendingDeleteCity.value = normalized
+    }
+
+    /** Dismisses the delete confirmation dialog and removes the persisted target from `SavedStateHandle`. */
+    fun onDeleteDialogDismissed() {
+        clearPendingDeleteTarget()
+    }
+
+    /** Removes the pending favorite city from Room (guarded against concurrent taps) and clears `SavedStateHandle`. */
+    fun onConfirmDeleteFavorite() {
+        if (removeJob?.isActive == true) return
+        val cityName = _pendingDeleteCity.value ?: return
+        removeJob = viewModelScope.launch {
+            try {
+                removeCityAsFavoriteUseCase(cityName)
+            } finally {
+                clearPendingDeleteTarget()
+            }
         }
     }
 
-    private suspend fun getAllFavoritesCities() {
-        _state.update { it.copy(content = FavoritesContent.Loading) }
-
-        favoritesInteractors.getAllCitiesUseCase.invoke()
+    private fun observeFavoritesStream(emitLoadingOnStart: Boolean): Flow<StreamState> =
+        getAllCitiesUseCase()
+            .map { cities ->
+                cities
+                    .filter { it.favorite }
+                    .map { city ->
+                        cityForecastUiMapper.map(
+                            city = city,
+                            isCurrentLocation = false,
+                            isHighTempAlertActive = false,
+                        )
+                    }
+            }
+            .onEach { favorites ->
+                val pendingCity = _pendingDeleteCity.value
+                if (pendingCity != null && favorites.none { it.cityName == pendingCity }) {
+                    clearPendingDeleteTarget()
+                }
+            }
+            .map { favorites ->
+                val content = if (favorites.isEmpty()) {
+                    FavoritesContent.Empty
+                } else {
+                    FavoritesContent.Success(favorites)
+                }
+                StreamState(content = content, isLoading = false)
+            }
+            .onStart {
+                if (emitLoadingOnStart) {
+                    emit(StreamState(content = FavoritesContent.Initial, isLoading = true))
+                }
+            }
             .catch {
-                _state.update { stateUpdated ->
-                    stateUpdated.copy(
-                        content = FavoritesContent.Error(DomainError.Local.DatabaseError)
+                emit(
+                    StreamState(
+                        content = FavoritesContent.Error(error = DomainError.Local.DatabaseError),
+                        isLoading = false,
                     )
-                }
-            }
-            .collect { listOfCities ->
-                _state.update { stateUpdated ->
-                    stateUpdated.copy(
-                        content = FavoritesContent.Success(listOfCities.filter { it.favorite })
-                    )
-                }
-            }
-    }
-
-    fun removeCityFromFavorites() {
-        viewModelScope.launch {
-            favoritesInteractors.removeCityAsFavoriteUseCase.invoke(_state.value.cityToUnMarkAsFavorite)
-
-            _state.update { stateUpdated ->
-                stateUpdated.copy(
-                    cityToUnMarkAsFavorite = ""
                 )
             }
-        }
+
+    private fun readPendingDeleteCity(): String? =
+        savedStateHandle.get<String>(KEY_PENDING_DELETE_CITY)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+
+    private fun clearPendingDeleteTarget() {
+        savedStateHandle.remove<String>(KEY_PENDING_DELETE_CITY)
+        _pendingDeleteCity.value = null
     }
 
-    fun userClickedOnDeleteFavoriteCity(cityName: String) {
+    private fun createInitialState(): UiState =
+        UiState(
+            content = FavoritesContent.Initial,
+            isLoading = true,
+            pendingDeleteCityName = _pendingDeleteCity.value,
+        )
 
-        _state.update { stateUpdated ->
-            stateUpdated.copy(
-                cityToUnMarkAsFavorite = cityName
-            )
-        }
+    private data class StreamState(
+        val content: FavoritesContent,
+        val isLoading: Boolean,
+    )
 
+    companion object {
+        private const val KEY_PENDING_DELETE_CITY = "favorites_pending_delete_city"
+        private const val STOP_TIMEOUT_MILLIS = 5_000L
     }
-
-    fun userDismissedAlertDialog() {
-
-        _state.update {
-            it.copy(
-                cityToUnMarkAsFavorite = ""
-            )
-        }
-
-    }
-
 }
