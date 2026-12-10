@@ -239,3 +239,31 @@ N/A — Round #2 accepted and ready for `workflow-documenter`.
 ### 3. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
 
 N/A — Round `#2` Level 4 live runtime re-validation accepted with zero findings.
+
+
+---
+
+## Iteration 5 — PR #32 Review Round #3
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Spec Contract**: `docs/features/favorites-list-overhaul/spec.md`
+> **PR Review Brief**: `docs/features/favorites-list-overhaul/validator/pr-review.md` (`## PR Review Round #3`)
+> **Iteration**: 5 (`e3b67ee..278d821` Round #3 delta; `a7c88a8..278d821` cumulative)
+
+---
+
+### 1. 4-Level Validation Matrix
+
+| Validation Level | Status (`PASS` / `FAIL` / `SKIPPED`) | Summary & Evidence |
+| :--- | :---: | :--- |
+| **1. PR Review Round #3 Scope & Visual Contract** | `PASS` | Exact minimal Round #3 delta (`e3b67ee..278d821`): ONLY `FavoriteItem.kt`, `feature_list.json`, and `PROGRESS.md`. Verified `FavoriteItem.kt#L52-L62`: wraps `MmCard` inside `MeteoMartoTheme(palette = city.palette)`, reads `spacing` & `colors` inside that scope, passes `containerColor = colors.surfaceContainerLow` and `contentColor = colors.onSurface` (inheriting per-palette `colors.outlineVariant` border automatically), `0` hardcoded `Color(0x...)` literals, `0` wildcard imports, existing KDoc preserved verbatim for Stage 4 `workflow-documenter`. |
+| **2. Security & Scope Discipline** | `PASS` | Strict `WIP=1` 1-file code delta; zero regressions across cumulative `a7c88a8..278d821`. Verified `FavoritesViewModel.kt#L127-L131` + `CityForecastUiMapper.kt#L23` hard-enforce `isCurrentLocation = false, isHighTempAlertActive = false`, guaranteeing `ExtremeAlertPalette` can never be applied to any favorite city card. |
+| **3. Compiler Evidence, Lint & Architecture** | `PASS` | Independently verified on JDK `21.0.11`: `.\gradlew.bat assemblePreDebug --no-daemon` (`PASS` in `1m 31s`, `0` warnings, `app-pre-debug.apk` `73,450,169` B); `.\gradlew.bat testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache --no-daemon` (`PASS` in `29s`, `0` lint warnings on `FavoriteItem.kt` & all cumulative favorites files/strings); uncached `.\gradlew.bat :app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks --no-daemon` (`PASS` in `2m 10s`: `:app:testPreDebugUnitTest` `98/98`, `results-summary.json` `60/60 unchanged`, `:domain:test` `1/1`, `:usecases:test` `3/3`, `:data:test` `3/3`). |
+| **4. Runtime, Activity Recreation & Process Death (`@android-cli`)** | `PASS` | Executed on `emulator-5554` (API `37`) with Round `#3` `app-pre-debug.apk` (`73,450,169` B): pixel-verified identical in both OS Light (`uimode night no`) and OS Dark (`uimode night yes`) modes — neutral `#F8F9FA` backdrop/TopBar & `#ECEFF3` BottomBar, while `FavoriteItem` (`"Mountain View"`) rendered with `#F3F5F8` (`surfaceContainerLow`) fill and `#C4CCD4` (`outlineVariant`) border, crisp contrast, `0` clipping; Probe 4B with `DeleteFavoriteConfirmationDialog` open `PASS` (`PID 11076 -> killed=true -> 11418`, `0` crashes in `logcat`); hygiene reset verified. |
+
+---
+
+### 2. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
+
+N/A — Round `#3` accepted and ready for Stage 4 `workflow-documenter` (KDoc sync on `FavoriteItem.kt`) and Stage 5 Consolidation (`DESIGN.md` & `spec.md`).
