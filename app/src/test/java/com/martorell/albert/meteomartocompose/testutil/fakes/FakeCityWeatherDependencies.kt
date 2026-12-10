@@ -24,6 +24,7 @@ class FakeCityWeatherRepository(
 
     var loadCurrentWeatherResult: Result<Unit, DomainError> = Result.Success(Unit)
     var loadCurrentWeatherException: Throwable? = null
+    var listOfCitiesError: Throwable? = null
     var onLoadCurrentWeather: (suspend (String, String) -> Unit)? = null
     var onUpdateFavorite: (suspend (CityWeatherDomain) -> Unit)? = null
     var loadCityByNameResult: Result<CityWeatherDomain, DomainError> =
@@ -41,6 +42,10 @@ class FakeCityWeatherRepository(
     override val listOfCities: Flow<List<CityWeatherDomain>>
         get() {
             listOfCitiesAccessCount++
+            val error = listOfCitiesError
+            if (error != null) {
+                return flow { throw error }
+            }
             return if (streamCitiesContinuously) {
                 citiesFlow
             } else {
