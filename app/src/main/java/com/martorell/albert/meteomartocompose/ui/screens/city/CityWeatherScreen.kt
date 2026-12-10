@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -56,7 +57,7 @@ import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 /**
  * Stateful entry point for the Current Location forecast screen.
  * Collects [CityWeatherViewModel.state] lifecycle-aware, triggers passive startup via [LaunchedEffect], and wires
- * `STARTED`-scoped temperature alert navigation, top-bar nested scroll, and runtime permission requests.
+ * `STARTED`-scoped temperature alert delivery, top-bar nested scroll, and runtime permission requests.
  */
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
@@ -75,9 +76,10 @@ fun CityWeatherScreen(
         viewModel.onStart()
     }
 
-    LaunchedEffect(viewModel.events, lifecycleOwner) {
+    LaunchedEffect(viewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.events.collect { alert ->
+                viewModel.onHighTempAlertDelivered(alert.cityName)
                 latestGoToHighTempAlert(alert.currentTemperature)
             }
         }
@@ -129,12 +131,14 @@ fun CityWeatherScreen(
         modifier = modifier.then(
             if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier,
         ),
+        drawOwnBackdrop = false,
     )
 }
 
 /**
  * Stateless UI content for the Current Location forecast screen, wrapped in `MeteoMartoTheme(palette = state.palette)`.
- * Renders atmospheric forecast success, neutral [DayBaselinePalette] error/location recovery, and palette-inherited dialogs.
+ * Renders atmospheric forecast success, neutral [DayBaselinePalette] error/location recovery, and palette-inherited dialogs,
+ * drawing its own backdrop when `drawOwnBackdrop` is enabled outside the shared navigation shell.
  */
 @Composable
 fun CityWeatherContent(
@@ -149,9 +153,17 @@ fun CityWeatherContent(
     onLogoutConfirm: () -> Unit,
     onLogoutCancel: () -> Unit,
     modifier: Modifier = Modifier,
+    drawOwnBackdrop: Boolean = true,
 ) {
     MeteoMartoTheme(palette = state.palette) {
-        MmScaffold(modifier = modifier.fillMaxSize()) {
+        MmScaffold(
+            modifier = modifier.fillMaxSize(),
+            containerColor = if (drawOwnBackdrop) {
+                MeteoMartoTheme.colors.background
+            } else {
+                Color.Transparent
+            },
+        ) {
             when (val content = state.content) {
                 is CityWeatherViewModel.CityContent.Initial -> Unit
 
@@ -162,12 +174,15 @@ fun CityWeatherContent(
                         retryLabel = stringResource(R.string.update_forecast),
                         onRetry = onRefresh,
                         modifier = Modifier.fillMaxSize(),
+                        drawOwnBackdrop = drawOwnBackdrop,
                     )
                 }
 
                 is CityWeatherViewModel.CityContent.Success -> {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        ForecastAtmosphericBackdrop(modifier = Modifier.fillMaxSize())
+                        if (drawOwnBackdrop) {
+                            ForecastAtmosphericBackdrop(modifier = Modifier.matchParentSize())
+                        }
 
                         ForecastSuccessBody(
                             forecast = content.forecast,
@@ -193,6 +208,7 @@ fun CityWeatherContent(
                         retryLabel = stringResource(R.string.update_forecast),
                         onRetry = onRefresh,
                         modifier = Modifier.fillMaxSize(),
+                        drawOwnBackdrop = drawOwnBackdrop,
                     )
                 }
             }
@@ -447,41 +463,43 @@ private fun CityWeatherLoadingPreview() {
 @MmPreview
 @Composable
 private fun LogoutDialogPalettesPreview() {
-    Column(verticalArrangement = Arrangement.spacedBy(MeteoMartoTheme.spacing.medium)) {
-        listOf(DayBaselinePalette, NightPalette, ExtremeAlertPalette).forEach { palette ->
-            MeteoMartoTheme(palette = palette) {
-                Surface(color = MeteoMartoTheme.colors.background) {
-                    Surface(
-                        shape = MeteoMartoTheme.shapes.dialog,
-                        color = MeteoMartoTheme.colors.surface,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(MeteoMartoTheme.spacing.medium),
-                    ) {
-                        MmDialogPreviewLayout(
-                            modifier = Modifier.padding(MeteoMartoTheme.spacing.large),
-                            title = {
-                                MmText.HeadlineSmall(
-                                    text = stringResource(R.string.logout_title),
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            },
-                            text = {
-                                MmText.BodyMedium(
-                                    text = stringResource(R.string.logout_explanation),
-                                )
-                            },
-                            confirmButton = {
-                                MmSecondaryButton(onClick = {}) {
-                                    MmText.LabelLarge(text = stringResource(R.string.logout_accept))
-                                }
-                            },
-                            dismissButton = {
-                                MmTertiaryButton(onClick = {}) {
-                                    MmText.LabelLarge(text = stringResource(R.string.logout_cancel))
-                                }
-                            },
-                        )
+    MeteoMartoTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(MeteoMartoTheme.spacing.medium)) {
+            listOf(DayBaselinePalette, NightPalette, ExtremeAlertPalette).forEach { palette ->
+                MeteoMartoTheme(palette = palette) {
+                    Surface(color = MeteoMartoTheme.colors.background) {
+                        Surface(
+                            shape = MeteoMartoTheme.shapes.dialog,
+                            color = MeteoMartoTheme.colors.surface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(MeteoMartoTheme.spacing.medium),
+                        ) {
+                            MmDialogPreviewLayout(
+                                modifier = Modifier.padding(MeteoMartoTheme.spacing.large),
+                                title = {
+                                    MmText.HeadlineSmall(
+                                        text = stringResource(R.string.logout_title),
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                },
+                                text = {
+                                    MmText.BodyMedium(
+                                        text = stringResource(R.string.logout_explanation),
+                                    )
+                                },
+                                confirmButton = {
+                                    MmSecondaryButton(onClick = {}) {
+                                        MmText.LabelLarge(text = stringResource(R.string.logout_accept))
+                                    }
+                                },
+                                dismissButton = {
+                                    MmTertiaryButton(onClick = {}) {
+                                        MmText.LabelLarge(text = stringResource(R.string.logout_cancel))
+                                    }
+                                },
+                            )
+                        }
                     }
                 }
             }

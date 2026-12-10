@@ -7,6 +7,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -55,21 +56,31 @@ fun FavoritesDetailScreen(
         modifier = modifier.then(
             if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier,
         ),
+        drawOwnBackdrop = false,
     )
 }
 
 /**
  * Stateless UI content for the Favorite City Detail screen, wrapped in `MeteoMartoTheme(palette = state.palette)`.
- * Renders the shared atmospheric forecast detail layout, neutral `DayBaselinePalette` error retry, and loading overlay.
+ * Renders the shared atmospheric forecast detail layout, neutral `DayBaselinePalette` error retry, and loading overlay,
+ * drawing its own backdrop when `drawOwnBackdrop` is enabled outside the shared navigation shell.
  */
 @Composable
 fun FavoritesDetailContent(
     state: FavoritesDetailViewModel.UiState,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    drawOwnBackdrop: Boolean = true,
 ) {
     MeteoMartoTheme(palette = state.palette) {
-        MmScaffold(modifier = modifier.fillMaxSize()) {
+        MmScaffold(
+            modifier = modifier.fillMaxSize(),
+            containerColor = if (drawOwnBackdrop) {
+                MeteoMartoTheme.colors.background
+            } else {
+                Color.Transparent
+            },
+        ) {
             when (val content = state.content) {
                 is FavoritesDetailViewModel.DetailContent.Initial -> Unit
 
@@ -80,12 +91,15 @@ fun FavoritesDetailContent(
                         retryLabel = stringResource(R.string.retry_action),
                         onRetry = onRefresh,
                         modifier = Modifier.fillMaxSize(),
+                        drawOwnBackdrop = drawOwnBackdrop,
                     )
                 }
 
                 is FavoritesDetailViewModel.DetailContent.Success -> {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        ForecastAtmosphericBackdrop(modifier = Modifier.fillMaxSize())
+                        if (drawOwnBackdrop) {
+                            ForecastAtmosphericBackdrop(modifier = Modifier.matchParentSize())
+                        }
 
                         ForecastSuccessBody(
                             forecast = content.forecast,

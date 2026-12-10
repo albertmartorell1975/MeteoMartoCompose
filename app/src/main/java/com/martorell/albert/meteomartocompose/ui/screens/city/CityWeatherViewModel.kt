@@ -43,7 +43,7 @@ class CityWeatherViewModel @Inject constructor(
     private val _state = MutableStateFlow(createInitialState())
     val state = _state.asStateFlow()
 
-    private val _events = Channel<TemperatureAlertResult>(Channel.BUFFERED)
+    private val _events = Channel<TemperatureAlertResult>(Channel.CONFLATED)
     val events: Flow<TemperatureAlertResult> = _events.receiveAsFlow()
 
     private var loadJob: Job? = null
@@ -218,18 +218,28 @@ class CityWeatherViewModel @Inject constructor(
                     )
 
                     if (result.showAlert) {
-                        cityWeatherInteractors.markCityAlertNotifiedUseCase(
-                            cityName = result.cityName,
-                            notified = true,
-                        )
                         _events.send(result)
-                    } else if (!result.isPersistentAlertActive && result.cityName.isNotEmpty()) {
-                        cityWeatherInteractors.markCityAlertNotifiedUseCase(
-                            cityName = result.cityName,
-                            notified = false,
-                        )
+                    } else {
+                        _events.tryReceive()
+                        if (!result.isPersistentAlertActive && result.cityName.isNotEmpty()) {
+                            cityWeatherInteractors.markCityAlertNotifiedUseCase(
+                                cityName = result.cityName,
+                                notified = false,
+                            )
+                        }
                     }
                 }
+        }
+    }
+
+    /** Marks the high-temperature alert as notified for [cityName] once the UI delivers the navigation event. */
+    fun onHighTempAlertDelivered(cityName: String) {
+        if (cityName.isEmpty()) return
+        viewModelScope.launch {
+            cityWeatherInteractors.markCityAlertNotifiedUseCase(
+                cityName = cityName,
+                notified = true,
+            )
         }
     }
 
