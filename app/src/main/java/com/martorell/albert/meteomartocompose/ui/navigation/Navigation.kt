@@ -1,34 +1,23 @@
 package com.martorell.albert.meteomartocompose.ui.navigation
 
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.compose.NavHost
-import com.martorell.albert.meteomartocompose.R
 import com.martorell.albert.meteomartocompose.ui.MainUiState
 import com.martorell.albert.meteomartocompose.ui.MainViewModel
 import com.martorell.albert.meteomartocompose.ui.MeteoMartoComposeLayout
@@ -40,6 +29,7 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndDesi
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.navigation.shared.TopAppBarCustom
 import com.martorell.albert.meteomartocompose.ui.screens.city.CityWeatherViewModel
+import com.martorell.albert.meteomartocompose.ui.screens.city.ForecastAtmosphericBackdrop
 import com.martorell.albert.meteomartocompose.ui.screens.favorites.FavoritesDetailViewModel
 
 @Composable
@@ -82,7 +72,7 @@ private fun NavigationShell(
     modifier: Modifier = Modifier,
 ) {
     val currentBackStackEntry = appState.currentBackStackEntry
-    val shellChrome = appState.shellChrome
+    val shellConfig = appState.shellConfig
     val dashboardEntry = remember(currentBackStackEntry) {
         appState.dashboardBackStackEntryOrNull(currentBackStackEntry)
     }
@@ -94,7 +84,7 @@ private fun NavigationShell(
     val currentEntryLifecycleState = currentBackStackEntry?.lifecycle?.currentStateAsState()?.value
     val favoriteDetailEntry = if (
         currentBackStackEntry != null &&
-        shellChrome.paletteSource == ShellPaletteSource.FAVORITE_DETAIL &&
+        shellConfig.paletteSource == ShellPaletteSource.FAVORITE_DETAIL &&
         currentEntryLifecycleState != null &&
         currentEntryLifecycleState != Lifecycle.State.DESTROYED
     ) {
@@ -109,7 +99,7 @@ private fun NavigationShell(
     }
     val dashboardUiState = dashboardViewModel?.state?.collectAsStateWithLifecycle()?.value
     val favoriteDetailUiState = favoriteDetailViewModel?.state?.collectAsStateWithLifecycle()?.value
-    val activeShellPalette = when (shellChrome.paletteSource) {
+    val activeShellPalette = when (shellConfig.paletteSource) {
         ShellPaletteSource.CURRENT_LOCATION -> dashboardUiState?.palette ?: DayBaselinePalette
         ShellPaletteSource.FAVORITE_DETAIL -> favoriteDetailUiState?.palette ?: DayBaselinePalette
         ShellPaletteSource.STATIC_DAY_BASELINE -> DayBaselinePalette
@@ -123,7 +113,7 @@ private fun NavigationShell(
         scrollState.contentOffset = 0f
     }
 
-    val navItems = if (shellChrome.showBottomNavigation) {
+    val navItems = if (shellConfig.showBottomNavigation) {
         AppState.NAV_OPTIONS.map { topLevelRoute ->
             MmNavigationItem(
                 route = topLevelRoute.route,
@@ -138,99 +128,74 @@ private fun NavigationShell(
     MeteoMartoTheme(palette = activeShellPalette) {
         SystemBarAppearanceEffect(isLight = MeteoMartoTheme.colors.isLight)
 
-        MmNavigation(
-            items = navItems,
-            isItemSelected = { item ->
-                appState.isTopLevelRouteSelected(currentBackStackEntry, item.route)
-            },
-            onItemClick = { route ->
-                (route as? DashboardScreens)?.let(appState::onNavItemClick)
-            },
-            modifier = modifier.background(MeteoMartoTheme.colors.background),
-            topBar = {
-                if (shellChrome.showTopAppBar) {
-                    val title = shellChrome.topAppBarTitleRes
-                        ?.let { stringResource(it) }
-                        .orEmpty()
-                    TopAppBarCustom(
-                        title = title,
-                        showBackButton = shellChrome.showBackButton,
-                        onBackClick = appState::navigateUp,
-                        showLogoutAction = shellChrome.showLogoutAction,
-                        onLogoutClick = { dashboardViewModel?.showLogOutDialog() },
-                        scrollBehavior = scrollBehavior,
-                    )
-                }
-            },
-            floatingActionButton = {
-                val currentForecast =
-                    (dashboardUiState?.content as? CityWeatherViewModel.CityContent.Success)?.forecast
-                if (
-                    shellChrome.showFavoriteFab &&
-                    dashboardViewModel != null &&
-                    dashboardUiState?.showFab == true &&
-                    currentForecast != null
-                ) {
-                    FloatingActionButton(
-                        onClick = dashboardViewModel::onFavoriteClicked,
-                        containerColor = MeteoMartoTheme.colors.primaryContainer,
-                        contentColor = MeteoMartoTheme.colors.onPrimaryContainer,
-                    ) {
-                        Icon(
-                            imageVector = if (currentForecast.isFavorite) {
-                                Icons.Default.Favorite
-                            } else {
-                                Icons.Default.FavoriteBorder
-                            },
-                            contentDescription = stringResource(
-                                if (currentForecast.isFavorite) {
-                                    R.string.remove_from_favorites
-                                } else {
-                                    R.string.add_to_favorites
-                                },
-                            ),
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(MeteoMartoTheme.colors.background),
+        ) {
+            if (shellConfig.paletteSource != ShellPaletteSource.STATIC_DAY_BASELINE) {
+                ForecastAtmosphericBackdrop(modifier = Modifier.matchParentSize())
+            }
+
+            MmNavigation(
+                items = navItems,
+                isItemSelected = { item ->
+                    appState.isTopLevelRouteSelected(currentBackStackEntry, item.route)
+                },
+                onItemClick = { route ->
+                    (route as? DashboardScreens)?.let(appState::onNavItemClick)
+                },
+                modifier = Modifier.fillMaxSize(),
+                containerColor = Color.Transparent,
+                topBar = {
+                    if (shellConfig.showTopAppBar) {
+                        val title = shellConfig.topAppBarTitleRes
+                            ?.let { stringResource(it) }
+                            .orEmpty()
+                        TopAppBarCustom(
+                            title = title,
+                            showBackButton = shellConfig.showBackButton,
+                            onBackClick = appState::navigateUp,
+                            showLogoutAction = shellConfig.showLogoutAction,
+                            onLogoutClick = { dashboardViewModel?.showLogOutDialog() },
+                            scrollBehavior = scrollBehavior,
                         )
                     }
-                }
-            },
-            snackbarHost = {
-                MmSnackbarHost(hostState = appState.snackbarHostState)
-            },
-        ) {
-            NavHost(
-                navController = appState.navController,
-                startDestination = startDestination,
-                modifier = Modifier.fillMaxSize(),
+                },
+                floatingActionButton = {
+                    val currentForecast =
+                        (dashboardUiState?.content as? CityWeatherViewModel.CityContent.Success)?.forecast
+                    if (
+                        shellConfig.showFavoriteFab &&
+                        dashboardViewModel != null &&
+                        dashboardUiState?.showFab == true &&
+                        currentForecast != null
+                    ) {
+                        ShellFavoriteFab(
+                            isFavorite = currentForecast.isFavorite,
+                            onClick = dashboardViewModel::onFavoriteClicked,
+                        )
+                    }
+                },
+                snackbarHost = {
+                    MmSnackbarHost(hostState = appState.snackbarHostState)
+                },
             ) {
-                authSubGraph(
-                    appState = appState,
-                )
+                NavHost(
+                    navController = appState.navController,
+                    startDestination = startDestination,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    authSubGraph(
+                        appState = appState,
+                    )
 
-                dashboardGraph(
-                    appState = appState,
-                    nestedScrollConnection = scrollBehavior.nestedScrollConnection,
-                )
+                    dashboardGraph(
+                        appState = appState,
+                        nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                    )
+                }
             }
         }
     }
-}
-
-@Composable
-private fun SystemBarAppearanceEffect(isLight: Boolean) {
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = view.context.findActivity()?.window ?: return@SideEffect
-            WindowCompat.getInsetsController(window, view).apply {
-                isAppearanceLightStatusBars = isLight
-                isAppearanceLightNavigationBars = isLight
-            }
-        }
-    }
-}
-
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }

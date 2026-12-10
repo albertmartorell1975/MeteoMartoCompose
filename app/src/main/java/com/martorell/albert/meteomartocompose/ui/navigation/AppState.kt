@@ -44,7 +44,7 @@ fun rememberAppState(
 
 /**
  * Hoisted navigation shell state holder owning intent-driven navigation, adaptive [windowSizeClass],
- * and shell chrome resolution.
+ * and [AppShellConfig] resolution.
  */
 @Stable
 class AppState(
@@ -58,8 +58,8 @@ class AppState(
     val currentBackStackEntry: NavBackStackEntry?
         @Composable get() = navController.currentBackStackEntryAsState().value
 
-    val shellChrome: AppShellChrome
-        @Composable get() = shellState.resolveChrome(currentBackStackEntry)
+    val shellConfig: AppShellConfig
+        @Composable get() = shellState.resolveConfig(currentBackStackEntry)
 
     fun isTopLevelRouteSelected(entry: NavBackStackEntry?, route: Any): Boolean =
         shellState.isTopLevelRouteSelected(entry, route)

@@ -17,9 +17,9 @@ enum class ShellPaletteSource {
     FAVORITE_DETAIL,
 }
 
-/** Immutable chrome visibility, action flags, and [ShellPaletteSource] derived for the active navigation destination. */
+/** Immutable shell visibility, action flags, and [ShellPaletteSource] resolved for the active navigation destination. */
 @Immutable
-data class AppShellChrome(
+data class AppShellConfig(
     val showBottomNavigation: Boolean = false,
     val showTopAppBar: Boolean = false,
     @param:StringRes val topAppBarTitleRes: Int? = null,
@@ -36,14 +36,15 @@ internal sealed interface ShellDestination {
     data object Other : ShellDestination
 }
 
-/** Maps the active [NavBackStackEntry] to deterministic [AppShellChrome] and top-level tab selection state. */
+/** Maps the active [NavBackStackEntry] to deterministic [AppShellConfig] and top-level tab selection state. */
 class AppShellState {
 
-    fun resolveChrome(entry: NavBackStackEntry?): AppShellChrome =
-        resolveChrome(classifyDestination(entry))
+    /** Resolves the [AppShellConfig] for the destination represented by [entry]. */
+    fun resolveConfig(entry: NavBackStackEntry?): AppShellConfig =
+        resolveConfig(classifyDestination(entry))
 
-    internal fun resolveChrome(destination: ShellDestination): AppShellChrome = when (destination) {
-        ShellDestination.CurrentLocationForecast -> AppShellChrome(
+    internal fun resolveConfig(destination: ShellDestination): AppShellConfig = when (destination) {
+        ShellDestination.CurrentLocationForecast -> AppShellConfig(
             showBottomNavigation = true,
             showTopAppBar = true,
             topAppBarTitleRes = R.string.city_top_bar_title,
@@ -53,7 +54,7 @@ class AppShellState {
             paletteSource = ShellPaletteSource.CURRENT_LOCATION,
         )
 
-        ShellDestination.FavoritesList -> AppShellChrome(
+        ShellDestination.FavoritesList -> AppShellConfig(
             showBottomNavigation = true,
             showTopAppBar = true,
             topAppBarTitleRes = R.string.favorite_top_bar_title,
@@ -63,7 +64,7 @@ class AppShellState {
             paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
         )
 
-        ShellDestination.FavoriteCityDetail -> AppShellChrome(
+        ShellDestination.FavoriteCityDetail -> AppShellConfig(
             showBottomNavigation = false,
             showTopAppBar = true,
             topAppBarTitleRes = R.string.city_weather_detail,
@@ -73,7 +74,7 @@ class AppShellState {
             paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
         )
 
-        ShellDestination.Other -> AppShellChrome()
+        ShellDestination.Other -> AppShellConfig()
     }
 
     fun isTopLevelRouteSelected(entry: NavBackStackEntry?, route: Any): Boolean =

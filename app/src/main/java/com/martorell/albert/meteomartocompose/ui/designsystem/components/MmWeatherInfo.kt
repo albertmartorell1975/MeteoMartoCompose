@@ -17,6 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -36,9 +39,9 @@ import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
 /**
- * Displays city weather header details (city title, remote weather condition icon,
- * condition description) and a tonal [MmCard] containing thermal and atmospheric telemetry
- * with an optional high-temperature alert indicator.
+ * Displays city weather header details (city title, remote weather condition icon with a subtle
+ * radial halo on dark palettes, and condition description) above a borderless centered column of
+ * thermal and atmospheric telemetry with an optional high-temperature alert indicator.
  *
  * @param forecast Formatted, unit-free forecast model providing display metrics, icon URL, and alert state.
  * @param modifier Modifier applied to the root vertical layout.
@@ -63,6 +66,33 @@ fun MmWeatherInfo(
         Spacer(Modifier.height(MeteoMartoTheme.spacing.medium))
 
         val isInspectionMode = LocalInspectionMode.current
+        val isDarkPalette = !MeteoMartoTheme.colors.isLight
+        val haloColor = MeteoMartoTheme.colors.onSurface
+        val iconModifier = Modifier
+            .size(MeteoMartoTheme.dimensions.weatherIconSize)
+            .then(
+                if (isDarkPalette) {
+                    Modifier.drawWithCache {
+                        val haloRadius = size.minDimension * DARK_ICON_HALO_RADIUS_FRACTION
+                        val haloBrush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0f to haloColor.copy(alpha = DARK_ICON_HALO_CENTER_ALPHA),
+                                DARK_ICON_HALO_MID_STOP to haloColor.copy(alpha = DARK_ICON_HALO_MID_ALPHA),
+                                1f to Color.Transparent,
+                            ),
+                            radius = haloRadius,
+                        )
+                        onDrawBehind {
+                            drawCircle(
+                                brush = haloBrush,
+                                radius = haloRadius,
+                            )
+                        }
+                    }
+                } else {
+                    Modifier
+                },
+            )
 
         AsyncImage(
             model = ImageRequest.Builder(LocalContext.current)
@@ -70,7 +100,7 @@ fun MmWeatherInfo(
                 .crossfade(enable = !isInspectionMode)
                 .build(),
             contentDescription = stringResource(R.string.weather_icon_description),
-            modifier = Modifier.size(MeteoMartoTheme.dimensions.weatherIconSize),
+            modifier = iconModifier,
             contentScale = ContentScale.Crop,
         )
 
@@ -83,58 +113,60 @@ fun MmWeatherInfo(
 
         Spacer(Modifier.height(MeteoMartoTheme.spacing.large))
 
-        MmCard {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(MeteoMartoTheme.spacing.medium),
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(MeteoMartoTheme.spacing.small),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center,
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                ) {
-                    MmText.BodyLarge(
-                        text = stringResource(
-                            R.string.city_current_temperature,
-                            forecast.temperature,
-                        ),
-                        textAlign = TextAlign.Center,
+                MmText.BodyLarge(
+                    text = stringResource(
+                        R.string.city_current_temperature,
+                        forecast.temperature,
+                    ),
+                    textAlign = TextAlign.Center,
+                )
+                if (forecast.isHighTempAlertActive) {
+                    Spacer(Modifier.width(MeteoMartoTheme.spacing.small))
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = stringResource(R.string.high_temp_alert_icon_description),
+                        tint = MeteoMartoTheme.colors.hot,
+                        modifier = Modifier.size(MeteoMartoTheme.spacing.large),
                     )
-                    if (forecast.isHighTempAlertActive) {
-                        Spacer(Modifier.width(MeteoMartoTheme.spacing.small))
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = stringResource(R.string.high_temp_alert_icon_description),
-                            tint = MeteoMartoTheme.colors.hot,
-                            modifier = Modifier.size(MeteoMartoTheme.spacing.large),
-                        )
-                    }
                 }
-                MmText.BodyMedium(
-                    text = stringResource(R.string.city_max_temperature, forecast.temperatureMax),
-                    color = MeteoMartoTheme.colors.hot,
-                    textAlign = TextAlign.Center,
-                )
-                MmText.BodyMedium(
-                    text = stringResource(R.string.city_min_temperature, forecast.temperatureMin),
-                    color = MeteoMartoTheme.colors.cold,
-                    textAlign = TextAlign.Center,
-                )
-                MmText.BodyMedium(
-                    text = stringResource(R.string.city_pressure, forecast.pressure),
-                    textAlign = TextAlign.Center,
-                )
-                MmText.BodyMedium(
-                    text = stringResource(R.string.city_rain, forecast.rain),
-                    color = MeteoMartoTheme.colors.cold,
-                    textAlign = TextAlign.Center,
-                )
             }
+            MmText.BodyMedium(
+                text = stringResource(R.string.city_max_temperature, forecast.temperatureMax),
+                color = MeteoMartoTheme.colors.hot,
+                textAlign = TextAlign.Center,
+            )
+            MmText.BodyMedium(
+                text = stringResource(R.string.city_min_temperature, forecast.temperatureMin),
+                color = MeteoMartoTheme.colors.cold,
+                textAlign = TextAlign.Center,
+            )
+            MmText.BodyMedium(
+                text = stringResource(R.string.city_pressure, forecast.pressure),
+                textAlign = TextAlign.Center,
+            )
+            MmText.BodyMedium(
+                text = stringResource(R.string.city_rain, forecast.rain),
+                color = MeteoMartoTheme.colors.cold,
+                textAlign = TextAlign.Center,
+            )
         }
 
         Spacer(Modifier.height(MeteoMartoTheme.spacing.medium))
     }
 }
 
+private const val DARK_ICON_HALO_CENTER_ALPHA = 0.42f
+private const val DARK_ICON_HALO_MID_ALPHA = 0.20f
+private const val DARK_ICON_HALO_MID_STOP = 0.55f
+private const val DARK_ICON_HALO_RADIUS_FRACTION = 0.62f
 private const val DYNAMIC_PALETTES_PREVIEW_HEIGHT_DP = 1600
 
 private val PreviewCityForecast = CityForecastUiModel(

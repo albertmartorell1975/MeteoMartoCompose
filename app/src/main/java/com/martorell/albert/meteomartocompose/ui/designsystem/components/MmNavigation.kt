@@ -51,6 +51,7 @@ data class MmNavigationItem(
  * @param isItemSelected Predicate determining whether a given [MmNavigationItem] is active.
  * @param onItemClick Callback invoked with the tapped [MmNavigationItem.route].
  * @param modifier Modifier applied to the outer navigation scaffold.
+ * @param containerColor Background color applied to the outer scaffold or `NavigationSuiteScaffold`.
  * @param topBar Optional top app bar composable rendered above [content].
  * @param floatingActionButton Optional floating action button slot.
  * @param snackbarHost Optional snackbar host slot, such as [MmSnackbarHost].
@@ -62,6 +63,7 @@ fun MmNavigation(
     isItemSelected: (MmNavigationItem) -> Boolean,
     onItemClick: (Any) -> Unit,
     modifier: Modifier = Modifier,
+    containerColor: Color = MeteoMartoTheme.colors.background,
     topBar: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
@@ -73,7 +75,7 @@ fun MmNavigation(
             topBar = topBar,
             floatingActionButton = floatingActionButton,
             snackbarHost = snackbarHost,
-            containerColor = Color.Transparent,
+            containerColor = containerColor,
         ) { innerPadding ->
             Box(
                 modifier = Modifier
@@ -144,7 +146,7 @@ fun MmNavigation(
                 }
             },
             navigationSuiteColors = navigationSuiteColors,
-            containerColor = colors.background,
+            containerColor = containerColor,
             contentColor = colors.onSurface,
         ) {
             Scaffold(
