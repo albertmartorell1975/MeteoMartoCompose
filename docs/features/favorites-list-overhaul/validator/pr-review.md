@@ -125,3 +125,28 @@
 - **Required Updates**:
   - Test #1: Also include a blank-named favorite city (`"   "`) in Room to verify `.filter { it.favorite && it.name.isNotBlank() }` excludes it cleanly.
   - Test #2: Put `" Barcelona "` in Room, assert `item.cityKey == " Barcelona "` and `item.forecast.cityName == "Barcelona"`, request deletion with `item.cityKey`, verify Process Death restoration survives Room reconciliation (NOT falsely cleared!), displays `"Barcelona"` in `state.pendingDeleteCityName`, and calls `RemoveCityAsFavoriteUseCase` with the exact `" Barcelona "` Room key on confirm.
+
+
+---
+
+## PR Review Round #3
+
+- **PR**: `#32` (`https://github.com/albertmartorell1975/MeteoMartoCompose/pull/32`)
+- **Base Commit Audited**: `3d542f6`
+- **Reviewer**: `@albertmartorell1975` (OWNER — explicit developer product/visual contract confirmation in chat)
+- **Visual Contract Refinement Approved by Developer**:
+  - Keep `FavoritesScreen` backdrop (`#F8F9FA`), `TopAppBarCustom`, `MmNavigation`, `FavoriteEmptyState`, `MmErrorState`, and `DeleteFavoriteConfirmationDialog` strictly neutral `DayBaselinePalette`.
+  - Apply each city's resolved `SimpleWeatherPalette` (`city.palette`, already computed in `CityForecastUiModel` with `isCurrentLocation = false, isHighTempAlertActive = false`) to individual `FavoriteItem` cards using existing `FndColors` tokens so the Favorites list matches the Stitch visual reference (`docs/ui/screens/meteomarto_llista_de_preferits_atmospheric/screen.png`) without hardcoded hex colors or Design System mutations.
+  - Orchestrator will synchronize `DESIGN.md` and `docs/features/favorites-list-overhaul/spec.md` during Stage 5 Consolidation.
+
+---
+
+### Finding 1 — Per-City Weather-Tinted `FavoriteItem` Card (`FavoriteItem.kt`)
+- **Source**: `@albertmartorell1975` (explicit request referencing `docs/ui/screens/meteomarto_llista_de_preferits_atmospheric/screen.png`)
+- **Required Fix**:
+  - In `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoriteItem.kt`:
+    - Wrap `MmCard` inside `MeteoMartoTheme(palette = city.palette) { ... }`.
+    - Read `val spacing = MeteoMartoTheme.spacing` and `val colors = MeteoMartoTheme.colors` inside the `MeteoMartoTheme(palette = city.palette)` scope.
+    - Pass `containerColor = colors.surfaceContainerLow` and `contentColor = colors.onSurface` to `MmCard` (its default `border` automatically picks up `colors.outlineVariant` for each palette: `DayBaseline` `#F3F5F8`/`#C4CCD4`, `Sunny` `#FCF2E6`/`#DECBB1`, `Rain` `#E5EEF5`/`#BCCCDD`, `Night` `#161C21`/`#44474C`).
+    - Zero hardcoded `Color(0x...)` literals; zero edits to `ui/designsystem/**`, `app/src/test/snapshots/**` (`60/60` Roborazzi PNGs remain `unchanged`), `FavoritesViewModel.kt`, `FavoritesScreen.kt`, `FavoriteEmptyState.kt`, `DeleteFavoriteConfirmationDialog.kt`, or tests (`0` net new `@Test`).
+    - Preserve existing KDoc in `FavoriteItem.kt` verbatim for Stage 4 `workflow-documenter`.

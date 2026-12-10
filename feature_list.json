@@ -422,7 +422,7 @@
     "depends_on": [
       "city-forecast-screen-and-error-ui"
     ],
-    "status": "accepted",
+    "status": "in_progress",
     "require_review_after": "planner",
     "complexity": "medium",
     "spec_path": "docs/features/favorites-list-overhaul/spec.md",
