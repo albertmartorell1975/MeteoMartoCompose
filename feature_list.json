@@ -422,7 +422,7 @@
     "depends_on": [
       "city-forecast-screen-and-error-ui"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": "planner",
     "complexity": "medium",
     "spec_path": "docs/features/favorites-list-overhaul/spec.md",
@@ -431,7 +431,14 @@
       "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
       "Pure JVM FavoritesViewModel tests using manual Fakes verify favorites list loading, empty state, and item deletion."
     ],
-    "evidence": [],
+    "evidence": [
+      "PASS: .\\gradlew.bat assemblePreDebug --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 26s (full Hilt DI graph with direct FavoritesViewModel constructor injection, resources, and app-pre-debug.apk 73,433,785 B verified; 0 compiler warnings on modified files).",
+      "PASS: .\\gradlew.bat testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 40s (Configuration cache entry stored; :app:testPreDebugUnitTest 98/98 across 18 classes = 38 pure JVM unit tests across 17 classes <= 3/class including FavoritesViewModelTest 3/3 + 60 Roborazzi previews, 0 failed, 0 skipped; lint-results-preDebug.xml 0 warnings/errors on all 7 modified .kt files and all 4 new/updated strings.xml entries).",
+      "PASS: .\\gradlew.bat :domain:test :usecases:test :data:test --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 25s (:domain:test 1/1, :usecases:test 3/3, :data:test 3/3 = 7/7, 0 failed, 0 skipped; total 45 pure JVM unit tests across all modules, 0 net new @Test).",
+      "PASS: .\\gradlew.bat :app:verifyRoborazziPreDebug --no-daemon (JDK 21.0.11) -> BUILD SUCCESSFUL in 1m 1s (results-summary.json: total=60, recorded=0, added=0, changed=0, unchanged=60; 0 snapshot PNG diffs).",
+      "PASS: Hygiene invariants -> exact 0 created, 10 modified, 3 deleted reviewable code/resource/build/test files matching spec.md; 0 code references to ConstraintLayout, R.dimen, FavoritesModule, FavoritesInteractors, io.mockk, or RobolectricTestRunner; 0 collectAsState(, Color(0x, wildcard imports, or KDoc /** comments authored/edited across FavoritesViewModel.kt, FavoritesScreen.kt, FavoriteItem.kt, and FavoriteEmptyState.kt; 60/60 untouched PNGs in app/src/test/snapshots/; 0 edits to ui/designsystem/**, :domain, :data, Navigation.kt, AppShellState.kt, AppState.kt, spec.md, durable docs, or protected harness files.",
+      "PASS (Independent Validator Iteration 1 & Stage 4 Documenter — JDK 21.0.11 & emulator-5554 API 37): workflow-validator returned accept across all 4 levels (assemblePreDebug 1m 31s with 0 warnings, testPreDebugUnitTest lintPreDebug 1m 12s with 0 lint warnings on all 7 modified .kt files & 4 strings, uncached :app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks 2m 21s with 98/98 :app, 60/60 Roborazzi unchanged, 1/1, 3/3, 3/3, FavoritesViewModelTest 3/3 KEEP; live emulator-5554 verified OS Light/Dark immutable DayBaselinePalette, Stitch 2-row FavoriteItem + per-city TalkBack content-desc, Favorites -> FavoritesDetailScreen -> Back, 200% font_scale, Before/After Probe 4B [legacy a7c88a8 PID 3631->8035 DIALOG_AFTER=False vs overhaul PID 8736->9554 DIALOG_AFTER=True], Cancel teardown PID 9554->9746 zero resurrection, Confirm Unmark -> FavoriteEmptyState Probes 4A/4B PID 9746->10125 + City tab FAB SSOT sync, 0 app crashes); workflow-documenter added concise English KDoc (+20/-0, 584071e) across FavoritesViewModel.kt, FavoritesScreen.kt, FavoriteItem.kt, and FavoriteEmptyState.kt; Protected-Path Consolidation Diff Guard PASS; post-KDoc compilePreDebugKotlin prepareKotlinBuildScriptModel PASS."
+    ],
     "notes": "Reference docs/ui/screens/meteomarto_llista_de_preferits_atmospheric/. Enforce passive ViewModel state, SavedStateHandle/rememberSaveable delete-target survival, Compose state hoisting, and immutable DayBaselinePalette. Benchmark note: before Stage 2 implementation, run a one-time baseline Probe 4B (am kill) on legacy FavoritesScreen with the delete-favorite confirmation dialog open while unit tests are green to capture Before/After Process Death evidence."
   },
   {
