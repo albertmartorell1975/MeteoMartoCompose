@@ -12,10 +12,10 @@ class AppShellStateTest {
     private val shellState = AppShellState()
 
     @Test
-    fun `resolveChrome and tab selection map current forecast favorite detail favorites list and other routes`() {
-        val currentLocationChrome = shellState.resolveChrome(ShellDestination.CurrentLocationForecast)
+    fun `resolveConfig and tab selection map current forecast favorite detail favorites list and other routes`() {
+        val currentLocationConfig = shellState.resolveConfig(ShellDestination.CurrentLocationForecast)
         assertEquals(
-            AppShellChrome(
+            AppShellConfig(
                 showBottomNavigation = true,
                 showTopAppBar = true,
                 topAppBarTitleRes = R.string.city_top_bar_title,
@@ -24,7 +24,7 @@ class AppShellStateTest {
                 showFavoriteFab = true,
                 paletteSource = ShellPaletteSource.CURRENT_LOCATION,
             ),
-            currentLocationChrome,
+            currentLocationConfig,
         )
         assertTrue(
             shellState.isTopLevelRouteSelected(
@@ -45,9 +45,9 @@ class AppShellStateTest {
             ),
         )
 
-        val favoriteDetailChrome = shellState.resolveChrome(ShellDestination.FavoriteCityDetail)
+        val favoriteDetailConfig = shellState.resolveConfig(ShellDestination.FavoriteCityDetail)
         assertEquals(
-            AppShellChrome(
+            AppShellConfig(
                 showBottomNavigation = false,
                 showTopAppBar = true,
                 topAppBarTitleRes = R.string.city_weather_detail,
@@ -56,7 +56,7 @@ class AppShellStateTest {
                 showFavoriteFab = false,
                 paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
             ),
-            favoriteDetailChrome,
+            favoriteDetailConfig,
         )
         assertFalse(
             shellState.isTopLevelRouteSelected(
@@ -71,9 +71,9 @@ class AppShellStateTest {
             ),
         )
 
-        val favoritesListChrome = shellState.resolveChrome(ShellDestination.FavoritesList)
+        val favoritesListConfig = shellState.resolveConfig(ShellDestination.FavoritesList)
         assertEquals(
-            AppShellChrome(
+            AppShellConfig(
                 showBottomNavigation = true,
                 showTopAppBar = true,
                 topAppBarTitleRes = R.string.favorite_top_bar_title,
@@ -82,7 +82,7 @@ class AppShellStateTest {
                 showFavoriteFab = false,
                 paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
             ),
-            favoritesListChrome,
+            favoritesListConfig,
         )
         assertFalse(
             shellState.isTopLevelRouteSelected(
@@ -97,10 +97,10 @@ class AppShellStateTest {
             ),
         )
 
-        val otherChrome = shellState.resolveChrome(ShellDestination.Other)
+        val otherConfig = shellState.resolveConfig(ShellDestination.Other)
         assertEquals(
-            AppShellChrome(paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE),
-            otherChrome,
+            AppShellConfig(paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE),
+            otherConfig,
         )
         assertFalse(
             shellState.isTopLevelRouteSelected(
