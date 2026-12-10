@@ -1,5 +1,6 @@
 package com.martorell.albert.meteomartocompose.ui.screens.favorites
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -34,7 +38,9 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevic
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmText
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndColors
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleWeatherPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
 import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
@@ -52,11 +58,25 @@ fun FavoriteItem(
     MeteoMartoTheme(palette = city.palette) {
         val spacing = MeteoMartoTheme.spacing
         val colors = MeteoMartoTheme.colors
+        val shapes = MeteoMartoTheme.shapes
 
         MmCard(
             onClick = onClick,
-            modifier = modifier,
-            containerColor = colors.surfaceContainerLow,
+            modifier = modifier
+                .shadow(
+                    elevation = spacing.extraSmall,
+                    shape = shapes.card,
+                    ambientColor = colors.outline,
+                    spotColor = colors.outline,
+                )
+                .background(
+                    brush = favoriteCardGradientBrush(
+                        palette = city.palette,
+                        colors = colors,
+                    ),
+                    shape = shapes.card,
+                ),
+            containerColor = Color.Transparent,
             contentColor = colors.onSurface,
             contentPadding = PaddingValues(spacing.medium),
         ) {
@@ -121,6 +141,21 @@ fun FavoriteItem(
             }
         }
     }
+}
+
+private fun favoriteCardGradientBrush(
+    palette: SimpleWeatherPalette,
+    colors: FndColors,
+): Brush {
+    val startColor = if (palette == SunnyPalette) colors.background else colors.surface
+    val endColor = if (palette == DayBaselinePalette) {
+        colors.surfaceContainerHigh
+    } else {
+        colors.primaryContainer
+    }
+    return Brush.linearGradient(
+        colors = listOf(startColor, endColor),
+    )
 }
 
 @OptIn(ExperimentalCoilApi::class)
