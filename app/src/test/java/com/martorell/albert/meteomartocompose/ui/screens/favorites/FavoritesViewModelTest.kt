@@ -1,6 +1,7 @@
 package com.martorell.albert.meteomartocompose.ui.screens.favorites
 
 import androidx.lifecycle.SavedStateHandle
+import com.martorell.albert.meteomartocompose.data.city.repositories.CityWeatherRepository
 import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.testutil.MainDispatcherRule
@@ -9,10 +10,16 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPa
 import com.martorell.albert.meteomartocompose.ui.mappers.CityForecastUiMapper
 import com.martorell.albert.meteomartocompose.usecases.cityweather.GetAllCitiesUseCase
 import com.martorell.albert.meteomartocompose.usecases.favorites.RemoveCityAsFavoriteUseCase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,9 +88,9 @@ class FavoritesViewModelTest {
     }
 
     @Test
-    fun `delete target persists across process death reconciles stale targets and cleans SavedStateHandle on dismiss or confirm`() = runTest {
+    fun `delete target preserves exact key across process death dismisses before first emission reconciles stale targets and cleans SavedStateHandle`() = runTest {
         val barcelona = CityWeatherDomain(
-            name = "Barcelona",
+            name = " Barcelona ",
             favorite = true,
             temperature = 20.0,
             temperatureMin = 15.0,
@@ -107,32 +114,53 @@ class FavoritesViewModelTest {
         }
 
         originalViewModel.onDeleteCityRequested("   ")
+        SavedStatePendingFavoriteDeleteStore(originalHandle).save("   ")
         assertNull(originalViewModel.state.value.pendingDeleteCityName)
         assertTrue(originalHandle.keys().isEmpty())
 
-        originalViewModel.onDeleteCityRequested("  Barcelona  ")
-        assertEquals("Barcelona", originalViewModel.state.value.pendingDeleteCityName)
+        originalViewModel.onDeleteCityRequested(" Barcelona ")
+        assertEquals(" Barcelona ", originalViewModel.state.value.pendingDeleteCityName)
         assertTrue(originalHandle.keys().isNotEmpty())
         firstCollectJob.cancel()
 
         val restoredHandle = SavedStateHandle(
             originalHandle.keys().associateWith { key -> originalHandle.get<Any?>(key) },
         )
-        val restoredViewModel = createViewModel(restoredHandle)
-        assertEquals("Barcelona", restoredViewModel.state.value.pendingDeleteCityName)
+        val pendingEmission = CompletableDeferred<Unit>()
+        val gatedRepository = object : CityWeatherRepository by cityWeatherRepository {
+            override val listOfCities: Flow<List<CityWeatherDomain>>
+                get() {
+                    val upstream = cityWeatherRepository.listOfCities
+                    return flow {
+                        pendingEmission.await()
+                        emitAll(upstream)
+                    }
+                }
+        }
+        val restoredViewModel = createViewModel(restoredHandle, repository = gatedRepository)
+        assertEquals(" Barcelona ", restoredViewModel.state.value.pendingDeleteCityName)
 
         val secondCollectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             restoredViewModel.state.collect()
         }
-        assertEquals("Barcelona", restoredViewModel.state.value.pendingDeleteCityName)
+        assertTrue(restoredViewModel.state.value.content is FavoritesViewModel.FavoritesContent.Initial)
+        assertTrue(restoredViewModel.state.value.isLoading)
+        assertEquals(" Barcelona ", restoredViewModel.state.value.pendingDeleteCityName)
 
         restoredViewModel.onDeleteDialogDismissed()
         assertNull(restoredViewModel.state.value.pendingDeleteCityName)
         assertTrue(restoredHandle.keys().isEmpty())
+        assertTrue(restoredViewModel.state.value.content is FavoritesViewModel.FavoritesContent.Initial)
+        assertTrue(restoredViewModel.state.value.isLoading)
 
-        restoredViewModel.onDeleteCityRequested("Barcelona")
+        pendingEmission.complete(Unit)
+        assertFalse(restoredViewModel.state.value.isLoading)
+        val loaded = restoredViewModel.state.value.content as FavoritesViewModel.FavoritesContent.Success
+        assertEquals(listOf("Barcelona", "London"), loaded.cities.map { it.cityName })
+
+        restoredViewModel.onDeleteCityRequested(" Barcelona ")
         restoredViewModel.onConfirmDeleteFavorite()
-        assertEquals(listOf("Barcelona"), cityWeatherRepository.removedFavoriteCityNames)
+        assertEquals(listOf(" Barcelona "), cityWeatherRepository.removedFavoriteCityNames)
         assertNull(restoredViewModel.state.value.pendingDeleteCityName)
         assertTrue(restoredHandle.keys().isEmpty())
         val afterConfirm = restoredViewModel.state.value.content as FavoritesViewModel.FavoritesContent.Success
@@ -150,10 +178,26 @@ class FavoritesViewModelTest {
     }
 
     @Test
-    fun `database stream failure emits DatabaseError and onRetry recovers into Success`() = runTest {
+    fun `database stream failure recovers via onRetry and does not flicker on WhileSubscribed resubscription`() = runTest {
+        var emissionGate: CompletableDeferred<Unit>? = null
+        val gatedRepository = object : CityWeatherRepository by cityWeatherRepository {
+            override val listOfCities: Flow<List<CityWeatherDomain>>
+                get() {
+                    val upstream = cityWeatherRepository.listOfCities
+                    val gate = emissionGate
+                    return if (gate == null) {
+                        upstream
+                    } else {
+                        flow {
+                            gate.await()
+                            emitAll(upstream)
+                        }
+                    }
+                }
+        }
         cityWeatherRepository.listOfCitiesError = IllegalStateException("Room query failed")
 
-        val viewModel = createViewModel()
+        val viewModel = createViewModel(repository = gatedRepository)
         val collectJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.state.collect()
         }
@@ -165,6 +209,8 @@ class FavoritesViewModelTest {
             viewModel.state.value.content,
         )
 
+        val retryGate = CompletableDeferred<Unit>()
+        emissionGate = retryGate
         cityWeatherRepository.listOfCitiesError = null
         cityWeatherRepository.setCities(
             listOf(
@@ -180,21 +226,56 @@ class FavoritesViewModelTest {
         )
 
         viewModel.onRetry()
-
         assertEquals(2, cityWeatherRepository.listOfCitiesAccessCount)
+        assertTrue(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.content is FavoritesViewModel.FavoritesContent.Initial)
+
+        retryGate.complete(Unit)
         assertFalse(viewModel.state.value.isLoading)
         val success = viewModel.state.value.content as FavoritesViewModel.FavoritesContent.Success
         assertEquals(listOf("Barcelona"), success.cities.map { it.cityName })
 
         collectJob.cancel()
+        advanceTimeBy(6_000L)
+        runCurrent()
+
+        val resubscribeGate = CompletableDeferred<Unit>()
+        emissionGate = resubscribeGate
+        val resubscribedStates = mutableListOf<FavoritesViewModel.UiState>()
+        val resubscribeJob = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.state.collect { resubscribedStates += it }
+        }
+
+        assertEquals(3, cityWeatherRepository.listOfCitiesAccessCount)
+        assertFalse(viewModel.state.value.isLoading)
+        assertTrue(viewModel.state.value.content is FavoritesViewModel.FavoritesContent.Success)
+        assertTrue(
+            resubscribedStates.none {
+                it.isLoading || it.content is FavoritesViewModel.FavoritesContent.Initial
+            },
+        )
+
+        resubscribeGate.complete(Unit)
+        runCurrent()
+        assertFalse(viewModel.state.value.isLoading)
+        val refreshed = viewModel.state.value.content as FavoritesViewModel.FavoritesContent.Success
+        assertEquals(listOf("Barcelona"), refreshed.cities.map { it.cityName })
+        assertTrue(
+            resubscribedStates.none {
+                it.isLoading || it.content is FavoritesViewModel.FavoritesContent.Initial
+            },
+        )
+
+        resubscribeJob.cancel()
     }
 
     private fun createViewModel(
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
+        repository: CityWeatherRepository = cityWeatherRepository,
     ): FavoritesViewModel = FavoritesViewModel(
-        savedStateHandle = savedStateHandle,
-        getAllCitiesUseCase = GetAllCitiesUseCase(cityWeatherRepository),
-        removeCityAsFavoriteUseCase = RemoveCityAsFavoriteUseCase(cityWeatherRepository),
+        pendingDeleteStore = SavedStatePendingFavoriteDeleteStore(savedStateHandle),
+        getAllCitiesUseCase = GetAllCitiesUseCase(repository),
+        removeCityAsFavoriteUseCase = RemoveCityAsFavoriteUseCase(repository),
         cityForecastUiMapper = cityForecastUiMapper,
     )
 }
