@@ -7,8 +7,6 @@ package com.martorell.albert.meteomartocompose.ui.screens.favorites
  */
 interface PendingFavoriteDeleteStore {
     fun restore(): String?
-
     fun save(cityName: String)
-
     fun clear()
 }

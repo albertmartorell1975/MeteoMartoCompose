@@ -111,12 +111,12 @@ fun FavoritesContent(
                     ) {
                         items(
                             items = content.cities,
-                            key = { it.cityName },
-                        ) { city ->
+                            key = { it.cityKey },
+                        ) { item ->
                             FavoriteItem(
-                                city = city,
-                                onClick = { onCityClick(city.cityName) },
-                                onDeleteClick = { onDeleteCityRequest(city.cityName) },
+                                city = item.forecast,
+                                onClick = { onCityClick(item.cityKey) },
+                                onDeleteClick = { onDeleteCityRequest(item.cityKey) },
                                 modifier = Modifier
                                     .widthIn(max = dimensions.maxContentWidth)
                                     .fillMaxWidth(),
@@ -164,44 +164,53 @@ fun FavoritesContent(
 @Composable
 private fun FavoritesScreenSuccessPreview() {
     val previewCities = listOf(
-        CityForecastUiModel(
-            cityName = "Barcelona",
-            weatherDescription = "Clear sky",
-            weatherIconUrl = "https://openweathermap.org/img/wn/01d@2x.png",
-            temperature = "24.5",
-            temperatureMax = "27.0",
-            temperatureMin = "19.0",
-            pressure = "1015",
-            rain = "0.0",
-            isFavorite = true,
-            isHighTempAlertActive = false,
-            palette = SunnyPalette,
+        FavoritesViewModel.FavoriteCityItem(
+            cityKey = "Barcelona",
+            forecast = CityForecastUiModel(
+                cityName = "Barcelona",
+                weatherDescription = "Clear sky",
+                weatherIconUrl = "https://openweathermap.org/img/wn/01d@2x.png",
+                temperature = "24.5",
+                temperatureMax = "27.0",
+                temperatureMin = "19.0",
+                pressure = "1015",
+                rain = "0.0",
+                isFavorite = true,
+                isHighTempAlertActive = false,
+                palette = SunnyPalette,
+            ),
         ),
-        CityForecastUiModel(
-            cityName = "London",
-            weatherDescription = "Light rain",
-            weatherIconUrl = "https://openweathermap.org/img/wn/10d@2x.png",
-            temperature = "14.2",
-            temperatureMax = "16.0",
-            temperatureMin = "11.0",
-            pressure = "1008",
-            rain = "2.4",
-            isFavorite = true,
-            isHighTempAlertActive = false,
-            palette = RainPalette,
+        FavoritesViewModel.FavoriteCityItem(
+            cityKey = "London",
+            forecast = CityForecastUiModel(
+                cityName = "London",
+                weatherDescription = "Light rain",
+                weatherIconUrl = "https://openweathermap.org/img/wn/10d@2x.png",
+                temperature = "14.2",
+                temperatureMax = "16.0",
+                temperatureMin = "11.0",
+                pressure = "1008",
+                rain = "2.4",
+                isFavorite = true,
+                isHighTempAlertActive = false,
+                palette = RainPalette,
+            ),
         ),
-        CityForecastUiModel(
-            cityName = "Sabadell",
-            weatherDescription = "Few clouds",
-            weatherIconUrl = "https://openweathermap.org/img/wn/02n@2x.png",
-            temperature = "18.0",
-            temperatureMax = "22.0",
-            temperatureMin = "15.0",
-            pressure = "1014",
-            rain = "0.0",
-            isFavorite = true,
-            isHighTempAlertActive = false,
-            palette = NightPalette,
+        FavoritesViewModel.FavoriteCityItem(
+            cityKey = "Sabadell",
+            forecast = CityForecastUiModel(
+                cityName = "Sabadell",
+                weatherDescription = "Few clouds",
+                weatherIconUrl = "https://openweathermap.org/img/wn/02n@2x.png",
+                temperature = "18.0",
+                temperatureMax = "22.0",
+                temperatureMin = "15.0",
+                pressure = "1014",
+                rain = "0.0",
+                isFavorite = true,
+                isHighTempAlertActive = false,
+                palette = NightPalette,
+            ),
         ),
     )
 

@@ -49,11 +49,14 @@ class FavoritesViewModel @Inject constructor(
             .onStart { emit(Unit) }
             .flatMapLatest { observeFavoritesStream() },
         _pendingDeleteCity,
-    ) { streamState, pendingDeleteCityName ->
+    ) { streamState, pendingCityKey ->
         UiState(
             content = streamState.content,
             isLoading = streamState.isLoading,
-            pendingDeleteCityName = pendingDeleteCityName,
+            pendingDeleteCityName = resolvePendingDeleteCityName(
+                content = streamState.content,
+                pendingCityKey = pendingCityKey,
+            ),
         )
     }.stateIn(
         scope = viewModelScope,
@@ -68,11 +71,17 @@ class FavoritesViewModel @Inject constructor(
         val pendingDeleteCityName: String? = null,
     )
 
+    /** Pairs the exact Room [cityKey] with the formatted [CityForecastUiModel] for display and Room-keyed actions. */
+    data class FavoriteCityItem(
+        val cityKey: String,
+        val forecast: CityForecastUiModel,
+    )
+
     /** Mutually exclusive content phases rendered by the Favorites list screen. */
     sealed interface FavoritesContent {
         data object Initial : FavoritesContent
         data object Empty : FavoritesContent
-        data class Success(val cities: List<CityForecastUiModel>) : FavoritesContent
+        data class Success(val cities: List<FavoriteCityItem>) : FavoritesContent
         data class Error(val error: DomainError) : FavoritesContent
     }
 
@@ -111,19 +120,22 @@ class FavoritesViewModel @Inject constructor(
         getAllCitiesUseCase()
             .map { cities ->
                 cities
-                    .filter { it.favorite }
+                    .filter { it.favorite && it.name.isNotBlank() }
                     .map { city ->
-                        cityForecastUiMapper.map(
-                            city = city,
-                            isCurrentLocation = false,
-                            isHighTempAlertActive = false,
+                        FavoriteCityItem(
+                            cityKey = city.name,
+                            forecast = cityForecastUiMapper.map(
+                                city = city,
+                                isCurrentLocation = false,
+                                isHighTempAlertActive = false,
+                            ),
                         )
                     }
             }
             .onEach { favorites ->
                 hasLoadedOnce = true
                 val pendingCity = _pendingDeleteCity.value
-                if (pendingCity != null && favorites.none { it.cityName == pendingCity }) {
+                if (pendingCity != null && favorites.none { it.cityKey == pendingCity }) {
                     clearPendingDeleteTarget()
                 }
             }
@@ -150,6 +162,20 @@ class FavoritesViewModel @Inject constructor(
                     )
                 )
             }
+
+    private fun resolvePendingDeleteCityName(
+        content: FavoritesContent,
+        pendingCityKey: String?,
+    ): String? {
+        if (pendingCityKey == null) return null
+        if (content is FavoritesContent.Success) {
+            val matchingItem = content.cities.firstOrNull { it.cityKey == pendingCityKey }
+            if (matchingItem != null) {
+                return matchingItem.forecast.cityName
+            }
+        }
+        return pendingCityKey
+    }
 
     private fun clearPendingDeleteTarget() {
         pendingDeleteStore.clear()
