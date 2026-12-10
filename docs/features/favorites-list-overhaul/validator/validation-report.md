@@ -199,3 +199,43 @@ No blocking findings identified.
 ### 4. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
 
 N/A — Round #2 accepted and ready for `workflow-documenter`.
+
+
+---
+
+## Iteration 4 — PR #32 Review Round #2 (Level 4 Live Runtime Rerun)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Spec Contract**: `docs/features/favorites-list-overhaul/spec.md`
+> **PR Review Brief**: `docs/features/favorites-list-overhaul/validator/pr-review.md` (`## PR Review Round #2`)
+> **Iteration**: 4 (Level 4 live runtime rerun on `5c6525b`; Levels 1–3 passed in Iteration 3 with zero code changes since)
+
+---
+
+### 1. 4-Level Validation Matrix
+
+| Validation Level | Status (`PASS` / `FAIL` / `SKIPPED`) | Summary & Evidence |
+| :--- | :---: | :--- |
+| **1. PR Review Round #2 Findings 1–4 & Spec Integrity** | `PASS` | Carried forward from Iteration 3 (`5c6525b`; zero code changes since). |
+| **2. Security & Scope Discipline** | `PASS` | Carried forward from Iteration 3 (`5c6525b`); verified read-only worktree cleanliness. |
+| **3. Compiler Evidence, Lint & Architecture** | `PASS` | Carried forward from Iteration 3 (`5c6525b`; Gradle/Lint/Roborazzi intentionally not re-run per Level 4-only scope). |
+| **4. Runtime, Activity Recreation & Process Death (`@android-cli`)** | `PASS` | Executed full live runtime suite on freshly cold-booted `emulator-5554` (API `37`) with pre-installed Round `#2` `app-pre-debug.apk`. Verified identical immutable neutral `DayBaselinePalette` in OS Light (`uimode night no`) and OS Dark (`uimode night yes`) modes, Stitch 2-row `FavoriteItem` (`item.forecast` + per-city TalkBack `content-desc="Remove Mountain View from favorites"`), `Favorites -> FavoritesDetailScreen` (`item.cityKey`) -> `> 6s` wait (exceeding `WhileSubscribed(5_000L)`) -> `Back` smooth return with zero flicker/crash, `DeleteFavoriteConfirmationDialog` survival across Probe 4A (`PID 8245 -> 8245`) & Probe 4B (`PID 8245 -> killed=true -> 8478`) via `SavedStatePendingFavoriteDeleteStore` + `FavoriteCityItem` (`resolvePendingDeleteCityName`), post-`Cancel` zero dialog resurrection across Probe 4B (`PID 8478 -> killed=true -> 8653`), `Unmark -> FavoriteEmptyState` survival across Probe 4A (`PID 8653 -> 8653`) & Probe 4B (`PID 8653 -> killed=true -> 8929`), and `City` tab Favorite FAB Room SSOT sync (`content-desc="Add to favorites"`). `0` crashes (`AndroidRuntime:E`, `JavaBinder:E`) in `logcat`; hygiene reset verified (`always_finish_activities=0 | Night mode: no`). |
+
+---
+
+### 2. Level 4 Process Death & Recreation Matrix (Round #2 Live Rerun — `5c6525b`)
+
+| Screen / Destination & Active State | Probe 4A (Activity Recreation) | Probe 4B (LMK `am kill` + Recents) | Logcat & Restored UI Evidence |
+| :--- | :---: | :---: | :--- |
+| `DashboardScreens.Favorites` — OS Light & OS Dark neutral `DayBaselinePalette` (`"Mountain View"`) | N/A (visual/theme audit) | N/A (visual/theme audit) | `0` crashes; visually inspected screenshots in `uimode night no` & `yes` — identical `#F8F9FA`/`#FFFFFF`/`#1A1C1E` neutral theme, Stitch 2-row card (`few clouds`, `28.9°`, `content-desc="Remove Mountain View from favorites"`). |
+| `DashboardScreens.Favorites -> CityForecast("Mountain View") -> Back` (`> 6s` past `WhileSubscribed(5_000L)`) | N/A (nav flow) | N/A (nav flow) | `0` crashes (`AndroidRuntime:E`, `JavaBinder:E`); navigated via `item.cityKey` to `FavoritesDetailScreen` (`"City weather"`, `"Mountain View"`, `"Temperature: 28.9"`), waited `> 6s`, Back restored `List of Favorites` smoothly with zero flicker. |
+| `DashboardScreens.Favorites` — `DeleteFavoriteConfirmationDialog` open (`"Mountain View"`) | `PASS` (`PID 8245 -> 8245`) | `PASS` (`PID 8245 -> killed=true -> 8478`) | `0` crashes; exact dialog (`"Unmark city as favorite"`, `"Are you sure you want to unmark Mountain View as favorite?"`, `"Cancel"`, `"Unmark"`) survived verbatim via `SavedStatePendingFavoriteDeleteStore` + `FavoriteCityItem` (`resolvePendingDeleteCityName`). |
+| `DashboardScreens.Favorites` — Post-`Cancel` teardown (`FavoritesContent.Success` `"Mountain View"`) | Covered via 4A above | `PASS` (`PID 8478 -> killed=true -> 8653`) | `0` crashes; `List of Favorites` + `"Mountain View"` restored cleanly with **zero dialog resurrection**. |
+| `DashboardScreens.Favorites` — Post-`Unmark` (`FavoritesContent.Empty` / `FavoriteEmptyState`) | `PASS` (`PID 8653 -> 8653`) | `PASS` (`PID 8653 -> killed=true -> 8929`) | `0` crashes; `"There are no cities added as 'Favorite'"` + `"Tap the heart button on a city forecast to save it here."` survived verbatim; switching to `City` tab confirmed Favorite FAB synced to `content-desc="Add to favorites"`. |
+
+---
+
+### 3. Implementation Repair Brief (Required when Verdict is `revise` or `block`)
+
+N/A — Round `#2` Level 4 live runtime re-validation accepted with zero findings.
