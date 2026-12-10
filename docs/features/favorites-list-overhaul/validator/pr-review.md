@@ -72,3 +72,56 @@
   - Strengthen the 3 existing `@Test` methods to also verify:
     1. Exact untrimmed Room key preservation (`" Barcelona "` or similar / exact key passed through without corruption) while still ignoring blank strings, plus immediate `onDeleteDialogDismissed()` hiding a restored dialog *before* Room emits its first list (verified via a cold/pending flow or before first emission) and `savedStateHandle.keys().isEmpty()` after dismiss/confirm.
     2. After an error + `onRetry()` recovery into `Success`, unsubscribing past `5_000ms` (`WhileSubscribed` timeout) and re-subscribing does NOT flicker back to `Initial(isLoading = true)`.
+
+
+---
+
+## PR Review Round #2
+
+- **PR**: `#32` (`https://github.com/albertmartorell1975/MeteoMartoCompose/pull/32`)
+- **Base Commit Audited**: `399bf1e6faf939d034e5e12671ed45d2bfc33244`
+- **Reviewers**: `@albertmartorell1975` (OWNER) + `@coderabbitai[bot]` (explicitly opted in by developer)
+- **Trust Boundary & Scope Decisions Confirmed by Developer**:
+  - Keep the homogeneous 3-file persistence structure (`PendingFavoriteDeleteStore.kt`, `SavedStatePendingFavoriteDeleteStore.kt`, `FavoritesViewModelBindingModule.kt`) matching PR `#24` (`AuthEmailDraftStore`).
+  - Keep `spec.md`, `ui/designsystem/**`, `app/src/test/snapshots/**`, `CityForecastUiModel.kt`, `CityForecastUiMapper.kt`, `FavoriteItem.kt`, `FavoriteEmptyState.kt`, `DeleteFavoriteConfirmationDialog.kt`, `HomeNavGraph.kt`, and protected harness files untouched (`spec.md` CodeRabbit findings on `screen.png` and `validation-report.md` were verified as false positives caused by `.coderabbit.yaml` `path_filters`).
+  - Apply the simplest, zero-invention solution that covers every edge case cleanly.
+
+---
+
+### Finding 1 — Remove Blank Lines Between Interface Method Declarations (`PendingFavoriteDeleteStore.kt:8-13`)
+- **Source**: `@albertmartorell1975` (`id=4878438106`)
+- **Required Fix**: Remove the blank lines between `fun restore(): String?`, `fun save(cityName: String)`, and `fun clear()` in `PendingFavoriteDeleteStore.kt` (keep existing KDoc verbatim).
+
+### Finding 2 — Filter Blank City Names Upstream in `FavoritesViewModel` (`HomeNavGraph.kt:55` follow-up)
+- **Source**: `@albertmartorell1975` (`id=4878421461`)
+- **Required Fix**: Filter `.filter { it.favorite && it.name.isNotBlank() }` in `FavoritesViewModel.observeFavoritesStream()` so a corrupted Room row with a blank city name is never emitted to the UI, while keeping the defensive `if (cityName.isNotBlank())` guard in `HomeNavGraph.kt`.
+
+### Finding 3 — Preserve Exact Room Primary Key (`cityKey`) End-to-End Without Modifying `CityForecastUiModel` (`FavoritesViewModel.kt`, `FavoritesScreen.kt:119`)
+- **Sources**: `@coderabbitai[bot]` (`id=6287466340`, `id=4878541200`, Major / Minor Data Integrity) + developer confirmation (*"No suposem, hem de cobrir-ho — camí més simple, sense invents"*)
+- **Issue**: `CityForecastUiMapper.map(...)` trims `city.name` into `CityForecastUiModel.cityName`. If a Room row contains edge whitespace (e.g., `" Barcelona "`), `FavoritesScreen` passes the trimmed `"Barcelona"` to `onDeleteCityRequest`, `FavoritesViewModel` reconciles against the trimmed `cityName`, and `CityDao.removeCityAsFavorite("Barcelona")` fails to update `" Barcelona "`.
+- **Simplest Zero-Invention Fix**:
+  - Define a 2-field immutable wrapper nested inside `FavoritesViewModel`:
+    ```kotlin
+    data class FavoriteCityItem(
+        val cityKey: String,
+        val forecast: CityForecastUiModel,
+    )
+    ```
+    (No new files; zero KDoc authored in Stage 2; `CityForecastUiModel`, `CityForecastUiMapper`, `FavoriteItem`, and `DeleteFavoriteConfirmationDialog` remain 100% untouched.)
+  - Update `FavoritesContent.Success(val cities: List<FavoriteCityItem>)`.
+  - In `observeFavoritesStream()`:
+    - Filter `it.favorite && it.name.isNotBlank()`.
+    - Map each city to `FavoriteCityItem(cityKey = city.name, forecast = cityForecastUiMapper.map(city = city, isCurrentLocation = false, isHighTempAlertActive = false))`.
+    - Reconcile stale `_pendingDeleteCity` in `.onEach` against **`item.cityKey`** (`favorites.none { it.cityKey == pendingCity }`).
+  - Keep `UiState` unchanged (`content`, `isLoading`, `pendingDeleteCityName`):
+    - `_pendingDeleteCity` and `PendingFavoriteDeleteStore` continue storing the exact Room `cityKey`.
+    - Inside `combine(...)`, resolve `pendingDeleteCityName` as the matching `item.forecast.cityName` when `streamState.content is FavoritesContent.Success` (falling back to `pendingCityKey` before Room emits) — zero `.trim()` and zero `.takeIf` anywhere in `FavoritesViewModel.kt` or the store!
+  - In `FavoritesScreen.kt`:
+    - `LazyColumn` uses `key = { it.cityKey }`, renders `FavoriteItem(city = item.forecast, onClick = { onCityClick(item.cityKey) }, onDeleteClick = { onDeleteCityRequest(item.cityKey) }, ...)`.
+    - Update `FavoritesScreenSuccessPreview` to wrap its 3 preview `CityForecastUiModel` fixtures in `FavoritesViewModel.FavoriteCityItem(cityKey = ..., forecast = ...)`.
+
+### Finding 4 — Pure JVM Unit Test Coverage (`FavoritesViewModelTest.kt`)
+- **Budget**: Keep strictly **`3` cohesive pure-JVM `@Test` methods** (`0` net new `@Test`, Manual Fakes, `0` MockK, `0` Robolectric).
+- **Required Updates**:
+  - Test #1: Also include a blank-named favorite city (`"   "`) in Room to verify `.filter { it.favorite && it.name.isNotBlank() }` excludes it cleanly.
+  - Test #2: Put `" Barcelona "` in Room, assert `item.cityKey == " Barcelona "` and `item.forecast.cityName == "Barcelona"`, request deletion with `item.cityKey`, verify Process Death restoration survives Room reconciliation (NOT falsely cleared!), displays `"Barcelona"` in `state.pendingDeleteCityName`, and calls `RemoveCityAsFavoriteUseCase` with the exact `" Barcelona "` Room key on confirm.
