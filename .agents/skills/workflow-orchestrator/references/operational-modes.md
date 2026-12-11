@@ -23,12 +23,12 @@ Executes the feature pipeline through all roles until locally accepted:
    - Detects local `feature/*` branches whose PRs are already merged and removes them (`git branch -D feature/<old-id>`).
 3. **Common Base SHA**: Fixes `base_sha = $(git rev-parse origin/<base_branch>)`. All concurrent worktrees branch from this exact commit.
 4. **GitHub Issue Sync**: Reuses existing issue or creates `[<feature-id>] <title>`.
-5. **Pipeline Execution**: Spawns hydrated worktree (`.worktrees/impl-<id>`) and runs the 5-stage loop (`workflow-planner -> workflow-implementer -> workflow-validator -> workflow-documenter -> Stage 5 local atomic commits`), honoring any `require_review_after` human checkpoints configured in `feature_list.json` (or requested via prompt) before proceeding to subsequent stages.
+5. **Pipeline Execution**: Spawns a single hydrated worktree (`.worktrees/impl-<id>`) and runs the sequential loop (`workflow-planner -> workflow-implementer -> workflow-validator -> Stage 4 local atomic commits`), honoring any `require_review_after` human checkpoints configured in `feature_list.json` (or requested via prompt) before proceeding to subsequent stages.
 6. **Issue Evidence & CI Delivery**: Updates the issue body with verification evidence. Automatically executes clean push `git push -u origin feature/<feature-id>` and opens the structured evidence PR targeting `base_branch` (`develop` by default) with `BypassSandbox: true` so that GitHub Actions CI runs immediately (if any `git push` or `gh` command fails in the sandbox, retry immediately with `BypassSandbox: true` before falling back to a manual browser URL). In sequential mode, **stay on `feature/<feature-id>`** after PR publication (Parallel Wave mode keeps the root workspace on `<base_branch>`). Merging is 100% human-owned.
 
 ### Mode: `publish` (publicar) — GitHub PR Delivery
 Pushes validated commits and opens a Pull Request:
-1. **Acceptance Gate**: Requires `status === "accepted"` in `feature_list.json` and existing `validation-report.md`. Status `"passing"` is strictly refused.
+1. **Acceptance Gate**: Requires `status === "accepted"` or `status === "accepted_override"` in `feature_list.json` and existing `validation-report.md` (recording either Validator `ACCEPT` or explicit `Human Override`). Status `"passing"` is strictly refused.
 2. **Push Gate**: Requires explicit push permission granted by the user in the current run (default is denied).
 3. **PR Publication**: Runs `git push -u origin feature/<feature-id>`, reuses or creates the PR targeting `base_branch` (`develop`), and formats the body with structured evidence per `@git-governance` using `BypassSandbox: true` (always retry with `BypassSandbox: true` if sandboxed network/credential access fails before falling back to a manual browser URL).
 4. **Never Merge**: Autonomous merging (`gh pr merge`) is strictly prohibited.
@@ -38,7 +38,7 @@ Pushes validated commits and opens a Pull Request:
 Processes developer review comments on an open Pull Request across 1 or $N$ rounds without polluting the root workspace:
 1. **Target Check**: `feature/<feature-id>` exists and has an open PR targeting `base_branch` (`develop`).
 2. **Feedback Extraction**: Fetch reviews, inline diff comments, and PR conversation comments newer than the latest branch commit via `gh api` (self-authored `COMMENTED` reviews count).
-3. **Repair Round (No Planner)**: Persist `## PR Review Round #N` in `pr-review.md`, rehydrate the implementer worktree, run `Implementer -> Validator -> Documenter`, push the delta, and restore `accepted`. Contract changes to `spec.md` are escalated, never applied.
+3. **Repair Round (No Planner)**: Persist `## PR Review Round #N` in `pr-review.md`, rehydrate `.worktrees/impl-<id>`, run `Implementer -> Validator` (with Fast Path when eligible), consolidate, push the delta, and restore `accepted`. Contract changes to `spec.md` are escalated, never applied.
 
 Full procedure, `gh api` endpoints, and the self-authored PR rule: **[PR Review Loop](pr-review-loop.md)**.
 
@@ -48,9 +48,9 @@ Full procedure, `gh api` endpoints, and the self-authored PR rule: **[PR Review 
 
 Checked before `execute` or `publish` is allowed to mutate anything (`plan` evaluates these read-only):
 
-1. **Dependencies Accepted, PR-Clean & Merged**: Every direct and transitive `depends_on` id is `accepted`, has no pending PR feedback (`pending_pr_review == false`), and its PR is merged into `base_branch`. Otherwise the dependent feature is blocked/skipped (see [PR Review Loop](pr-review-loop.md), Section 2).
+1. **Dependencies Accepted, PR-Clean & Merged**: Every direct and transitive `depends_on` id is `accepted` or `accepted_override`, has no pending PR feedback (`pending_pr_review == false`), and its PR is merged into `base_branch`. Otherwise the dependent feature is blocked/skipped (see [PR Review Loop](pr-review-loop.md), Section 2).
 2. **Clean Base**: `git status --porcelain -uno` returns empty `""`, no merge or rebase in progress, and `base_branch` is fetched and fast-forwarded to match `origin/<base_branch>`.
-3. **Permissions**: `gh auth status` succeeds when targeting GitHub. Push permission is granted for `accepted` feature branches; merging is strictly prohibited.
+3. **Permissions**: `gh auth status` succeeds when targeting GitHub. Push permission is granted for `accepted` or `accepted_override` feature branches; merging is strictly prohibited.
 4. **Independent Hydrated Environments**: One worktree per feature, hydrated with `local.properties` (with `sdk.dir`), `.env`, and uncommitted properties.
 
 ---
@@ -64,7 +64,7 @@ Per feature, report:
 - `complexity`: `low` | `medium` | `high` | `unset (pending planner)` (permissive fallback `medium` if executing a legacy spec without it).
 - `session`: provider session command (e.g., `gemini`, `claude`, `opencode run --dir <worktree>`) or `none` in plan mode.
 - `branch`: `feature/<id> @ <base_sha>`.
-- `status`: `blocked`, `planned`, `in_progress`, `passing`, `accepted`, `published`, `refused`.
+- `status`: `blocked`, `planned`, `in_progress`, `passing`, `needs_human_review`, `accepted`, `accepted_override`, `published`, `refused`.
 - `commit`: atomic commit hashes or `none`.
 - `evidence`: validation summary and test counts.
 - `pr`: PR URL when published/existing, otherwise `none`.

@@ -8,15 +8,15 @@
       "sourceType": "github"
     },
     "agent-safety-hooks": {
-      "commit": "1c1f5702d699edf6ba786badb6e0bc3238442918",
-      "computedHash": "c86d4fe973070c3c3a29b8b123461b94663eacb813384440ab681f2f13c9fa4a",
+      "commit": "e172c072b3238a4d14a8abdb13791234c8b4ecd9",
+      "computedHash": "94418cd800898e16bb6bdeb438e26922a302ace429a679b63cf782353c0a16f9",
       "skillPath": ".agents/skills/agent-safety-hooks/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "ai-context-exclusion": {
-      "commit": "1c1f5702d699edf6ba786badb6e0bc3238442918",
-      "computedHash": "40d50cd7bc5b2008eeeb43826908b905e3ef3c97a2a483b2a8f27d24495e472e",
+      "commit": "1684671efbbad944ab51cbdb0e95a1963ce04a34",
+      "computedHash": "0194f55c33f2a8464b1798b2d0c2ac0ccb0a7a7137389c6bc09c571aa05bff9d",
       "skillPath": ".agents/skills/ai-context-exclusion/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
@@ -106,23 +106,23 @@
       "sourceType": "github"
     },
     "firebase-auth-basics": {
-      "commit": "92d19dfda543b5cc2ab12390f4446645d1a3308f",
+      "commit": "1684671efbbad944ab51cbdb0e95a1963ce04a34",
       "computedHash": "332057d4c8082e965a09a6bd096034f95e78266d7b1b49fe6d0cc6321f65c750",
-      "skillPath": ".agents/skills/firebase-auth-basics/SKILL.md",
+      "skillPath": ".agents/catalog/firebase-auth-basics/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "firebase-basics": {
-      "commit": "92d19dfda543b5cc2ab12390f4446645d1a3308f",
+      "commit": "1684671efbbad944ab51cbdb0e95a1963ce04a34",
       "computedHash": "a3195f544d92cda802ab7e702d148ff2e7996edc1d2a11770f574607f98eb7a5",
-      "skillPath": ".agents/skills/firebase-basics/SKILL.md",
+      "skillPath": ".agents/catalog/firebase-basics/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "firebase-remote-config-basics": {
-      "commit": "92d19dfda543b5cc2ab12390f4446645d1a3308f",
+      "commit": "1684671efbbad944ab51cbdb0e95a1963ce04a34",
       "computedHash": "857db40ac0bf4baa65844f27311f05d22e6953c500c8961b2b7016c629c6816a",
-      "skillPath": ".agents/skills/firebase-remote-config-basics/SKILL.md",
+      "skillPath": ".agents/catalog/firebase-remote-config-basics/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
@@ -134,15 +134,15 @@
       "sourceType": "github"
     },
     "git-governance": {
-      "commit": "bc79742523d8b4f6849666a0e5399e1f0c3bf03c",
-      "computedHash": "d417e9b03996c40f4559a41dab143a9a7de76891a09a387693ea5aeaf6522c9c",
+      "commit": "1684671efbbad944ab51cbdb0e95a1963ce04a34",
+      "computedHash": "20fea2f8146ee8b78ff0e505ce17ad7f197725b4514b434c310e62ec5c37eacd",
       "skillPath": ".agents/skills/git-governance/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "harness-starter": {
-      "commit": "f2c424dd697091fd9d5a6c9ec98b22db78d83423",
-      "computedHash": "45b0ab3a44207f181285fb95c631820d27597ac41209f7228608d769edfe1003",
+      "commit": "2e01bde395cdcacb63c1170172ab826813db7de7",
+      "computedHash": "b15980036dd2143d9b341aaec5bea969b4ce9479de7108d37c78b226b81a7415",
       "skillPath": ".agents/skills/harness-starter/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
@@ -169,8 +169,8 @@
       "sourceType": "github"
     },
     "kotlin-style": {
-      "commit": "92d19dfda543b5cc2ab12390f4446645d1a3308f",
-      "computedHash": "a9dd0604c2279e491d82ab519b313a5ac74578449309f51569ecf28df646a903",
+      "commit": "1684671efbbad944ab51cbdb0e95a1963ce04a34",
+      "computedHash": "5a32f39c9d2efeec86f4a5d2e06b11b95adb28b34a63f677d741943cb70cf1ec",
       "skillPath": ".agents/skills/kotlin-style/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
@@ -182,13 +182,6 @@
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
-    "navigation-3": {
-      "commit": "92d19dfda543b5cc2ab12390f4446645d1a3308f",
-      "computedHash": "80b705e12b308f358645025119cc35bb74a399d21757f730459fff44741d7589",
-      "skillPath": ".agents/skills/navigation-3/SKILL.md",
-      "source": "albertmartorell1975/android-ai-workflow-foundation",
-      "sourceType": "github"
-    },
     "repository-pattern-governance": {
       "commit": "c6c3b113a182b1130887adb8eb33d3d461c1c922",
       "computedHash": "e82575c191b96a05c92d37c295fab8e027d9967c2ea907ceba8e0a7f25f52bc3",
@@ -197,8 +190,8 @@
       "sourceType": "github"
     },
     "room-schema-governance": {
-      "commit": "d91497f7e6692ed36783c496c2acfaa702cc43c4",
-      "computedHash": "75af1a885ca6161dd10924ac119717b4127cef4029faee9331efc4e71c8d8234",
+      "commit": "1684671efbbad944ab51cbdb0e95a1963ce04a34",
+      "computedHash": "3884707688c287c7f0ba04b1242c30251f204552174a032f4a09d1fdac50e5d0",
       "skillPath": ".agents/skills/room-schema-governance/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
@@ -211,50 +204,43 @@
       "sourceType": "github"
     },
     "viewmodel-architecture-governance": {
-      "commit": "ff0fb77b75562f582bafe68134f1ff7cedecd6f5",
-      "computedHash": "f28634ba623b28a96285dfde25d617acb87189a0d89943d09fe3e885e2e09dd2",
+      "commit": "1684671efbbad944ab51cbdb0e95a1963ce04a34",
+      "computedHash": "3e4b6b5d330281b14adcaf468fbdd9b43a7984edb05443d3282d1366ce5710e5",
       "skillPath": ".agents/skills/viewmodel-architecture-governance/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
-    "workflow-documenter": {
-      "commit": "0e0347c2c89d067a577f111b8c1deb73f2032e4c",
-      "computedHash": "7643df442b920bac9bf41577899f84e5711672b5ab325c29f514682349157120",
-      "skillPath": ".agents/skills/workflow-documenter/SKILL.md",
-      "source": "albertmartorell1975/android-ai-workflow-foundation",
-      "sourceType": "github"
-    },
     "workflow-implementer": {
-      "commit": "e57094dfc9f8f9c8a3395fd9176ffcbec9ed4e70",
-      "computedHash": "738d5aaa8f25742e5bc974c558cd17836c08fddd0317a5978c82f130ae402548",
+      "commit": "e172c072b3238a4d14a8abdb13791234c8b4ecd9",
+      "computedHash": "3a96dff9535e4ac04c623898449107310c86c3dcf88ecba0f3e1ae9b098512b5",
       "skillPath": ".agents/skills/workflow-implementer/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "workflow-initializer": {
-      "commit": "1c1f5702d699edf6ba786badb6e0bc3238442918",
-      "computedHash": "dc0f22509ad79aa31c9a2d5be23efd4c2a954e289603398791be57e026f9c054",
+      "commit": "2e01bde395cdcacb63c1170172ab826813db7de7",
+      "computedHash": "d2dcffc9bb0b9c1648dc0aa3405d1e6296f70deb41de06851ccc177d984be75f",
       "skillPath": ".agents/skills/workflow-initializer/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "workflow-orchestrator": {
-      "commit": "f2c424dd697091fd9d5a6c9ec98b22db78d83423",
-      "computedHash": "db756a3e01c0399d892cbecba5077301c953c1eb3ad89af133fa48e89043c35a",
+      "commit": "e172c072b3238a4d14a8abdb13791234c8b4ecd9",
+      "computedHash": "c5953f3d8aa9a0f1760400b256dc309f1dbc24a46cb9d5485d6903faaf798480",
       "skillPath": ".agents/skills/workflow-orchestrator/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "workflow-planner": {
-      "commit": "f2c424dd697091fd9d5a6c9ec98b22db78d83423",
-      "computedHash": "d122376ee4e3d7c61a4c521acec67e6fa446eb640c3683fc7e7d21898f45031d",
+      "commit": "1684671efbbad944ab51cbdb0e95a1963ce04a34",
+      "computedHash": "955d4a13d706350e45b0876f4810706f5c67a2239e09d692036b0f524806ad4a",
       "skillPath": ".agents/skills/workflow-planner/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "workflow-validator": {
-      "commit": "bc79742523d8b4f6849666a0e5399e1f0c3bf03c",
-      "computedHash": "8fca003dc20da274f068274921d7a038b6d40eb287f3e22cc640b52011d4eae9",
+      "commit": "2e01bde395cdcacb63c1170172ab826813db7de7",
+      "computedHash": "3bb70ddaf648fe7b4de3a712da961fb5513ed158738f40d658f342f3c06a4ec4",
       "skillPath": ".agents/skills/workflow-validator/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
