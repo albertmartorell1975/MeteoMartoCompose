@@ -3,7 +3,6 @@ package com.martorell.albert.meteomartocompose.framework.notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.TaskStackBuilder
 import android.content.Context
 import android.content.Intent
 import android.util.Log
@@ -48,23 +47,22 @@ class NotificationServiceImpl @Inject constructor(
         val title = context.getString(R.string.high_temp_notif_title)
         val content = context.getString(R.string.high_temp_notif_content, temperature)
 
-        // Create the deep link intent
         val deepLinkUri = "${AppConstants.DEEP_LINK_BASE}/$temperature".toUri()
         val deepLinkIntent = Intent(
             Intent.ACTION_VIEW,
             deepLinkUri,
             context,
-            MainActivity::class.java
-        )
-
-        // Use TaskStackBuilder to ensure back navigation works correctly
-        val pendingIntent = TaskStackBuilder.create(context).run {
-            addNextIntentWithParentStack(deepLinkIntent)
-            getPendingIntent(
-                0,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            MainActivity::class.java,
+        ).apply {
+            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
         }
+
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            AppConstants.NOTIFICATION_ID,
+            deepLinkIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
 
         val notification = NotificationCompat.Builder(context, AppConstants.NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
