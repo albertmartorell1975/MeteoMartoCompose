@@ -6,7 +6,7 @@
 * **`id`:** `high-temp-alert-screen-overhaul`
 * **`area`:** `alerts`
 * **`depends_on`:** `["city-forecast-screen-and-error-ui"]` (`accepted` and merged into `feature/MM-02-design-system`)
-* **`status`:** `in_progress`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Bounded single-screen UI overhaul (`HighTemperatureAlertScreen` / `HighTemperatureAlertContent` under `ExtremeAlertPalette`) paired with `MainActivity.onNewIntent` deep-link sanitization, `DialogWindowProvider` system-bar polarity, `AppShellState` palette mapping, and `NotificationServiceImpl` `singleTop` `PendingIntent` alignment; zero `:domain`, `:data`, `:usecases`, Room schema, DI, or Design System (`ui/designsystem/**`) changes.
 * **Execution Model Guidance (Stages 2–6):** Safe to switch to a mid-tier model before approving Stages 2–6, or keep a top-tier model for extra margin on `MainActivity.onNewIntent` intent-security hardening and live `DialogWindowProvider` edge-to-edge verification.
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -161,13 +161,13 @@ No persistence changes required (Room `isAlertNotified` persistence and non-dest
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `DESIGN.md`, `android-intent-security`, `compose-state-hoisting`, `compose-side-effects`, `edge-to-edge`, and `testing-setup`. Confirm zero edits to `:domain`, `:data`, `:usecases`, `ui/designsystem/**`, `app/src/test/snapshots/**`, `AndroidManifest.xml`, `CheckTemperatureThresholdUseCase.kt`, `CityWeatherViewModel.kt`, or `CityWeatherScreen.kt`.
-- [ ] **Intent Security & Deep-Link Validator (`:app` — `ui/navigation/AlertDeepLinkValidator.kt`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `DESIGN.md`, `android-intent-security`, `compose-state-hoisting`, `compose-side-effects`, `edge-to-edge`, and `testing-setup`. Confirm zero edits to `:domain`, `:data`, `:usecases`, `ui/designsystem/**`, `app/src/test/snapshots/**`, `AndroidManifest.xml`, `CheckTemperatureThresholdUseCase.kt`, `CityWeatherViewModel.kt`, or `CityWeatherScreen.kt`.
+- [x] **Intent Security & Deep-Link Validator (`:app` — `ui/navigation/AlertDeepLinkValidator.kt`):**
   - Create `internal object AlertDeepLinkValidator` (no KDoc; `internal` helper) with:
     - Pure Kotlin `internal fun parseAlertTemperature(action: String?, scheme: String?, host: String?, pathSegments: List<String>?): Double?` verifying `action == ACTION_VIEW`, `scheme == AppConstants.DEEP_LINK_SCHEME`, `host == AppConstants.DEEP_LINK_HOST_ALERT`, `pathSegments?.size == 2 && pathSegments[0] == AppConstants.DEEP_LINK_PATH_HIGH_TEMP`, `parsed.isFinite()`, `parsed in RemoteConfigMapper.MIN_TEMP_LIMIT..RemoteConfigMapper.MAX_TEMP_LIMIT`, and normalizing `-0.0` to `0.0`.
     - `fun sanitizeIncomingIntent(intent: Intent?, context: Context): Intent`: if `intent` is null return `neutralIntent(context)`; if `intent.action == Intent.ACTION_VIEW` or `intent.data?.scheme == AppConstants.DEEP_LINK_SCHEME`, parse temperature via `parseAlertTemperature(...)` — on valid temperature return a fresh explicit `Intent(Intent.ACTION_VIEW, "${AppConstants.DEEP_LINK_BASE}/$temperature".toUri(), context, MainActivity::class.java)` with zero untrusted extras/flags/URI grants, else return `neutralIntent(context)`; for non-deep-link launcher intents return `intent` unchanged.
     - `fun isAlertDeepLink(intent: Intent?): Boolean` and `fun neutralIntent(context: Context): Intent` (explicit `MainActivity`, `Intent.ACTION_MAIN`, zero data/extras/flags).
-- [ ] **Warm & Cold Deep-Link Hardening (`:app` — `MainActivity.kt` & `NotificationServiceImpl.kt`):**
+- [x] **Warm & Cold Deep-Link Hardening (`:app` — `MainActivity.kt` & `NotificationServiceImpl.kt`):**
   - In `MainActivity.kt`:
     - Add `private val pendingDeepLinks = Channel<Intent>(Channel.CONFLATED)` and `private val deepLinkIntents = pendingDeepLinks.receiveAsFlow()`.
     - In `onCreate(savedInstanceState: Bundle?)` (after `installSplashScreen()` and `super.onCreate(savedInstanceState)`): sanitize `intent` via `AlertDeepLinkValidator.sanitizeIncomingIntent(intent, this)`; if `savedInstanceState == null && AlertDeepLinkValidator.isAlertDeepLink(sanitizedIntent)`, call `pendingDeepLinks.trySend(sanitizedIntent)` and `setIntent(AlertDeepLinkValidator.neutralIntent(this))`; otherwise `setIntent(sanitizedIntent)`.
@@ -175,19 +175,19 @@ No persistence changes required (Room `isAlertNotified` persistence and non-dest
     - Override `onNewIntent(intent: Intent)`: call `super.onNewIntent(intent)`, sanitize `val sanitizedIntent = AlertDeepLinkValidator.sanitizeIncomingIntent(intent, this)`, call `setIntent(sanitizedIntent)`, and if `AlertDeepLinkValidator.isAlertDeepLink(sanitizedIntent)`, call `pendingDeepLinks.trySend(sanitizedIntent)`.
   - In `NotificationServiceImpl.kt`:
     - Replace `TaskStackBuilder` with explicit `Intent(Intent.ACTION_VIEW, deepLinkUri, context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_SINGLE_TOP }` and `PendingIntent.getActivity(context, AppConstants.NOTIFICATION_ID, deepLinkIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)`; remove unused `TaskStackBuilder` import.
-- [ ] **Navigation Shell & Dialog System Bar Polarity (`:app` — `ui/navigation/`):**
+- [x] **Navigation Shell & Dialog System Bar Polarity (`:app` — `ui/navigation/`):**
   - In `AppShellState.kt`: add `ShellPaletteSource.EXTREME_ALERT` and `ShellDestination.HighTemperatureAlert`; classify `destination.hasRoute<DashboardScreens.HighTemperatureAlert>()` -> `ShellDestination.HighTemperatureAlert`; map `resolveConfig(ShellDestination.HighTemperatureAlert)` -> `AppShellConfig(paletteSource = ShellPaletteSource.EXTREME_ALERT)` and `isTopLevelRouteSelected` -> `false`.
   - In `AppState.kt`: add `fun handleDeepLink(intent: Intent): Boolean` checking `dashboardBackStackEntryOrNull(navController.currentBackStackEntry) != null` before returning `navController.handleDeepLink(intent)`.
   - In `Navigation.kt`: add optional parameter `deepLinkIntents: Flow<Intent> = emptyFlow()` to `Navigation(...)` and pass to `NavigationShell(...)`; map `ShellPaletteSource.EXTREME_ALERT -> ExtremeAlertPalette` in `activeShellPalette`; inside `NavigationShell`, collect `deepLinkIntents` inside `LaunchedEffect(appState, deepLinkIntents, lifecycleOwner)` + `lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED)` invoking `appState.handleDeepLink(intent)`.
   - In `SystemBarAppearanceEffect.kt`: resolve `val dialogWindow = (view.parent as? DialogWindowProvider)?.window` and `val window = dialogWindow ?: view.context.findActivity()?.window ?: return@SideEffect`, apply `isAppearanceLightStatusBars = isLight` & `isAppearanceLightNavigationBars = isLight`, and set `dialogWindow?.isNavigationBarContrastEnforced = false`.
-- [ ] **UI / Presentation (`:app` — `HighTemperatureAlertScreen.kt` & `strings.xml`):**
+- [x] **UI / Presentation (`:app` — `HighTemperatureAlertScreen.kt` & `strings.xml`):**
   - Add `<string name="close_high_temp_alert">Close alert</string>` to `app/src/main/res/values/strings.xml`.
   - Refactor `HighTemperatureAlertScreen.kt` into:
     - Public `HighTemperatureAlertScreen(temperature: Double, onDismiss: () -> Unit, modifier: Modifier = Modifier)` wrapping `HighTemperatureAlertContent` inside `MeteoMartoTheme(palette = ExtremeAlertPalette)` and invoking `SystemBarAppearanceEffect(isLight = MeteoMartoTheme.colors.isLight)`.
     - Public stateless `HighTemperatureAlertContent(temperature: Double, onDismiss: () -> Unit, modifier: Modifier = Modifier)` wrapped in `MeteoMartoTheme(palette = ExtremeAlertPalette)` implementing the Stitch layout: edge-to-edge cached crimson radial backdrop (`drawWithCache` using `FndColors` tokens only, zero `Color(0x...)`), `safeDrawingPadding()` outer column, top header row (`METEO MARTO` `LabelMedium` + circular `48dp` Close button on `errorContainer` using `R.string.close_high_temp_alert`), scrollable centered body (`maxContentWidth`) with soft halo + `R.drawable.ic_warning` (`80.dp`, `R.string.high_temp_alert_icon_description`), `MmText.HeadlineLarge` title, `MmText.BodyLarge` locale-formatted temperature (normalizing `-0.0` to `0.0`), and `MmPrimaryButton` (`Understood`).
     - Stateless `@MmPreview` + `@MmDevicePreview` `HighTemperatureAlertContentPreview()` rendering `HighTemperatureAlertContent(temperature = 35.5, onDismiss = {})`.
   - Do NOT author KDoc on new/modified public symbols during Stage 2 (deferred strictly to Stage 4 `workflow-documenter`).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: Max `1–3` `@Test` per class; strictly **`+2` net new `@Test` methods** (`0–6` feature cap; pure JVM only, `0` MockK, `0` Robolectric, `0` cross-layer duplication).
   - *Planned `*Test.kt` files*:
     1. `app/src/test/java/com/martorell/albert/meteomartocompose/ui/navigation/AppShellStateTest.kt` — **modify** (`0` net new `@Test`; keeps `2` `@Test` total): strengthen `@Test` #1 to assert `ShellDestination.HighTemperatureAlert` maps to `AppShellConfig(paletteSource = ShellPaletteSource.EXTREME_ALERT)` with `isTopLevelRouteSelected == false`.
@@ -195,7 +195,7 @@ No persistence changes required (Room `isAlertNotified` persistence and non-dest
        - `@Test` 1: `parseAlertTemperature accepts valid meteomarto alert URIs and normalizes negative zero` (verifies `38.5`, `-100.0`, `100.0`, `-0.0` -> `0.0`).
        - `@Test` 2: `parseAlertTemperature rejects invalid action scheme host path non-numeric non-finite and out-of-range values` (verifies wrong action, wrong scheme/host, wrong/missing/extra path segment, `"abc"`, `"NaN"`, `"Infinity"`, `"-Infinity"`, `"-100.1"`, `"100.1"` all return `null`).
     3. *Existing Regression Tests Preserved (`0` edits)*: `CheckTemperatureThresholdUseCaseTest` (`3` `@Test`), `CityWeatherViewModelTest` (`3` `@Test`), `TemperatureCheckCoordinatorTest` (`3` `@Test`).
-- [ ] **Compiler Self-Verification (MANDATORY — JDK 21):**
+- [x] **Compiler Self-Verification (MANDATORY — JDK 21):**
   - `./gradlew assemblePreDebug --no-daemon` (verify full Hilt DI graph, resources, Manifest, APK, `0` compiler warnings on touched/new files).
   - `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`:app:testPreDebugUnitTest` `100/100` = `40` pure JVM + `60` Roborazzi previews, `0` lint warnings on touched/new files).
   - `./gradlew :domain:test :usecases:test :data:test --no-daemon` (`1/1`, `3/3`, `3/3` = `7/7`, total `47` pure JVM unit tests across all modules).
@@ -206,13 +206,13 @@ No persistence changes required (Room `isAlertNotified` persistence and non-dest
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `high-temp-alert-screen-overhaul` scope (`WIP=1`) and `CONSTRAINTS.md` (`0` edits to `:domain`, `:data`, `:usecases`, `ui/designsystem/**`, `app/src/test/snapshots/**`, `AndroidManifest.xml`, `CheckTemperatureThresholdUseCase.kt`, `CityWeatherViewModel.kt`, `CityWeatherScreen.kt`, or hardcoded `35°C` / `Color(0x...)` literals).
-- [ ] All 6 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (Stitch `ExtremeAlertPalette` layout + `ic_warning.webp`, stateless `HighTemperatureAlertContent` hoisting, `DialogWindowProvider` white system-bar icons, cold & warm `singleTop` `onNewIntent` deep-link delivery, auth-gating on `SubGraphs.Auth`, malformed/non-finite URI rejection, and zero alert resurrection after dismissal).
-- [ ] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #18 Process Death) and `android-intent-security` rules (`setIntent` + unified `onCreate`/`onNewIntent` sanitization, stripped extras/flags, explicit `PendingIntent.FLAG_IMMUTABLE`, zero auth bypass) are respected.
-- [ ] `@compiler` verification evidence is independently re-run and valid (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug`, uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks`); pure JVM unit tests (`AlertDeepLinkValidatorTest` `2/2`, `AppShellStateTest` `2/2`, plus untouched `CheckTemperatureThresholdUseCaseTest` `3/3`, `CityWeatherViewModelTest` `3/3`, `TemperatureCheckCoordinatorTest` `3/3`) audit as `KEEP` within strict budgets (`0` MockK, `0` Robolectric).
-- [ ] On an active emulator (`emulator-5554`), Level 4 verifies:
+- [x] Implementation stays strictly within `high-temp-alert-screen-overhaul` scope (`WIP=1`) and `CONSTRAINTS.md` (`0` edits to `:domain`, `:data`, `:usecases`, `ui/designsystem/**`, `app/src/test/snapshots/**`, `AndroidManifest.xml`, `CheckTemperatureThresholdUseCase.kt`, `CityWeatherViewModel.kt`, `CityWeatherScreen.kt`, or hardcoded `35°C` / `Color(0x...)` literals).
+- [x] All 6 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (Stitch `ExtremeAlertPalette` layout + `ic_warning.webp`, stateless `HighTemperatureAlertContent` hoisting, `DialogWindowProvider` white system-bar icons, cold & warm `singleTop` `onNewIntent` deep-link delivery, auth-gating on `SubGraphs.Auth`, malformed/non-finite URI rejection, and zero alert resurrection after dismissal).
+- [x] Clean Architecture & SOLID invariants (`architecture-solid-audit.md`, all 18 Triggers incl. Trigger #18 Process Death) and `android-intent-security` rules (`setIntent` + unified `onCreate`/`onNewIntent` sanitization, stripped extras/flags, explicit `PendingIntent.FLAG_IMMUTABLE`, zero auth bypass) are respected.
+- [x] `@compiler` verification evidence is independently re-run and valid (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug`, uncached `:app:verifyRoborazziPreDebug :domain:test :usecases:test :data:test --rerun-tasks`); pure JVM unit tests (`AlertDeepLinkValidatorTest` `2/2`, `AppShellStateTest` `2/2`, plus untouched `CheckTemperatureThresholdUseCaseTest` `3/3`, `CityWeatherViewModelTest` `3/3`, `TemperatureCheckCoordinatorTest` `3/3`) audit as `KEEP` within strict budgets (`0` MockK, `0` Robolectric).
+- [x] On an active emulator (`emulator-5554`), Level 4 verifies:
   1. Unauthenticated cold & warm `meteomarto://alert/high-temperature/38.5` deep links are blocked cleanly on `AuthScreens.Login` (zero auth bypass).
   2. Authenticated cold & warm `singleTop` `onNewIntent` `meteomarto://alert/high-temperature/38.5` and `.../39.2` (from `CityForecast`, `Favorites`, and already-open `HighTemperatureAlert(38.5)`) deliver in-place, rendering Stitch `ExtremeAlertPalette` + `ic_warning.webp` identically in OS Light & OS Dark modes with white status/nav bar icons and unclipped `200%` `font_scale` scroll.
   3. Malformed deep links (`.../abc`, `.../NaN`, `.../999999`) produce zero crashes or `NaN°C` UI.
   4. Probes 4A (`always_finish_activities = 1 -> 0`) and 4B (`KEYCODE_HOME` -> `am kill` -> Recents restore, `PID_AFTER != PID_BEFORE`) pass while `HighTemperatureAlert(39.2)` is open, AND after dismissing via `"Understood"` / Close (`X`) confirm zero resurrection on subsequent Probe 4B.
-- [ ] Structured validation report written to `docs/features/high-temp-alert-screen-overhaul/validator/validation-report.md`.
+- [x] Structured validation report written to `docs/features/high-temp-alert-screen-overhaul/validator/validation-report.md`.
