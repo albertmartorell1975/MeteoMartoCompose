@@ -58,15 +58,15 @@ internal object AlertDeepLinkValidator {
         )
     }
 
-    fun isAlertDeepLink(intent: Intent?): Boolean {
-        if (intent == null) return false
+    fun parseAlertTemperature(intent: Intent?): Double? {
+        if (intent == null) return null
         val data = intent.data
         return parseAlertTemperature(
             action = intent.action,
             scheme = data?.scheme,
             host = data?.host,
             pathSegments = data?.pathSegments,
-        ) != null
+        )
     }
 
     fun neutralIntent(context: Context): Intent =

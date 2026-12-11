@@ -1,6 +1,5 @@
 package com.martorell.albert.meteomartocompose.ui.navigation
 
-import android.content.Intent
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
@@ -116,29 +115,21 @@ class AppState(
     }
 
     /**
-     * Validates and dispatches an incoming deep-link [intent] only while the user is inside [SubGraphs.Dashboard].
-     * Routes verified high-temperature alerts over [DashboardScreens.CityForecast] with `launchSingleTop`, returning `false` when unauthenticated.
+     * Routes a validated alert [temperature] in degrees Celsius to [DashboardScreens.HighTemperatureAlert]
+     * only when [SubGraphs.Dashboard] is active, popping up to [DashboardScreens.CityForecast] with `launchSingleTop`.
+     * Returns `false` without navigating when the user is unauthenticated.
      */
-    fun handleDeepLink(intent: Intent): Boolean {
+    fun handleAlertDeepLink(temperature: Double): Boolean {
         if (dashboardBackStackEntryOrNull(navController.currentBackStackEntry) == null) {
             return false
         }
-        val alertTemperature = AlertDeepLinkValidator.parseAlertTemperature(
-            action = intent.action,
-            scheme = intent.data?.scheme,
-            host = intent.data?.host,
-            pathSegments = intent.data?.pathSegments,
-        )
-        if (alertTemperature != null) {
-            navController.navigate(DashboardScreens.HighTemperatureAlert(alertTemperature)) {
-                popUpTo<DashboardScreens.CityForecast> {
-                    inclusive = false
-                }
-                launchSingleTop = true
+        navController.navigate(DashboardScreens.HighTemperatureAlert(temperature)) {
+            popUpTo(DashboardScreens.CityForecast()) {
+                inclusive = false
             }
-            return true
+            launchSingleTop = true
         }
-        return navController.handleDeepLink(intent)
+        return true
     }
 
     fun navigateUp() {
