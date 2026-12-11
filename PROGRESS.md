@@ -7,7 +7,7 @@
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
 - Active / next ready feature: `none` (`foundation-v3-harness-migration` accepted; PR pending merge into `feature/MM-02-design-system`)
 - Open PRs / blockers: `none` (ready for `feature/foundation-v3-harness-migration` PR -> `feature/MM-02-design-system`, followed by branch regression)
-- Last verified: `2026-12-11 @ 1539afe`
+- Last verified: `2026-12-11 @ f27c71a`
 
 ## Active Handoff
 
@@ -19,7 +19,7 @@
 
 | Date | Feature | Status / PR | SHA | Key Summary |
 | :--- | :--- | :--- | :--- | :--- |
-| `2026-12-11` | `foundation-v3-harness-migration` | `accepted (PR #35)` | `1539afe` | Migrated harness to Foundation v3.0.1 (single worktree, inline KDoc, `static-audit.mjs`, linear $O(n)$ size hooks, compact board). |
+| `2026-12-11` | `foundation-v3-harness-migration` | `accepted (PR #35)` | `f27c71a` | Migrated harness to Foundation v3.0.2 (single worktree, inline KDoc, `static-audit.mjs`, linear $O(n)$ size hooks, compact board). |
 | `2026-12-11` | `high-temp-alert-screen-overhaul` | `accepted (PR #34)` | `62e49ed` | Aligned `HighTemperatureAlertScreen` with `ExtremeAlertPalette`, hardened deep-link validation & `MainViewModel` conflation. |
 | `2026-12-10` | `favorites-list-overhaul` | `accepted (PR #32)` | `79e1e8f` | Rebuilt neutral `FavoritesScreen`, atmospheric `FavoriteItem`, and empty state. |
 | `2026-12-09` | `city-forecast-screen-and-error-ui` | `accepted (PR #30)` | `401e01a` | Rebuilt dynamic `CityForecastScreen`, `ErrorForecastScreen`, and `LogoutDialog`. |

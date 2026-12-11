@@ -348,7 +348,7 @@
     "require_review_after": null,
     "complexity": "low",
     "pr": 35,
-    "last_verified_sha": "1539afe",
+    "last_verified_sha": "f27c71a",
     "spec_path": "docs/features/foundation-v3-harness-migration/spec.md",
     "validation_path": "docs/features/foundation-v3-harness-migration/validator/validation-report.md",
     "verification": [
