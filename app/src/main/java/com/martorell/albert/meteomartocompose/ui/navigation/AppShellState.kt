@@ -15,6 +15,7 @@ enum class ShellPaletteSource {
     STATIC_DAY_BASELINE,
     CURRENT_LOCATION,
     FAVORITE_DETAIL,
+    EXTREME_ALERT,
 }
 
 /** Immutable shell visibility, action flags, and [ShellPaletteSource] resolved for the active navigation destination. */
@@ -33,6 +34,7 @@ internal sealed interface ShellDestination {
     data object CurrentLocationForecast : ShellDestination
     data object FavoriteCityDetail : ShellDestination
     data object FavoritesList : ShellDestination
+    data object HighTemperatureAlert : ShellDestination
     data object Other : ShellDestination
 }
 
@@ -74,6 +76,10 @@ class AppShellState {
             paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
         )
 
+        ShellDestination.HighTemperatureAlert -> AppShellConfig(
+            paletteSource = ShellPaletteSource.EXTREME_ALERT,
+        )
+
         ShellDestination.Other -> AppShellConfig()
     }
 
@@ -87,6 +93,7 @@ class AppShellState {
 
             ShellDestination.FavoritesList -> route is DashboardScreens.Favorites
             ShellDestination.FavoriteCityDetail,
+            ShellDestination.HighTemperatureAlert,
             ShellDestination.Other -> false
         }
 
@@ -103,6 +110,7 @@ class AppShellState {
             }
 
             destination.hasRoute<DashboardScreens.Favorites>() -> ShellDestination.FavoritesList
+            destination.hasRoute<DashboardScreens.HighTemperatureAlert>() -> ShellDestination.HighTemperatureAlert
             else -> ShellDestination.Other
         }
     }

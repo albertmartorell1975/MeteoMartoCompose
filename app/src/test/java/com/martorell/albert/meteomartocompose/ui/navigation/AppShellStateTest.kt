@@ -97,6 +97,24 @@ class AppShellStateTest {
             ),
         )
 
+        val highTempAlertConfig = shellState.resolveConfig(ShellDestination.HighTemperatureAlert)
+        assertEquals(
+            AppShellConfig(paletteSource = ShellPaletteSource.EXTREME_ALERT),
+            highTempAlertConfig,
+        )
+        assertFalse(
+            shellState.isTopLevelRouteSelected(
+                ShellDestination.HighTemperatureAlert,
+                DashboardScreens.CityForecast(),
+            ),
+        )
+        assertFalse(
+            shellState.isTopLevelRouteSelected(
+                ShellDestination.HighTemperatureAlert,
+                DashboardScreens.Favorites,
+            ),
+        )
+
         val otherConfig = shellState.resolveConfig(ShellDestination.Other)
         assertEquals(
             AppShellConfig(paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE),

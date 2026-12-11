@@ -114,6 +114,24 @@ class AppState(
         }
     }
 
+    /**
+     * Routes a validated alert [temperature] in degrees Celsius to [DashboardScreens.HighTemperatureAlert]
+     * only when [SubGraphs.Dashboard] is active, popping up to [DashboardScreens.CityForecast] with `launchSingleTop`.
+     * Returns `false` without navigating when the user is unauthenticated.
+     */
+    fun handleAlertDeepLink(temperature: Double): Boolean {
+        if (dashboardBackStackEntryOrNull(navController.currentBackStackEntry) == null) {
+            return false
+        }
+        navController.navigate(DashboardScreens.HighTemperatureAlert(temperature)) {
+            popUpTo(DashboardScreens.CityForecast()) {
+                inclusive = false
+            }
+            launchSingleTop = true
+        }
+        return true
+    }
+
     fun navigateUp() {
         navController.navigateUp()
     }

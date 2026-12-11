@@ -28,7 +28,7 @@ class MainViewModelTest {
     )
 
     @Test
-    fun `passive startup stays Loading with zero repository calls until subscribed`() =
+    fun `passive startup stays Loading until subscribed and delivers buffered alert temperature once`() =
         runTest(mainDispatcherRule.testDispatcher) {
             val authRepository = FakeAuthRepository().apply { isLoggedIn = true }
             val viewModel = createViewModel(authRepository)
@@ -36,11 +36,23 @@ class MainViewModelTest {
             assertEquals(0, authRepository.userLoggedCallCount)
             assertEquals(MainUiState.Loading, viewModel.state.value)
 
+            viewModel.onAlertDeepLinkReceived(36.0)
+            viewModel.onAlertDeepLinkReceived(38.5)
+
             viewModel.state.test {
                 assertEquals(MainUiState.Loading, awaitItem())
                 runCurrent()
                 assertEquals(MainUiState.Authenticated, awaitItem())
                 assertEquals(1, authRepository.userLoggedCallCount)
+            }
+
+            viewModel.pendingAlertTemperatures.test {
+                assertEquals(38.5, awaitItem(), 0.0)
+                expectNoEvents()
+            }
+
+            viewModel.pendingAlertTemperatures.test {
+                expectNoEvents()
             }
         }
 
