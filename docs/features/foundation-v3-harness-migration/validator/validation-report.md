@@ -17,3 +17,12 @@
 | `static-audit.mjs` | `Executed` | `STATIC_AUDIT_STATUS=PASS` (`FILES_AUDITED=48`, `BLOCKERS=0`, `WARNINGS=0`, `PRE_EXISTING_INFO=0`). |
 | Zero production code delta | `Executed` | `0` `.kt`, `.kts`, `.java`, `.xml`, or `.gradle` files modified; `CONSTRAINTS.md` preserved intact. |
 | Gradle CI Gate (`.github/workflows/gate.yml`) | `Pending` | Will execute automatically on GitHub PR targeting `feature/MM-02-design-system`. |
+
+---
+
+## PR #35 Review Round #1 Sync (`v3.0.1`, SHA `1539afe`)
+
+Addressed all actionable CodeRabbit review comments upstream in `android-ai-workflow-foundation` (`v3.0.1`, 31/31 tests passing) and synchronized into `MeteoMartoCompose`:
+- Replaced regex commit detection in `check-agents-size.js` & `check-progress-size.js` with a linear $O(n)$ git argument scanner + staged index check (`git show :AGENTS.md` / `:PROGRESS.md`) + strict pre-subcommand `-C` resolution.
+- Synced 6 updated Foundation skills (`agent-safety-hooks`, `harness-starter`, `workflow-implementer`, `workflow-initializer`, `workflow-orchestrator`, `workflow-validator`) and updated `AGENTS.md` to `<base_branch>` (`55` lines / `5,584` B) and `PROGRESS.md` to portable relative `Repository root: .` (`26` lines / `2,286` B).
+- Re-verified all 4 safety hooks, budgets, DAG, and `static-audit.mjs --base feature/MM-02-design-system` (`STATIC_AUDIT_STATUS=PASS`, `BLOCKERS=0`, `WARNINGS=0`, `0` production files modified).
