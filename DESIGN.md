@@ -142,7 +142,7 @@ Thermal telemetry values retain high-contrast semantic accents (`#D32F2F` for ma
 | `SplashScreen` | Static | `DayBaseline` | `meteomarto_splash_welcome/` |
 | `LoginScreen` | Static | `DayBaseline` | `meteomarto_login_atmospheric/` |
 | `SignUpScreen` (`Register`) | Static | `DayBaseline` | `meteomarto_registre_create_user/` |
-| `FavoritesScreen` (List & Empty State) | Static | `DayBaseline` | `meteomarto_llista_de_preferits_atmospheric/` |
+| `FavoritesScreen` (List & Empty State) | Static shell + per-card atmospheric gradient | `DayBaseline` shell; `FavoriteItem` uses `city.palette` diagonal gradient (`surface`/`background` -> `surfaceContainerHigh`/`primaryContainer`), `outlineVariant` border, and `4.dp` soft elevation (non-`ExtremeAlert`) | `meteomarto_llista_de_preferits_atmospheric/` |
 | `CityForecastScreen` (Current City & Favorite Detail) | Dynamic | Resolved by precedence | `meteomarto_previsi_ciutat_atmospheric/` |
 | `ErrorForecastScreen` | Static | `DayBaseline` | `meteomarto_error_previsi_ciutat/` |
 | `HighTemperatureAlertScreen` | Dynamic (Alert) | `ExtremeAlert` | `meteomarto_alerta_meteorol_gica_atmospheric/` |
@@ -162,5 +162,5 @@ Thermal telemetry values retain high-contrast semantic accents (`#D32F2F` for ma
 - **DO** reuse `CityForecastScreen` for both current location and favorite city detail.
 - **DO** keep Roborazzi snapshot verification focused exclusively on `ui.designsystem.components` `@Preview` composables.
 - **DON'T** hardcode hex colors, `sp`/`dp` magic literals, or `11.sp` text sizes in screens or components.
-- **DON'T** tint `FavoritesScreen` or Auth screens with a weather palette.
+- **DON'T** tint the `FavoritesScreen` backdrop/shell or Auth screens with a weather palette (only individual `FavoriteItem` cards use their resolved non-`ExtremeAlert` `city.palette` `surfaceContainerLow` / `outlineVariant` tokens).
 - **DON'T** convert `docs/ui/screens/*/screen.png` mockups into drawables.

@@ -26,7 +26,6 @@ androidx-hilt = "1.2.0"
 google-accompanist-permissions = "0.37.3"
 google-play-services-location = "21.3.0"
 coil = "3.3.0"
-androidx-constraintlayout = "1.1.1"
 google-services = "4.4.3"
 secrets-gradle-plugin = "2.0.1"
 kotlinx-coroutines = "1.11.0"
@@ -86,7 +85,6 @@ google-accompanist-permissions = { group = "com.google.accompanist", name = "acc
 google-play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "google-play-services-location" }
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
-androidx-constraintlayout-compose = { group = "androidx.constraintlayout", name = "constraintlayout-compose", version.ref = "androidx-constraintlayout" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
