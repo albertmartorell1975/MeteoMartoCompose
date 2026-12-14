@@ -8,6 +8,7 @@ plugins {
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.google.services)
+    alias(libs.plugins.firebase.crashlytics)
     alias(libs.plugins.secrets.gradle.plugin)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.dokka)
