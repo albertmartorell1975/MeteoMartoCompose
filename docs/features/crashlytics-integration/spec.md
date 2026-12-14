@@ -6,7 +6,7 @@
 * **`id`:** `crashlytics-integration`
 * **`area`:** `infrastructure`
 * **`depends_on`:** `["foundation-v3-harness-migration"]` (accepted, PR #35)
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `low` — Build-configuration-only slice (3 Gradle files: version catalog, root and `:app` build scripts); zero Kotlin source changes expected because every Firebase import already uses the main-module KTX APIs (`com.google.firebase.Firebase`, `com.google.firebase.auth.auth`, `remoteConfigSettings`) and no `com.google.firebase.ktx.*` import exists.
 * **Execution Model Guidance (Stages 2–5):** Safe to switch to a fast/mid-tier model. Fast Path validation is eligible (no UI, navigation, state, or domain contract changes). The only real risk is dependency resolution / compile of the BoM-managed major bumps (`firebase-auth` 23.x → BoM-managed 24.x, `firebase-config` 22.x → BoM-managed 23.x), which the canonical gate catches deterministically.
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)` — only `:app` (and root build script) touched.
@@ -113,29 +113,29 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `.agents/skills/dependency-manager/SKILL.md` (kebab-case, BoM alignment, no hardcoded strings, stable versions only, atomic cycle, fail-and-revert).
-- [ ] **Database / Models:** 0 changes.
-- [ ] **Domain / UseCase / Data modules:** 0 changes (no crash-reporter port, per decision 3).
-- [ ] **Build — Atomic Step 1 (BoM migration):** In `gradle/libs.versions.toml` delete `[versions]` `firebase-auth` and `firebase-config`; redefine libraries `firebase-auth` → `com.google.firebase:firebase-auth` and `firebase-config` → `com.google.firebase:firebase-config` without versions (aliases unchanged so `libs.bundles.firebase` keeps working). Verify immediately with `./gradlew compilePreDebugKotlin` (and `compilePreDebugUnitTestKotlin`). If resolution/compile fails → rollback and report the exact log (no version guessing).
-- [ ] **Build — Atomic Step 2 (Crashlytics addition):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `.agents/skills/dependency-manager/SKILL.md` (kebab-case, BoM alignment, no hardcoded strings, stable versions only, atomic cycle, fail-and-revert).
+- [x] **Database / Models:** 0 changes.
+- [x] **Domain / UseCase / Data modules:** 0 changes (no crash-reporter port, per decision 3).
+- [x] **Build — Atomic Step 1 (BoM migration):** In `gradle/libs.versions.toml` delete `[versions]` `firebase-auth` and `firebase-config`; redefine libraries `firebase-auth` → `com.google.firebase:firebase-auth` and `firebase-config` → `com.google.firebase:firebase-config` without versions (aliases unchanged so `libs.bundles.firebase` keeps working). Verify immediately with `./gradlew compilePreDebugKotlin` (and `compilePreDebugUnitTestKotlin`). If resolution/compile fails → rollback and report the exact log (no version guessing).
+- [x] **Build — Atomic Step 2 (Crashlytics addition):**
   - Look up the latest **stable** `com.google.firebase:firebase-crashlytics-gradle` version (Firebase Android release notes / Google Maven). Known stable baseline: `3.0.6` (released with BoM 34.1.0, compatible with AGP 8.12.2 / Gradle 8.14.3 / google-services 4.4.3). Use a newer 3.x stable only if verified; never pre-release.
   - Catalog: add `firebase-crashlytics-gradle-plugin = "<version>"` in `[versions]` (next to `google-services`), `firebase-crashlytics = { group = "com.google.firebase", name = "firebase-crashlytics" }` in `[libraries]` (next to the other Firebase libs), append `"firebase-crashlytics"` to the `firebase` bundle, and `firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebase-crashlytics-gradle-plugin" }` in `[plugins]` next to `google-services`.
   - Root `build.gradle.kts`: `alias(libs.plugins.firebase.crashlytics) apply false`.
   - `app/build.gradle.kts`: `alias(libs.plugins.firebase.crashlytics)` directly after `alias(libs.plugins.google.services)`.
   - Do NOT add `firebaseCrashlytics { }` blocks, manifest meta-data, `setCrashlyticsCollectionEnabled`, Application-class code, or a test-crash button.
   - Verify immediately with `./gradlew assemblePreDebug`. On failure → rollback that step and report.
-- [ ] **UI / Presentation:** 0 changes.
-- [ ] **UI Design Assets & Folders:** N/A.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI / Presentation:** 0 changes.
+- [x] **UI Design Assets & Folders:** N/A.
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: **0 new tests** — the slice contains no branching or transformation logic; correctness is verified by dependency resolution, compilation, the existing `AndroidAndAuthErrorMapperTest` (exercises the migrated `firebase-auth` / `firebase-config` exception types), and the existing Roborazzi preview tests (unchanged snapshots).
   - *Planned `*Test.kt` files*: none.
-- [ ] **Static Audit & Compiler Self-Verification:** Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/crashlytics-integration` (zero blockers), `./gradlew assemblePreDebug`, and the canonical gate `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`. Capture `./gradlew :app:dependencies --configuration preDebugRuntimeClasspath` filtered to `com.google.firebase:firebase-(auth|config|crashlytics)` as resolution evidence. Commit only the 3 Gradle files; never edit `PROGRESS.md` / `feature_list.json` in the worktree.
+- [x] **Static Audit & Compiler Self-Verification:** Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/crashlytics-integration` (zero blockers), `./gradlew assemblePreDebug`, and the canonical gate `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`. Capture `./gradlew :app:dependencies --configuration preDebugRuntimeClasspath` filtered to `com.google.firebase:firebase-(auth|config|crashlytics)` as resolution evidence. Commit only the 3 Gradle files; never edit `PROGRESS.md` / `feature_list.json` in the worktree.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Diff limited to `gradle/libs.versions.toml`, `build.gradle.kts`, `app/build.gradle.kts` (plus Stage 4 docs owned by the orchestrator); no Kotlin, manifest, or `google-services.json` change; no `firebaseCrashlytics {}` block, analytics, or crash button (anti-slop / scope).
-- [ ] Catalog: zero Firebase `version.ref` except `firebase-bom`; zero `-ktx` Firebase artifacts; kebab-case aliases; plugin via catalog alias (no hardcoded string); version is stable and verified.
-- [ ] `static-audit.mjs` passes with zero blockers.
-- [ ] `@compiler` evidence: `assemblePreDebug` and canonical gate green (incl. `--configuration-cache`); dependency report shows BoM-resolved `firebase-auth`, `firebase-config`, `firebase-crashlytics`.
-- [ ] Runtime (Level 4, optional — device-dependent): with an emulator, install `preDebug`, run `adb shell setprop log.tag.FirebaseCrashlytics DEBUG`, launch, execute `adb shell am crash com.martorell.albert.meteomartocompose`, relaunch, and capture logcat lines showing Crashlytics initialization and crash report send. Probes 4A/4B are `N/A` (no stateful UI change). Record `SKIPPED (headless)` if no device. Dashboard confirmation is a human step.
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for `docs/features/crashlytics-integration/validator/validation-report.md`.
+- [x] Diff limited to `gradle/libs.versions.toml`, `build.gradle.kts`, `app/build.gradle.kts` (plus Stage 4 docs owned by the orchestrator); no Kotlin, manifest, or `google-services.json` change; no `firebaseCrashlytics {}` block, analytics, or crash button (anti-slop / scope).
+- [x] Catalog: zero Firebase `version.ref` except `firebase-bom`; zero `-ktx` Firebase artifacts; kebab-case aliases; plugin via catalog alias (no hardcoded string); version is stable and verified.
+- [x] `static-audit.mjs` passes with zero blockers.
+- [x] `@compiler` evidence: `assemblePreDebug` and canonical gate green (incl. `--configuration-cache`); dependency report shows BoM-resolved `firebase-auth`, `firebase-config`, `firebase-crashlytics`.
+- [x] Runtime (Level 4, optional — device-dependent): with an emulator, install `preDebug`, run `adb shell setprop log.tag.FirebaseCrashlytics DEBUG`, launch, execute `adb shell am crash com.martorell.albert.meteomartocompose`, relaunch, and capture logcat lines showing Crashlytics initialization and crash report send. Probes 4A/4B are `N/A` (no stateful UI change). Record `SKIPPED (headless)` if no device. Dashboard confirmation is a human step.
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for `docs/features/crashlytics-integration/validator/validation-report.md`.
