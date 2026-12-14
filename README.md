@@ -42,11 +42,16 @@ API_KEY_VALUE=your_openweather_api_key
 
 ### Crashlytics Manual Verification
 Fatal crashes are reported automatically across `pre` and `pro` flavors. To verify delivery on a device or emulator:
-```bash
-adb shell setprop log.tag.FirebaseCrashlytics DEBUG
-adb shell am crash com.martorell.albert.meteomartocompose
-```
-Relaunch the app and confirm the report appears in the Firebase Crashlytics console.
+1. Enable Crashlytics debug logging:
+   ```bash
+   adb shell setprop log.tag.FirebaseCrashlytics DEBUG
+   ```
+2. Launch the app (`pre` or `pro`) so the process is running.
+3. Trigger a fatal crash:
+   ```bash
+   adb shell am crash com.martorell.albert.meteomartocompose
+   ```
+4. Relaunch the app and confirm the report appears in the Firebase Crashlytics console.
 
 ---
 
