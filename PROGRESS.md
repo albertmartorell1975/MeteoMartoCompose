@@ -5,15 +5,15 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `none` (`foundation-v3-harness-migration` accepted; PR pending merge into `feature/MM-02-design-system`)
-- Open PRs / blockers: `none` (ready for `feature/foundation-v3-harness-migration` PR -> `feature/MM-02-design-system`, followed by branch regression)
+- Active / next ready feature: `crashlytics-integration` (Stage 1 Planner, branch `feature/crashlytics-integration`)
+- Open PRs / blockers: `none` (PR #35 merged as `6418365`; `gh` CLI needs re-auth before PR delivery)
 - Last verified: `2026-12-11 @ f27c71a`
 
 ## Active Handoff
 
-- Goal: Merge `feature/foundation-v3-harness-migration` into `feature/MM-02-design-system` and run end-to-end branch regression using the Foundation v3.0.0 harness.
-- In-flight notes / pending decisions: Preserve Firebase catalog skills (`firebase-basics`, `firebase-auth-basics`, `firebase-remote-config-basics`); `workflow-documenter` and `navigation-3` retired.
-- Next step: Review & merge PR into `feature/MM-02-design-system`, then run regression testing to exercise Foundation v3.0.0 improvements on any discovered issues.
+- Goal: Integrate Firebase Crashlytics (fatal crashes, all flavors) and migrate Firebase `-ktx` artifacts to BoM-managed libraries.
+- In-flight notes / pending decisions: No non-fatal reporting, no Analytics. `.worktrees/secure-google-services` deferred until after this feature.
+- Next step: Planner writes `docs/features/crashlytics-integration/spec.md`; human checkpoint after planner.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 

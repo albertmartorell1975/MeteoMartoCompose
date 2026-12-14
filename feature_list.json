@@ -357,5 +357,26 @@
       "Smoke-test all 4 .agents/hooks/*.js guards and run node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/MM-02-design-system."
     ],
     "notes": "Executed in root workspace by workflow-orchestrator because protect-harness-files.js blocks subagent worktrees from editing .agents/** and AGENTS.md. Preserve Firebase catalog skills (firebase-basics, firebase-auth-basics, firebase-remote-config-basics); retire workflow-documenter and unused navigation-3."
+  },
+  {
+    "id": "crashlytics-integration",
+    "area": "infrastructure",
+    "title": "Integrate Firebase Crashlytics fatal crash reporting",
+    "user_visible_behavior": "Fatal crashes from any flavor (pre and pro) are reported to Firebase Crashlytics, and Firebase dependencies are managed exclusively through the Firebase BoM without deprecated -ktx artifacts.",
+    "depends_on": [
+      "foundation-v3-harness-migration"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": "low",
+    "pr": null,
+    "last_verified_sha": null,
+    "spec_path": "docs/features/crashlytics-integration/spec.md",
+    "validation_path": "docs/features/crashlytics-integration/validator/validation-report.md",
+    "verification": [
+      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
+      "./gradlew assemblePreDebug succeeds with the Crashlytics Gradle plugin applied and firebase-crashlytics resolved via BoM."
+    ],
+    "notes": "Base branch: feature/MM-02-design-system. Crashlytics console already enabled for com.martorell.albert.meteomartocompose (shared by pre/pro flavors). Decisions: (a) collection enabled on every flavor; (b) no non-fatal DomainError reporting; (c) no Google Analytics / breadcrumbs; (d) migrate firebase-auth-ktx and firebase-config-ktx to BoM-managed firebase-auth / firebase-config (BoM 34.x dropped -ktx). minify disabled, so no mapping upload config needed. Follow dependency-manager catalog rules."
   }
 ]
