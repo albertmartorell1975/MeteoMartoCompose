@@ -62,12 +62,47 @@ jobs:
       - name: Provide google-services.json from secrets
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          IS_FORK_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository }}
         run: |
-          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+          elif [ "$IS_FORK_PR" = "true" ]; then
+            echo "::notice::Fork PR without repository secrets; generating non-sensitive stub app/google-services.json."
+            cat <<'EOF' > app/google-services.json
+          {
+            "project_info": {
+              "project_number": "000000000000",
+              "project_id": "stub-project-id",
+              "storage_bucket": "stub-project-id.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
+                  "android_client_info": {
+                    "package_name": "com.martorell.albert.meteomartocompose"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "stub-not-a-real-api-key"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          EOF
+          else
             echo "::error::Missing GOOGLE_SERVICES_JSON secret (base64 of app/google-services.json)."
             exit 1
           fi
-          echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
 
       - name: Run Canonical Gate Command
         run: ./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache
