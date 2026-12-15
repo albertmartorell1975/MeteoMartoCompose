@@ -28,7 +28,11 @@ data class AppShellConfig(
     val showLogoutAction: Boolean = false,
     val showFavoriteFab: Boolean = false,
     val paletteSource: ShellPaletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
-)
+) {
+    /** Whether the shell applies scaffold `innerPadding` around content; `false` for chromeless edge-to-edge routes. */
+    val applyShellContentPadding: Boolean
+        get() = showTopAppBar || showBottomNavigation || showFavoriteFab
+}
 
 internal sealed interface ShellDestination {
     data object CurrentLocationForecast : ShellDestination

@@ -26,6 +26,7 @@ class AppShellStateTest {
             ),
             currentLocationConfig,
         )
+        assertTrue(currentLocationConfig.applyShellContentPadding)
         assertTrue(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.CurrentLocationForecast,
@@ -58,6 +59,7 @@ class AppShellStateTest {
             ),
             favoriteDetailConfig,
         )
+        assertTrue(favoriteDetailConfig.applyShellContentPadding)
         assertFalse(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.FavoriteCityDetail,
@@ -84,6 +86,7 @@ class AppShellStateTest {
             ),
             favoritesListConfig,
         )
+        assertTrue(favoritesListConfig.applyShellContentPadding)
         assertFalse(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.FavoritesList,
@@ -102,6 +105,7 @@ class AppShellStateTest {
             AppShellConfig(paletteSource = ShellPaletteSource.EXTREME_ALERT),
             highTempAlertConfig,
         )
+        assertFalse(highTempAlertConfig.applyShellContentPadding)
         assertFalse(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.HighTemperatureAlert,
@@ -120,6 +124,7 @@ class AppShellStateTest {
             AppShellConfig(paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE),
             otherConfig,
         )
+        assertFalse(otherConfig.applyShellContentPadding)
         assertFalse(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.Other,
