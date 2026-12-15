@@ -16,3 +16,5 @@ local.properties
 /.idea/
 .artifacts/
 .worktrees/
+# Firebase config (contains API key). Download from Firebase Console; CI injects it from secrets.
+google-services.json
