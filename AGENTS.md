@@ -35,7 +35,7 @@ Native Android weather and climate application built with Jetpack Compose, Mater
 4. `CONTEXT.md`, `docs/build-brief.md` & `DESIGN.md` — Domain glossary, modernization scope, and authoritative visual contract.
 5. `.agents/skills/README.md` — On-demand (*Just-In-Time*) modular skills and technical guardrails.
 
-Read on demand: `docs/domain-model.md`, `docs/risks-and-open-questions.md`, `docs/testing_strategy_guide.md`, `docs/ui_state_management_patterns.md`, `docs/features/<feature-id>/spec.md`, `docs/features/<feature-id>/validator/validation-report.md`, and `docs/features/<feature-id>/validator/pr-review.md` (`Round #1..#N`).
+Read on demand: `docs/domain-model.md`, `docs/risks-and-open-questions.md`, `docs/testing_strategy_guide.md`, `docs/ui_state_management_patterns.md`, `docs/features/<feature-id>/brief.md`, `docs/features/<feature-id>/spec.md`, `docs/features/<feature-id>/validator/validation-report.md`, and `docs/features/<feature-id>/validator/pr-review.md` (`Round #1..#N`).
 
 ---
 
