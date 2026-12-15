@@ -378,5 +378,178 @@
       "./gradlew assemblePreDebug succeeds with the Crashlytics Gradle plugin applied and firebase-crashlytics resolved via BoM."
     ],
     "notes": "Base branch: feature/MM-02-design-system. Crashlytics console already enabled for com.martorell.albert.meteomartocompose (shared by pre/pro flavors). Decisions: (a) collection enabled on every flavor; (b) no non-fatal DomainError reporting; (c) no Google Analytics / breadcrumbs; (d) migrate firebase-auth-ktx and firebase-config-ktx to BoM-managed firebase-auth / firebase-config (BoM 34.x dropped -ktx). minify disabled, so no mapping upload config needed. Follow dependency-manager catalog rules."
+  },
+  {
+    "id": "target-sdk-37-migration",
+    "area": "infrastructure",
+    "title": "Migrate compileSdk and targetSdk to Android 17 (API 37)",
+    "user_visible_behavior": "The app compiles and targets Android 17 (API 37) cleanly with full edge-to-edge compliance, adaptive large-screen resizability (phone and tablet), valid TLS/Firebase connectivity, and green unit, Lint, and Roborazzi snapshot verification.",
+    "depends_on": [
+      "crashlytics-integration"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null,
+    "spec_path": "docs/features/target-sdk-37-migration/spec.md",
+    "validation_path": "docs/features/target-sdk-37-migration/validator/validation-report.md",
+    "verification": [
+      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
+      "./gradlew :app:verifyRoborazziPreDebug --no-daemon",
+      "./gradlew assemblePreDebug --no-daemon",
+      "Verify live on Medium_Phone_API_37.0 (Android 17) and large-screen/tablet layout behavior (adaptive resizability, edge-to-edge, TLS/Firebase connectivity, and Process Death resilience)."
+    ],
+    "notes": "First feature of the Pixel 7a / Android 17 wave so all subsequent features compile and validate under compileSdk=37 and targetSdk=37. Current state: AGP 8.12.2 (>= 8.9.0-rc01), JDK 21, compileSdk=36, targetSdk=35, robolectric=4.14.1 (RoborazziPreviewTester does not pin an SDK, so bumping targetSdk=37 requires upgrading robolectric to 4.17+ for API 37 support and checking all 60 Roborazzi PNGs + CI ubuntu-latest compatibility). Follow dependency-manager catalog rules."
+  },
+  {
+    "id": "splash-logo-fix",
+    "area": "auth",
+    "title": "Restore authentic MeteoMarto sun-cloud-lightning logo on Android SplashScreen",
+    "user_visible_behavior": "Launching the app displays the authentic MeteoMarto sun-cloud-lightning logo centered cleanly inside Android 12+ SplashScreen on DayBaselinePalette without clipping or using the deformed Stitch icon.",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null,
+    "spec_path": "docs/features/splash-logo-fix/spec.md",
+    "validation_path": "docs/features/splash-logo-fix/validator/validation-report.md",
+    "verification": [
+      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
+      "Verify app/src/main/res/drawable/ic_logo.webp and ic_logo_splash.xml render the authentic MeteoMarto logo (matching mipmap-mdpi/meteo_marto.webp) cleanly within Android 12+ SplashScreen circular mask."
+    ],
+    "notes": "Pixel 7a visual review finding #1: drawable/ic_logo.webp is the deformed Stitch artifact missing the warm orange sun; replace with the authentic MeteoMarto sun-cloud-lightning asset (mipmap-mdpi/meteo_marto.webp) and tune ic_logo_splash.xml inset so the full icon fits comfortably inside the Android 12+ SplashScreen safe circle."
+  },
+  {
+    "id": "auth-backgrounds-edge-to-edge",
+    "area": "auth",
+    "title": "Fix edge-to-edge atmospheric backgrounds on Login and SignUp screens",
+    "user_visible_behavior": "Login and SignUp render their soft atmospheric backdrop seamlessly edge-to-edge behind both the status bar and navigation bar with zero white horizontal status-bar strip while preserving safe form and snackbar insets.",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null,
+    "spec_path": "docs/features/auth-backgrounds-edge-to-edge/spec.md",
+    "validation_path": "docs/features/auth-backgrounds-edge-to-edge/validator/validation-report.md",
+    "verification": [
+      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
+      "./gradlew :app:verifyRoborazziPreDebug --no-daemon",
+      "Verify live on emulator in OS Light and Dark mode that LoginScreen and SignUpScreen draw AuthAtmosphericBackdrop behind the status bar and navigation bar with zero top white strip and zero IME/snackbar overlap."
+    ],
+    "notes": "Pixel 7a visual review findings #2 & #3: MmNavigation (when items.isEmpty()) wraps content with Scaffold innerPadding, cutting off AuthAtmosphericBackdrop below the status bar and leaving a stark white bar at the top. Make the empty-items shell path edge-to-edge (preserving snackbarHost and safeDrawingPadding inside Auth screens) and verify Design System Roborazzi snapshots remain clean."
+  },
+  {
+    "id": "auth-textfield-error-stability",
+    "area": "design-system",
+    "title": "Eliminate vertical jump and focus shake on MmTextField validation errors",
+    "user_visible_behavior": "Focusing or blurring an invalid Email or Password field on Login and SignUp never shifts the form vertically or triggers repetitive horizontal shaking.",
+    "depends_on": [
+      "auth-backgrounds-edge-to-edge"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null,
+    "spec_path": "docs/features/auth-textfield-error-stability/spec.md",
+    "validation_path": "docs/features/auth-textfield-error-stability/validator/validation-report.md",
+    "verification": [
+      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
+      "./gradlew :app:verifyRoborazziPreDebug --no-daemon",
+      "Verify pure JVM LoginViewModelTest/SignUpViewModelTest and live emulator focus/blur traversal produce zero vertical layout shift and zero focus-triggered horizontal shake."
+    ],
+    "notes": "Pixel 7a visual review finding #4a (user decision): reserve fixed supporting-text space on LoginScreen and SignUpScreen so showing/hiding inline validation errors causes zero vertical layout jump, and remove the focus-driven horizontal shake animation on MmTextField (regenerate Design System Roborazzi snapshots only if MmTextField previews change)."
+  },
+  {
+    "id": "favorites-title-and-background-polish",
+    "area": "favorites",
+    "title": "Rename Favorites top bar to Favorite Cities and verify clean neutral background",
+    "user_visible_behavior": "The Favorites screen header displays 'Favorite Cities' and renders a clean, seamless neutral DayBaselinePalette (#F8F9FA) background across status bar, top bar, list, and bottom navigation without visual seams.",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null,
+    "spec_path": "docs/features/favorites-title-and-background-polish/spec.md",
+    "validation_path": "docs/features/favorites-title-and-background-polish/validator/validation-report.md",
+    "verification": [
+      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
+      "Verify TopAppBar displays 'Favorite Cities' and FavoritesScreen renders a seamless flat DayBaselinePalette (#F8F9FA) background in OS Light and Dark mode with atmospheric FavoriteItem cards."
+    ],
+    "notes": "Pixel 7a visual review findings #4b & #5 (user decision): update favorite_top_bar_title in res/values/strings.xml from 'List of Favorites' to 'Favorite Cities' (keeping app English until catalan-i18n-localization) and audit FavoritesScreen / TopAppBarCustom / Navigation background continuity under DayBaselinePalette (#F8F9FA)."
+  },
+  {
+    "id": "gps-recovery-fresh-location",
+    "area": "data",
+    "title": "Request fresh GPS fix after enabling location services on Update forecast",
+    "user_visible_behavior": "When GPS was disabled and the user enables it and taps 'Update forecast', the app acquires a fresh current location and loads the forecast instead of looping back to the 'GPS is Required' screen.",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null,
+    "spec_path": "docs/features/gps-recovery-fresh-location/spec.md",
+    "validation_path": "docs/features/gps-recovery-fresh-location/validator/validation-report.md",
+    "verification": [
+      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
+      "Pure JVM unit tests verify fresh-location fallback when lastLocation is null, cancellation propagation, and accurate DomainError.Location.Unavailable handling without re-opening the GPS-disabled dialog when GPS is already enabled."
+    ],
+    "notes": "Pixel 7a finding #6a: LocationServerDataSourceImpl only reads fusedLocationProviderManager.lastLocation, which returns null immediately after enabling GPS and triggers DomainError.Location.Unavailable -> CityWeatherViewModel mistakenly re-shows showGPSDialog=true ('GPS is Required'). Upgrade LocationServerDataSourceImpl to request a fresh fix via getCurrentLocation(...) with CancellationTokenSource wired to suspendCancellableCoroutine cancellation (falling back cleanly to lastLocation or Unavailable), and differentiate Unavailable from Disabled in CityWeatherViewModel."
+  },
+  {
+    "id": "offline-cached-forecast-staleness",
+    "area": "weather",
+    "title": "Show cached forecast with offline staleness banner and last-updated timestamp",
+    "user_visible_behavior": "When offline, CityWeatherScreen (if a cached city exists in Room) and FavoritesDetailScreen display the stored forecast with a discreet 'Offline · Last updated: <date/time>' banner instead of hiding data; ErrorForecastScreen is shown only when no cached city is available.",
+    "depends_on": [
+      "gps-recovery-fresh-location"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null,
+    "spec_path": "docs/features/offline-cached-forecast-staleness/spec.md",
+    "validation_path": "docs/features/offline-cached-forecast-staleness/validator/validation-report.md",
+    "verification": [
+      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
+      "Pure JVM unit tests verify Room schema migration for lastUpdatedEpochMillis, timestamp formatting, offline fallback to cached city on CityWeatherViewModel, and staleness state on FavoritesDetailViewModel (plus opt-in diff-scoped PITest on touched pure JVM modules)."
+    ],
+    "notes": "Pixel 7a finding #6b (user decision): persist forecast observation/fetch timestamp (OpenWeather dt / epoch millis) via explicit non-destructive Room Migration with exported app/schemas/ JSON (zero fallbackToDestructiveMigration), propagate through CityWeatherDomain -> CityForecastUiModel, fall back to cached Room city when offline on CityWeatherScreen (showing ErrorForecastScreen only when cache is empty), and display a discreet 'Offline · Last updated: <date/time>' banner on both CityWeatherScreen and FavoritesDetailScreen."
+  },
+  {
+    "id": "catalan-i18n-localization",
+    "area": "i18n",
+    "title": "Add Catalan (values-ca) localization across all app screens",
+    "user_visible_behavior": "Devices configured in Catalan render the entire application in natural Catalan (including 'Ciutats Favorites' on the Favorites header, auth forms, weather telemetry, offline staleness banner, alerts, and errors) while English remains the default fallback.",
+    "depends_on": [
+      "favorites-title-and-background-polish",
+      "offline-cached-forecast-staleness"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null,
+    "spec_path": "docs/features/catalan-i18n-localization/spec.md",
+    "validation_path": "docs/features/catalan-i18n-localization/validator/validation-report.md",
+    "verification": [
+      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
+      "Verify zero MissingTranslation / ExtraTranslation Lint issues and complete key parity between res/values/strings.xml and res/values-ca/strings.xml."
+    ],
+    "notes": "Requested during Pixel 7a review (A3): add app/src/main/res/values-ca/strings.xml after all new English strings from the polish and offline staleness slices are finalized, preserving format specifiers (%s, %1$s, %.1f) and accessibility content descriptions."
   }
 ]
