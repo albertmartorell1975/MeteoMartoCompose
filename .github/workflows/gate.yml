@@ -59,6 +59,13 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      - name: Ensure Android SDK Platform 37 is available
+        run: |
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ] && [ ! -e "$ANDROID_HOME/platforms/android-37.0" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" || \
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"
+          fi
+
       - name: Provide google-services.json from secrets
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}

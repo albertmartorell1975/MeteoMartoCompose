@@ -219,11 +219,11 @@
     "depends_on": [
       "crashlytics-integration"
     ],
-    "status": "not_started",
+    "status": "accepted",
     "require_review_after": "planner",
-    "complexity": null,
+    "complexity": "medium",
     "pr": null,
-    "last_verified_sha": null
+    "last_verified_sha": "72e00fb"
   },
   {
     "id": "splash-logo-fix",
