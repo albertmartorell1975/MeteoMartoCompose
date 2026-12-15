@@ -1,28 +1,17 @@
 [
   {
     "id": "secrets-build-hygiene",
-    "area": "infrastructure",
     "title": "Migrate OpenWeather API credentials to secrets-gradle-plugin",
-    "user_visible_behavior": "The app builds and fetches weather data cleanly using secrets-gradle-plugin and local.defaults.properties with zero hardcoded API keys in flavors.gradle, and Design System CI watches the real ui/designsystem paths.",
     "depends_on": [],
     "status": "accepted",
     "require_review_after": "planner",
     "complexity": null,
     "pr": null,
-    "last_verified_sha": null,
-    "spec_path": "docs/features/secrets-build-hygiene/spec.md",
-    "validation_path": "docs/features/secrets-build-hygiene/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Verify clean assemblePreDebug succeeds using local.defaults.properties without hardcoded API_KEY_VALUE in flavors.gradle."
-    ],
-    "notes": "Follow dependency-manager Rule 12 (secrets-gradle-plugin + local.defaults.properties). Also fix outdated trigger paths in .github/workflows/design-system-ci.yml and align JVM module targets."
+    "last_verified_sha": null
   },
   {
     "id": "pragmatic-testing-cleanup",
-    "area": "testing",
     "title": "Complete pragmatic testing & Roborazzi baseline cleanup",
-    "user_visible_behavior": "The test suite and Design System CI comply fully with testing-setup v2.4.0 and design-system-governance: legacy screen screenshot tests and androidTest bloat are removed, Design System Roborazzi snapshots are pragmatic and deterministic, and unit tests follow strict 1-3 test caps with Manual Fakes and zero Robolectric in ViewModel/unit tests.",
     "depends_on": [
       "secrets-build-hygiene"
     ],
@@ -30,21 +19,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 5,
-    "last_verified_sha": "68037dd",
-    "spec_path": "docs/features/pragmatic-testing-cleanup/spec.md",
-    "validation_path": "docs/features/pragmatic-testing-cleanup/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "./gradlew :app:verifyRoborazziPreDebug --no-daemon",
-      "./gradlew :domain:test :usecases:test :data:test --no-daemon"
-    ],
-    "notes": "Promoted right after secrets-build-hygiene: (1) retire the 7 legacy screen *ScreenshotTest.kt files + 17 screen PNGs + ExampleInstrumentedTest.kt + unused androidTestImplementation deps; (2) reduce @MmDevicePreview from 6 devices to 2 (Phone + Tablet), eliminate non-deterministic crossfade in MmWeatherInfo preview, and regenerate clean Design System Roborazzi snapshots; (3) refactor existing unit tests (:app and :usecases) to 1-3 cohesive @Test per class with Manual Fakes, MainDispatcherRule, and zero Robolectric in ViewModel/unit tests; (4) align docs/testing_strategy_guide.md with testing-setup v2.4.0."
+    "last_verified_sha": "68037dd"
   },
   {
     "id": "domain-error-contract",
-    "area": "domain",
     "title": "Introduce pure DomainError hierarchy in domain layer",
-    "user_visible_behavior": "Authentication, network, location, permission, and persistence failures map deterministically to typed DomainError values without leaking Android or infrastructure exceptions across layers.",
     "depends_on": [
       "pragmatic-testing-cleanup"
     ],
@@ -52,20 +31,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 7,
-    "last_verified_sha": "9c6dfbd",
-    "spec_path": "docs/features/domain-error-contract/spec.md",
-    "validation_path": "docs/features/domain-error-contract/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Pure JVM unit tests verify Throwable-to-DomainError mapping across auth, network, location, and persistence cases."
-    ],
-    "notes": "Replaces legacy CustomError in :data per repository-pattern-governance (safeCall, typed DomainError mappers, Hilt bindings) and CONTEXT.md."
+    "last_verified_sha": "9c6dfbd"
   },
   {
     "id": "weather-condition-room-migration",
-    "area": "data",
     "title": "Persist OpenWeather condition ID and nocturnal state in Room",
-    "user_visible_behavior": "Current and favorite cities retain accurate WeatherCondition (SUNNY, RAIN, BASELINE) and nocturnal state (isNight) both online and offline without wiping existing Room data.",
     "depends_on": [
       "domain-error-contract"
     ],
@@ -73,20 +43,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 9,
-    "last_verified_sha": "a0c6074",
-    "spec_path": "docs/features/weather-condition-room-migration/spec.md",
-    "validation_path": "docs/features/weather-condition-room-migration/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Pure JVM unit tests verify OpenWeather ID mapping (800 -> SUNNY, 2xx/3xx/5xx/6xx -> RAIN, fallback -> BASELINE), isNight derivation, and Room schema migration integrity."
-    ],
-    "notes": "Follow room-schema-governance and repository-pattern-governance (SSOT, DTO/Entity/Domain mappers, explicit Room Migration for weatherConditionId + isNight, Hilt DI cleanup). Also include data/domain follow-up cleanup from PR #7: remove redundant withContext(Dispatchers.IO) in AuthRoomDataSource.kt and LocationLocalServerDataImpl.kt, and remove unused Result.fold extension from domain/.../Result.kt."
+    "last_verified_sha": "a0c6074"
   },
   {
     "id": "dynamic-weather-theme-tokens",
-    "area": "design-system",
     "title": "Implement five KISS weather palettes and Roboto Flex 12sp typography",
-    "user_visible_behavior": "The design system resolves DayBaseline, Sunny, Rain, Night, and ExtremeAlert palettes deterministically, enforces a 12sp minimum font size on Roboto Flex, and bundles WebP assets from docs/ui/resources/.",
     "depends_on": [
       "weather-condition-room-migration"
     ],
@@ -94,20 +55,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 11,
-    "last_verified_sha": "1f902e4",
-    "spec_path": "docs/features/dynamic-weather-theme-tokens/spec.md",
-    "validation_path": "docs/features/dynamic-weather-theme-tokens/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Pure JVM unit tests verify palette precedence (ExtremeAlert > Night > Sunny > Rain > DayBaseline) and WebP drawables exist in app/src/main/res/drawable/."
-    ],
-    "notes": "DESIGN.md and docs/ui/meteomarto_design_contract.txt are authoritative. Raise labelSmall to 12.sp per design-system-governance and copy docs/ui/resources/*.webp drawables."
+    "last_verified_sha": "1f902e4"
   },
   {
     "id": "design-system-components-alignment",
-    "area": "design-system",
     "title": "Align Mm components and Roborazzi golden snapshots with DESIGN.md",
-    "user_visible_behavior": "All stateless Mm* components render consistently across the five KISS palettes, RTL, 200% font scaling, and compact/expanded devices with verified Roborazzi previews.",
     "depends_on": [
       "dynamic-weather-theme-tokens"
     ],
@@ -115,20 +67,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 13,
-    "last_verified_sha": "d7e8601",
-    "spec_path": "docs/features/design-system-components-alignment/spec.md",
-    "validation_path": "docs/features/design-system-components-alignment/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "./gradlew :app:verifyRoborazziPreDebug --no-daemon"
-    ],
-    "notes": "Apply compose-modifier-and-layout-style, edge-to-edge, and design-system-governance (WCAG contrast on Night/ExtremeAlert thermal accents); regenerate Design System Roborazzi snapshots only. Follow-up from PR #11 review (Option A): also create/update unified Design System documentation (e.g. docs/design-system.md superseding legacy docs/features/design_system/MM-02-Design-System.md) covering foundation tokens + aligned Mm* components, and align M3 container roles (primaryContainer/secondaryContainer/surfaceContainer*)."
+    "last_verified_sha": "d7e8601"
   },
   {
     "id": "navigation-shell-unification",
-    "area": "navigation",
     "title": "Harden AppState navigation shell and route contracts",
-    "user_visible_behavior": "The adaptive bottom-bar/rail shell routes cleanly with lifecycle-aware state collection, decoupled TopAppBar actions, zero duplicate favorite routes, and a unified CityForecast route contract ready for state unification.",
     "depends_on": [
       "design-system-components-alignment"
     ],
@@ -136,20 +79,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 15,
-    "last_verified_sha": "c6c6c2e",
-    "spec_path": "docs/features/navigation-shell-unification/spec.md",
-    "validation_path": "docs/features/navigation-shell-unification/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Verify type-safe Navigation Compose shell compiles cleanly, switches between bottom bar and rail, and preserves existing CityWeather and FavoritesDetail behavior until state unification."
-    ],
-    "notes": "Shell and route hygiene slice only (no screen layout rewrites or ViewModel unification yet — owned by downstream slices). Follow compose-navigation-architecture (AppState, AppShellState, TopLevelRoute, type-safe Destinations, remove duplicate DashboardScreens.Favorites in favoriteSubGraph.kt, switch Navigation.kt to collectAsStateWithLifecycle, decouple TopAppBarCustom from hiltViewModel). No Navigation 3 migration."
+    "last_verified_sha": "c6c6c2e"
   },
   {
     "id": "auth-splash-overhaul",
-    "area": "auth",
     "title": "Rebuild Splash welcome screen and passive session startup routing",
-    "user_visible_behavior": "App launch presents the native Android 12+ SplashScreen API with ic_logo on static DayBaselinePalette (#F8F9FA) while passively resolving authentication session state directly into Auth or Dashboard with zero double-splash or artificial delay.",
     "depends_on": [
       "navigation-shell-unification"
     ],
@@ -157,20 +91,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 17,
-    "last_verified_sha": "ac76512",
-    "spec_path": "docs/features/auth-splash-overhaul/spec.md",
-    "validation_path": "docs/features/auth-splash-overhaul/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Pure JVM MainViewModel tests and stateless @Preview verify passive session startup routing and DayBaselinePalette Splash rendering."
-    ],
-    "notes": "Reference docs/ui/screens/meteomarto_splash_welcome/ and ic_logo.webp. Wrap Splash inside MeteoMartoComposeLayout (DayBaselinePalette), enforce Screen/Content hoisting, and passive MainViewModel stateIn initialization. Also apply edge-to-edge Activity/Manifest hardening deferred from navigation-shell-unification: android:windowSoftInputMode=\"adjustResize\" in AndroidManifest.xml, window.isNavigationBarContrastEnforced = false in MainActivity.kt, and evaluate rememberAppState() hoisting once Splash startup is unified."
+    "last_verified_sha": "ac76512"
   },
   {
     "id": "auth-login-overhaul",
-    "area": "auth",
     "title": "Rebuild Login screen and validation flow against Stitch layout",
-    "user_visible_behavior": "Login renders with the Stitch atmospheric layout under static DayBaselinePalette, preserving form drafts across recreation/process death and surfacing localized DomainError feedback.",
     "depends_on": [
       "auth-splash-overhaul"
     ],
@@ -178,20 +103,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 20,
-    "last_verified_sha": "dabf801",
-    "spec_path": "docs/features/auth-login-overhaul/spec.md",
-    "validation_path": "docs/features/auth-login-overhaul/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Pure JVM LoginViewModel tests using manual Fakes verify credential validation, SavedStateHandle restoration, and DomainError states."
-    ],
-    "notes": "Reference docs/ui/screens/meteomarto_login_atmospheric/. Enforce Screen/Content hoisting, SavedStateHandle/rememberSaveable form survival, safe Compose side-effects, DomainError->UiText mappers, and passive ViewModel init. Benchmark note: before Stage 2 implementation, run a one-time baseline Probe 4B (am kill) on legacy LoginScreen while LoginViewModelTest is green to capture Before/After Process Death evidence."
+    "last_verified_sha": "dabf801"
   },
   {
     "id": "auth-terms-overhaul",
-    "area": "auth",
     "title": "Retire Terms and Conditions screen and unused Auth route",
-    "user_visible_behavior": "The unused placeholder TermsScreen and its LoginScreen link are completely removed, leaving an uncluttered Stitch atmospheric LoginScreen under DayBaselinePalette with direct navigation to SignUp and zero dead routes or orphaned strings.",
     "depends_on": [
       "auth-login-overhaul"
     ],
@@ -199,20 +115,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 22,
-    "last_verified_sha": "60c7105",
-    "spec_path": "docs/features/auth-terms-overhaul/spec.md",
-    "validation_path": "docs/features/auth-terms-overhaul/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Verify zero remaining TermsScreen/AuthScreens.Terms/navigateToTerms/orphaned string references across app/src/, clean LoginScreen layout without Terms link, and Login -> SignUp -> Back + Probe 4B email draft survival."
-    ],
-    "notes": "Developer product decision pivot: neither Login nor SignUp persists or gates Terms acceptance and the content is placeholder Lorem ipsum, so TermsScreen, AuthScreens.Terms, AppState.navigateToTerms(), authSubGraph Terms route, LoginScreen Terms button/callbacks, and 3 orphaned strings (terms_and_conditions, terms_conditions_content, accept) are retired. Stage 5 Consolidation updates DESIGN.md, docs/navigation-shell.md, docs/build-brief.md, and deletes docs/ui/screens/meteomarto_termes_i_condicions/."
+    "last_verified_sha": "60c7105"
   },
   {
     "id": "auth-signup-overhaul",
-    "area": "auth",
     "title": "Rebuild SignUp screen and registration validation against Stitch layout",
-    "user_visible_behavior": "Sign-up renders with the Stitch create-user layout under static DayBaselinePalette with reactive field validation, process-death form survival, and clear DomainError feedback.",
     "depends_on": [
       "navigation-shell-unification"
     ],
@@ -220,20 +127,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 24,
-    "last_verified_sha": "6937c18",
-    "spec_path": "docs/features/auth-signup-overhaul/spec.md",
-    "validation_path": "docs/features/auth-signup-overhaul/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Pure JVM SignUpViewModel tests using manual Fakes verify registration validation, SavedStateHandle restoration, and DomainError handling."
-    ],
-    "notes": "Reference docs/ui/screens/meteomarto_registre_create_user/. Enforce Screen/Content hoisting, SavedStateHandle/rememberSaveable form survival, Compose side-effects, DomainError->UiText mappers, and passive ViewModel state. Benchmark note: before Stage 2 implementation, run a one-time baseline Probe 4B (am kill) on legacy SignUpScreen while SignUpViewModelTest is green to capture Before/After Process Death evidence."
+    "last_verified_sha": "6937c18"
   },
   {
     "id": "city-forecast-threshold-and-weather-info",
-    "area": "weather",
     "title": "Enforce strict threshold comparison and decouple MmWeatherInfo from domain",
-    "user_visible_behavior": "High-temperature threshold evaluation strictly uses temperature > threshold and MmWeatherInfo renders identical formatted weather telemetry without coupling the Design System to CityWeatherDomain.",
     "depends_on": [
       "navigation-shell-unification"
     ],
@@ -241,22 +139,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 27,
-    "last_verified_sha": "3cae076",
-    "spec_path": "docs/features/city-forecast-threshold-and-weather-info/spec.md",
-    "validation_path": "docs/features/city-forecast-threshold-and-weather-info/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "./gradlew :app:verifyRoborazziPreDebug --no-daemon",
-      "./gradlew :app:dokkaGenerateHtml -PgenerateDocs -PdesignSystemDocs --no-daemon",
-      "Pure JVM CheckTemperatureThresholdUseCaseTest and opt-in :usecases:pitest verify strict temperature > threshold boundary."
-    ],
-    "notes": "PR #27 Review Round #1 (Option 1 KISS / DRY): scoped strictly to CheckTemperatureThresholdUseCase >= -> > and CheckTemperatureThresholdUseCaseTest boundary assertion (10/10 PITest KILLED). MmWeatherInfo.kt remains unchanged (still accepts CityWeatherDomain) to avoid duplicating CityForecastUiModel with an extra data class in :app."
+    "last_verified_sha": "3cae076"
   },
   {
     "id": "city-forecast-state-and-palette",
-    "area": "weather",
     "title": "Unify CityForecast state, UI mappers, and dynamic palette resolution",
-    "user_visible_behavior": "Current-location and favorite-city forecast flows share a unified SavedStateHandle-backed ViewModel and UI-model contract that deterministically resolves SimpleWeatherPalette precedence and survives process death.",
     "depends_on": [
       "city-forecast-threshold-and-weather-info"
     ],
@@ -264,20 +151,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 28,
-    "last_verified_sha": "d7145b2",
-    "spec_path": "docs/features/city-forecast-state-and-palette/spec.md",
-    "validation_path": "docs/features/city-forecast-state-and-palette/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Pure JVM ViewModel and UiMapper tests using manual Fakes verify ExtremeAlert > Night > Sunny > Rain > DayBaseline resolution, current-location-only ExtremeAlert (> Remote Config threshold), direct SavedStateHandle restoration, Job/UDF action idempotency, and favorite toggling."
-    ],
-    "notes": "KISS state/contract slice separated from visual Stitch layout rewrite (amended in PR #28 Review Round #1 Camí 1): two cohesive SRP passive SavedStateHandle-backed ViewModels (CityWeatherViewModel for Current Location with Job/UDF concurrency guards, non-clobbering onFavoriteClicked, loadJob-owned isLoading, post-load startMonitoring, and isLogoutDialogVisible remove teardown; lean FavoritesDetailViewModel directly injecting LoadCityWeatherByNameUseCase + CityForecastUiMapper with zero DI module or FavoriteDetailInteractors) sharing default-free CityForecastUiModel, locale-aware unit-free CityForecastUiMapper (Locale.getDefault()), current-location-only ExtremeAlert (> Remote Config threshold), dynamic SimpleWeatherPalette resolution, and domain-decoupled MmWeatherInfo (60/60 unchanged Roborazzi PNGs)."
+    "last_verified_sha": "d7145b2"
   },
   {
     "id": "city-forecast-screen-and-error-ui",
-    "area": "weather",
     "title": "Rebuild dynamic CityForecastScreen, ErrorForecastScreen, and LogoutDialog",
-    "user_visible_behavior": "CityForecastScreen serves both current location and favorite detail with the Stitch atmospheric layout switching dynamically across all five KISS palettes, ErrorForecastScreen renders neutrally under DayBaselinePalette, and LogoutDialog inherits the active screen palette while revoking the session cleanly.",
     "depends_on": [
       "city-forecast-state-and-palette"
     ],
@@ -285,20 +163,11 @@
     "require_review_after": "planner",
     "complexity": null,
     "pr": 30,
-    "last_verified_sha": "401e01a",
-    "spec_path": "docs/features/city-forecast-screen-and-error-ui/spec.md",
-    "validation_path": "docs/features/city-forecast-screen-and-error-ui/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Verify unified CityForecastScreen Stitch layout, dynamic MeteoMartoTheme palette switching, neutral DayBaselinePalette on ErrorForecastScreen, inherited-palette LogoutDialog, edge-to-edge layout, and stateless @Preview coverage."
-    ],
-    "notes": "Reference docs/ui/screens/meteomarto_previsi_ciutat_atmospheric/, meteomarto_error_previsi_ciutat/, and meteomarto_di_leg_log_out/. Consume unified state from city-forecast-state-and-palette, align LogoutDialog via MmDialog inheriting the active palette, and enforce Screen/Content hoisting, edge-to-edge, RTL, and 200% font scaling. Benchmark note: before Stage 2 implementation, run a one-time baseline Probe 4B (am kill) on legacy CityWeatherScreen (e.g. open LogoutDialog / detail route) while unit tests are green to capture Before/After Process Death evidence. Also retire legacy ui/FabState.kt (replacing stale userClickedCount produceState with reactive StateFlow observation) and unused ui/navigation/shared/FabCustom.kt deferred from navigation-shell-unification."
+    "last_verified_sha": "401e01a"
   },
   {
     "id": "favorites-list-overhaul",
-    "area": "favorites",
     "title": "Rebuild neutral FavoritesScreen, FavoriteItem, and empty state",
-    "user_visible_behavior": "FavoritesScreen renders saved cities, delete confirmation, and the empty state under immutable DayBaselinePalette matching the Stitch favorites layout.",
     "depends_on": [
       "city-forecast-screen-and-error-ui"
     ],
@@ -306,20 +175,11 @@
     "require_review_after": "planner",
     "complexity": "medium",
     "pr": 32,
-    "last_verified_sha": "79e1e8f",
-    "spec_path": "docs/features/favorites-list-overhaul/spec.md",
-    "validation_path": "docs/features/favorites-list-overhaul/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Pure JVM FavoritesViewModel tests using manual Fakes verify favorites list loading, empty state, and item deletion."
-    ],
-    "notes": "Reference docs/ui/screens/meteomarto_llista_de_preferits_atmospheric/. Enforce passive ViewModel state, SavedStateHandle/rememberSaveable delete-target survival, Compose state hoisting, and immutable DayBaselinePalette. Benchmark note: before Stage 2 implementation, run a one-time baseline Probe 4B (am kill) on legacy FavoritesScreen with the delete-favorite confirmation dialog open while unit tests are green to capture Before/After Process Death evidence."
+    "last_verified_sha": "79e1e8f"
   },
   {
     "id": "high-temp-alert-screen-overhaul",
-    "area": "alerts",
     "title": "Align HighTemperatureAlertScreen with ExtremeAlert palette",
-    "user_visible_behavior": "When the current location exceeds the Remote Config temperature threshold, HighTemperatureAlertScreen presents the Stitch alert layout with ExtremeAlertPalette and ic_warning.webp.",
     "depends_on": [
       "city-forecast-screen-and-error-ui"
     ],
@@ -327,20 +187,11 @@
     "require_review_after": "planner",
     "complexity": "medium",
     "pr": 34,
-    "last_verified_sha": "62e49ed",
-    "spec_path": "docs/features/high-temp-alert-screen-overhaul/spec.md",
-    "validation_path": "docs/features/high-temp-alert-screen-overhaul/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "Pure JVM unit tests verify threshold comparison (temperature > threshold) and alert acknowledgement lifecycle."
-    ],
-    "notes": "Reference docs/ui/screens/meteomarto_alerta_meteorol_gica_atmospheric/ and docs/ui/resources/ic_warning.webp. Enforce stateless Content hoisting, edge-to-edge, and Remote Config threshold (> threshold). Also harden MainActivity.onNewIntent (setIntent(intent) + navController.handleDeepLink(intent)) for warm singleTop meteomarto://alert deep-link delivery deferred from navigation-shell-unification."
+    "last_verified_sha": "62e49ed"
   },
   {
     "id": "foundation-v3-harness-migration",
-    "area": "infrastructure",
     "title": "Migrate project AI harness to Foundation v3.0.0",
-    "user_visible_behavior": "The repository uses Foundation v3.0.0 single-worktree orchestration, inline KDoc, deterministic static-audit.mjs, check-progress-size.js, compact PROGRESS.md live board, and clean evidence-free feature_list.json without affecting production Android code.",
     "depends_on": [
       "high-temp-alert-screen-overhaul"
     ],
@@ -348,21 +199,11 @@
     "require_review_after": null,
     "complexity": "low",
     "pr": 35,
-    "last_verified_sha": "f27c71a",
-    "spec_path": "docs/features/foundation-v3-harness-migration/spec.md",
-    "validation_path": "docs/features/foundation-v3-harness-migration/validator/validation-report.md",
-    "verification": [
-      "Verify AGENTS.md (<= 120 lines / 6 KB), PROGRESS.md (<= 80 lines / 4 KB), and all AGENTS.md referenced paths exist.",
-      "Verify feature_list.json valid JSON, 0 evidence keys, and acyclic depends_on DAG.",
-      "Smoke-test all 4 .agents/hooks/*.js guards and run node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/MM-02-design-system."
-    ],
-    "notes": "Executed in root workspace by workflow-orchestrator because protect-harness-files.js blocks subagent worktrees from editing .agents/** and AGENTS.md. Preserve Firebase catalog skills (firebase-basics, firebase-auth-basics, firebase-remote-config-basics); retire workflow-documenter and unused navigation-3."
+    "last_verified_sha": "f27c71a"
   },
   {
     "id": "crashlytics-integration",
-    "area": "infrastructure",
     "title": "Integrate Firebase Crashlytics fatal crash reporting",
-    "user_visible_behavior": "Fatal crashes from any flavor (pre and pro) are reported to Firebase Crashlytics, and Firebase dependencies are managed exclusively through the Firebase BoM without deprecated -ktx artifacts.",
     "depends_on": [
       "foundation-v3-harness-migration"
     ],
@@ -370,13 +211,103 @@
     "require_review_after": "planner",
     "complexity": "low",
     "pr": 36,
-    "last_verified_sha": "f455dea",
-    "spec_path": "docs/features/crashlytics-integration/spec.md",
-    "validation_path": "docs/features/crashlytics-integration/validator/validation-report.md",
-    "verification": [
-      "./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache",
-      "./gradlew assemblePreDebug succeeds with the Crashlytics Gradle plugin applied and firebase-crashlytics resolved via BoM."
+    "last_verified_sha": "f455dea"
+  },
+  {
+    "id": "target-sdk-37-migration",
+    "title": "Migrate compileSdk and targetSdk to Android 17 (API 37)",
+    "depends_on": [
+      "crashlytics-integration"
     ],
-    "notes": "Base branch: feature/MM-02-design-system. Crashlytics console already enabled for com.martorell.albert.meteomartocompose (shared by pre/pro flavors). Decisions: (a) collection enabled on every flavor; (b) no non-fatal DomainError reporting; (c) no Google Analytics / breadcrumbs; (d) migrate firebase-auth-ktx and firebase-config-ktx to BoM-managed firebase-auth / firebase-config (BoM 34.x dropped -ktx). minify disabled, so no mapping upload config needed. Follow dependency-manager catalog rules."
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "splash-logo-fix",
+    "title": "Restore authentic MeteoMarto sun-cloud-lightning logo on Android SplashScreen",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "auth-backgrounds-edge-to-edge",
+    "title": "Fix edge-to-edge atmospheric backgrounds on Login and SignUp screens",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "auth-textfield-error-stability",
+    "title": "Eliminate vertical jump and focus shake on MmTextField validation errors",
+    "depends_on": [
+      "auth-backgrounds-edge-to-edge"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "favorites-title-and-background-polish",
+    "title": "Rename Favorites top bar to Favorite Cities and verify clean neutral background",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "gps-recovery-fresh-location",
+    "title": "Request fresh GPS fix after enabling location services on Update forecast",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "offline-cached-forecast-staleness",
+    "title": "Show cached forecast with offline staleness banner and last-updated timestamp",
+    "depends_on": [
+      "gps-recovery-fresh-location"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "catalan-i18n-localization",
+    "title": "Add Catalan (values-ca) localization across all app screens",
+    "depends_on": [
+      "favorites-title-and-background-polish",
+      "offline-cached-forecast-staleness"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
   }
 ]
