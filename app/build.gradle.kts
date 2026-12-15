@@ -18,12 +18,12 @@ plugins {
 apply(from = "../flavors.gradle")
 android {
     namespace = "com.martorell.albert.meteomartocompose"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.martorell.albert.meteomartocompose"
         minSdk = 30
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0"
 
