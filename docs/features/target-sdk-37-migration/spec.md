@@ -6,20 +6,19 @@
 * **`id`:** `target-sdk-37-migration`
 * **`area`:** `infrastructure`
 * **`depends_on`:** `["crashlytics-integration"]` (accepted, PR #36)
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Small build/CI diff (`app/build.gradle.kts`, `gradle.properties`, and orchestrator-owned CI workflows), but jumps two target API levels (`targetSdk = 35 -> 37`, opting into both Android 16 and Android 17 platform behavior changes), crosses an AGP `8.12.2` / `android-37.0` SDK directory boundary, touches the Roborazzi/Robolectric preview test harness, and requires mandatory Level 4 live runtime verification on `Medium_Phone_API_37.0` and `Pixel_Tablet`.
 * **Execution Model Guidance (Stages 2–5):** Safe to switch to a mid-tier model before approving Stages 2–5 (or keep top-tier for extra margin during SDK `android-37.0` / Roborazzi resolution diagnostics and live emulator probes). Fast Path validation is **NOT** eligible because `targetSdk = 37` enforces runtime UI/windowing policies that must be verified live on Android 17 and large-screen emulators.
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)` — only `:app` build config, root `gradle.properties`, and CI workflows touched (`:domain`, `:usecases`, `:data` remain pure JVM 21 modules).
 * **Objective:** Upgrade `compileSdk` (`36 -> 37`) and `targetSdk` (`35 -> 37`) to Android 17 (API 37) while keeping the existing stable toolchain (`AGP 8.12.2`, `Gradle 8.14.3`, `Kotlin 2.2.20`, `JDK 21`), keeping all `60/60` Design System Roborazzi snapshots deterministic across Windows and `ubuntu-latest` CI, and verifying live compliance with Android 16/17 runtime behavior changes on phone (API 37) and tablet emulators.
 * **Identified Ambiguities / Assumptions:**
-  1. **Roborazzi / Robolectric Strategy — Recommended Default (Option 1 — KISS, zero snapshot churn):** Pin `robolectricConfig = mapOf("sdk" to "[35]")` inside `roborazzi.generateComposePreviewRobolectricTests` in `app/build.gradle.kts` and keep `robolectric = "4.14.1"` unchanged.
-     - *Rationale:* `robolectric = "4.14.1"` supports up to SDK 35 and defaults to `targetSdk`, so raising `targetSdk = 37` without pinning or upgrading breaks Roborazzi immediately. Per `CONSTRAINTS.md`, Robolectric is reserved strictly for Design System `@Preview` PNG scanning (pure Material 3 widgets with zero `SDK_INT >= 36/37` branching), while real Android 17 behavior is verified live on `Medium_Phone_API_37.0`. Pinning SDK 35 honors `AGENTS.md` ("Minimize accepted complexity"), keeps all `60/60` existing Roborazzi golden PNGs byte-identical across Windows and `ubuntu-latest` CI, and avoids the `robolectric 4.18.1` SDK 37 cascade (9 JDK 21 `--add-opens` JVM flags + Compose BoM `2025.08.01` transitive `espresso-core` < `3.7.0` throwing `NoSuchMethodException: android.hardware.input.InputManager.getInstance()`).
-     - *Alternative (Option 2 — opt-in if explicitly requested by user at Planner checkpoint):* Upgrade `robolectric` `4.14.1 -> 4.18.1` (latest stable on Maven Central supporting API 37 and fixing early-4.17 blank-screenshot regressions), add JDK 21 `--add-opens` flags in `testOptions.unitTests.all`, force/declare `androidx.test.espresso:espresso-core:3.7.0` via `libs.versions.toml` if `InputManager.getInstance()` fails, and re-verify (or re-record) all 60 Roborazzi PNGs across Windows and `ubuntu-latest`.
-  2. **Stay on AGP `8.12.2` (No AGP `9.x` Upgrade):** Upgrading to AGP `9.x` is a breaking migration (requires Gradle `9.1+`, drops `kotlin-android`, breaks Groovy `flavors.gradle` `BaseExtension` and legacy Hilt Variant APIs). Android 17 docs require AGP `>= 8.9.0-rc01` (`8.12.2` satisfies this). If AGP `8.12.2` emits an unsupported-compileSdk warning for `37`, add `android.suppressUnsupportedCompileSdk=37` in `gradle.properties`.
-  3. **SDK Platform Directory Naming (`android-37.0` vs `android-37`):** SDK Manager ships Android 17 as `platforms;android-37.0`, while AGP `8.12.2` resolves `compileSdk = 37` against `platforms/android-37`.
-     - On `ubuntu-latest` CI, `.github/workflows/gate.yml` and `.github/workflows/design-system-ci.yml` will include an idempotent pre-Gradle step to install `platforms;android-37.0` (or `platforms;android-37`) if absent and symlink `android-37.0 -> android-37`.
-     - Because `.agents/hooks/protect-harness-files.js` blocks subagent worktrees from editing `.github/workflows/**`, those workflow updates are owned by **`workflow-orchestrator`** in the root workspace (applied on `feature/target-sdk-37-migration` before PR delivery).
-     - Locally on Windows, Atomic Step 1 immediately verifies whether `%ANDROID_HOME%\platforms\android-37` resolves cleanly; if AGP fails with `Failed to find target with hash string 'android-37'`, the implementer stops cleanly and reports the exact SDK path requirement (never mutating host SDK directories silently).
+  1. **Roborazzi / Robolectric Strategy — Validated Option 1 (KISS, zero snapshot churn):** Leave `robolectricConfig` unset inside `roborazzi.generateComposePreviewRobolectricTests` in `app/build.gradle.kts` and keep `robolectric = "4.14.1"` unchanged.
+     - *Rationale (empirically verified in Stage 2/3):* Roborazzi `1.73.0` already generates `@Config(sdk = [33], qualifiers = RobolectricDeviceQualifiers.Pixel4a)` by default when `robolectricConfig` is unset. Setting a partial `robolectricConfig = mapOf("sdk" to "[35]")` overwrites the default map and drops `qualifiers = RobolectricDeviceQualifiers.Pixel4a` (falling back to 160dpi mdpi and breaking 52/60 snapshots on DPI mismatch). Keeping `robolectricConfig` unset keeps `robolectric = "4.14.1"` off SDK 37, preserves all `60/60` existing Roborazzi golden PNGs byte-identical across Windows and `ubuntu-latest` CI, and avoids the `robolectric 4.18.1` SDK 37 cascade while real Android 17 behavior is verified live on `Medium_Phone_API_37.0`.
+     - *Alternative (Option 2 — rejected at Planner checkpoint):* Upgrade `robolectric` `4.14.1 -> 4.18.1` + JDK 21 `--add-opens` + `espresso-core:3.7.0` override + re-verify/re-record 60 PNGs.
+  2. **Stay on AGP `8.12.2` (No AGP `9.x` Upgrade):** Upgrading to AGP `9.x` is a breaking migration (requires Gradle `9.1+`, drops `kotlin-android`, breaks Groovy `flavors.gradle` `BaseExtension` and legacy Hilt Variant APIs). Android 17 docs require AGP `>= 8.9.0-rc01` (`8.12.2` satisfies this). Add `android.suppressUnsupportedCompileSdk=37.0` in `gradle.properties` to silence AGP `8.12.2`'s compileSdk `37.0` warning.
+  3. **SDK Platform Directory Naming (`android-37.0` vs `android-37`):** SDK Manager ships Android 17 as `platforms;android-37.0`, which AGP `8.12.2` resolves natively (verified on both Windows and `ubuntu-latest` CI).
+     - On `ubuntu-latest` CI, `.github/workflows/gate.yml` and `.github/workflows/design-system-ci.yml` include an idempotent pre-Gradle step to install `platforms;android-37.0` (falling back to `platforms;android-37`) when neither directory is present.
+     - Because `.agents/hooks/protect-harness-files.js` blocks subagent worktrees from editing `.github/workflows/**`, those workflow updates are owned by **`workflow-orchestrator`** in the root workspace (applied in Stage 4 Consolidation).
   4. **Android 16 & 17 Codebase Compatibility Audit (Zero Kotlin/Manifest/Theme Changes Expected):**
      - *Mandatory Edge-to-Edge (API 36+ opt-out removed):* `MainActivity.kt` calls `enableEdgeToEdge()` and `window.isNavigationBarContrastEnforced = false`; `SystemBarAppearanceEffect.kt` manages status/nav bar light icons via `WindowCompat.getInsetsController`; `themes.xml` has zero `windowOptOutEdgeToEdgeEnforcement` or deprecated bar-color attributes; `AndroidManifest.xml` declares `android:windowSoftInputMode="adjustResize"`.
      - *Mandatory Large-Screen Resizability (`sw >= 600dp`, API 37 opt-out removed):* `AndroidManifest.xml` has zero `screenOrientation`, `resizeableActivity="false"`, or aspect-ratio locks; `MmNavigation.kt` uses Material 3 `NavigationSuiteScaffold` (`androidx-compose-material3-adaptive = "1.3.0"`) and `AppState.kt` reads `currentWindowAdaptiveInfo().windowSizeClass`.
@@ -28,7 +27,7 @@
      - *`static final` Immutability & Lock-Free `MessageQueue` (API 37):* Zero reflection mutating `static final` fields or accessing `MessageQueue` internals in app/domain/usecases/data; unit tests use Manual Fakes (zero MockK/Mockito).
      - *WorkManager / JobScheduler Quotas (API 36+):* `WorkScheduler.kt` uses `PeriodicWorkRequest` (`NetworkType.CONNECTED`) and `OneTimeWorkRequest` with `OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST`; `TemperatureCheckWorker` is a short-lived `CoroutineWorker`.
      - *Manifest `tools:targetApi="31"`:* Retained on `<application>` in `AndroidManifest.xml` because `minSdk = 30` still requires it for `android:dataExtractionRules` (API 31+) to avoid Lint `UnusedAttribute`.
-* **Necessary Questions:** None blocking — Option 1 (`robolectricConfig = mapOf("sdk" to "[35]")`) is locked as the default plan for the `require_review_after: "planner"` checkpoint. *(User confirmation at checkpoint: confirm Option 1 KISS SDK-35 pinning vs Option 2 upgrading `robolectric` to `4.18.1`.)*
+* **Necessary Questions:** Resolved — developer approved Option 1 (KISS) at the Planner checkpoint, and Stage 2/3 empirically verified leaving `robolectricConfig` unset preserves Roborazzi `1.73.0`'s built-in `@Config(sdk = [33], qualifiers = RobolectricDeviceQualifiers.Pixel4a)` defaults.
 
 ## 2. Goal, Non-Goals & Acceptance Scenarios
 
@@ -50,12 +49,12 @@ so all upcoming Pixel 7a polish and offline/i18n features are developed and vali
 ### Acceptance Scenarios
 
 #### Scenario 1: Android 17 Compilation, Target SDK & Canonical Quality Gate
-* **Given** `app/build.gradle.kts` sets `compileSdk = 37` and `targetSdk = 37` (and `gradle.properties` sets `android.suppressUnsupportedCompileSdk=37` if AGP `8.12.2` requires it)
+* **Given** `app/build.gradle.kts` sets `compileSdk = 37` and `targetSdk = 37` and `gradle.properties` sets `android.suppressUnsupportedCompileSdk=37.0` for AGP `8.12.2`
 * **When** `./gradlew assemblePreDebug` and `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` run on JDK 21
 * **Then** the build succeeds with zero compilation or Lint errors, configuration cache stays green, and the merged manifest / APK declares `targetSdkVersion="37"` and `compileSdkVersion="37"`.
 
 #### Scenario 2: Deterministic Roborazzi Design System Snapshots (`60/60`)
-* **Given** `roborazzi.generateComposePreviewRobolectricTests` pins `robolectricConfig = mapOf("sdk" to "[35]")` (Option 1) with `robolectric = "4.14.1"`
+* **Given** `roborazzi.generateComposePreviewRobolectricTests` leaves `robolectricConfig` unset (preserving Roborazzi `1.73.0`'s default `@Config(sdk = [33], qualifiers = RobolectricDeviceQualifiers.Pixel4a)`) with `robolectric = "4.14.1"`
 * **When** `./gradlew :app:verifyRoborazziPreDebug --no-daemon` runs locally and in `Design System CI` (`ubuntu-latest`)
 * **Then** all `60/60` Design System preview snapshots pass with zero PNG diffs and zero new Robolectric/Espresso reflection failures.
 
@@ -104,10 +103,10 @@ so all upcoming Pixel 7a polish and offline/i18n features are developed and vali
 
 ### Expected File Changes
 * **Reviewable Code & Tests (drives semantic PR scope check):**
-  * `app/build.gradle.kts` — modify *(Implementer)*: bump `compileSdk = 37` and `targetSdk = 37`; add `robolectricConfig = mapOf("sdk" to "[35]")` under `roborazzi.generateComposePreviewRobolectricTests`.
-  * `gradle.properties` — modify *(Implementer, conditional on AGP `8.12.2` warning)*: add `android.suppressUnsupportedCompileSdk=37`.
-  * `.github/workflows/gate.yml` — modify *(Orchestrator — protected by `protect-harness-files.js`)*: add idempotent pre-Gradle Android 17 SDK platform check + `android-37.0 -> android-37` symlink step.
-  * `.github/workflows/design-system-ci.yml` — modify *(Orchestrator — protected by `protect-harness-files.js`)*: add the same idempotent pre-Gradle Android 17 SDK platform check + symlink step in `visual-regression` and `documentation` jobs.
+  * `app/build.gradle.kts` — modify *(Implementer)*: bump `compileSdk = 37` and `targetSdk = 37` (keep `robolectricConfig` unset so Roborazzi `1.73.0` retains `@Config(sdk = [33], qualifiers = RobolectricDeviceQualifiers.Pixel4a)` without DPI mismatch).
+  * `gradle.properties` — modify *(Implementer)*: add `android.suppressUnsupportedCompileSdk=37.0`.
+  * `.github/workflows/gate.yml` — modify *(Orchestrator — protected by `protect-harness-files.js`)*: add idempotent pre-Gradle Android 17 SDK platform provisioning (`platforms;android-37.0` / `platforms;android-37`).
+  * `.github/workflows/design-system-ci.yml` — modify *(Orchestrator — protected by `protect-harness-files.js`)*: add the same idempotent pre-Gradle Android 17 SDK platform provisioning in `visual-regression` and `documentation` jobs.
 * **Excluded Visual Assets, Snapshots & Generated Artifacts (excluded from scope breadth):**
   * `N/A` — zero `.webp` drawables, zero Roborazzi PNG changes (`60/60` unchanged), zero Room schemas.
 
@@ -132,7 +131,7 @@ No persistence changes required.
 ## 5. Durable Documentation Impact (Implementer KDoc & Stage 4 Consolidation)
 * **KDoc Targets (`workflow-implementer`):** None (no Kotlin source files added or modified).
 * **`ARCHITECTURE.md`:** not needed — no architectural layer or module boundary change.
-* **`CONSTRAINTS.md`:** update *(Stage 4 Orchestrator)* — add one concise durable rule noting `compileSdk = 37` / `targetSdk = 37` on AGP `8.12.2` (with `android-37.0 -> android-37` CI compatibility) and Roborazzi Design System preview scanning pinned to SDK 35 (`robolectricConfig = mapOf("sdk" to "[35]")`) to preserve deterministic `60/60` snapshots across Windows and `ubuntu-latest`.
+* **`CONSTRAINTS.md`:** update *(Stage 4 Orchestrator)* — add one concise durable rule noting `compileSdk = 37` / `targetSdk = 37` on AGP `8.12.2` with `android.suppressUnsupportedCompileSdk=37.0` and `platforms;android-37.0` in CI, and forbidding partial `robolectricConfig` overrides inside `roborazzi.generateComposePreviewRobolectricTests` so Roborazzi `1.73.0`'s default `@Config(sdk = [33], qualifiers = RobolectricDeviceQualifiers.Pixel4a)` preserves `60/60` deterministic snapshots across Windows and `ubuntu-latest`.
 * **`README.md` / `.agents/skills/README.md`:** `README.md` optional minor update (mention Android 17 / API 37 target if tech stack lists SDK level; otherwise not needed); `.agents/skills/README.md` not needed.
 * **Superseded / Legacy Docs:** not needed.
 
