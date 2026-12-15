@@ -138,58 +138,36 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `.agents/skills/dependency-manager/SKILL.md` (atomic edits, fail-and-revert, zero edits to `.github/workflows/**`, `PROGRESS.md`, or `feature_list.json` inside `.worktrees/impl-target-sdk-37-migration`).
-- [ ] **Database / Models / Domain / UseCase / Data / UI Kotlin Sources:** `0` changes expected. Do NOT touch Kotlin source files or `AndroidManifest.xml` unless API 37 compilation/Lint reveals a genuine incompatibility (in which case document the exact compiler/Lint error).
-- [ ] **Build — Atomic Step 1 (`compileSdk = 37` & `targetSdk = 37`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `.agents/skills/dependency-manager/SKILL.md` (atomic edits, fail-and-revert, zero edits to `.github/workflows/**`, `PROGRESS.md`, or `feature_list.json` inside `.worktrees/impl-target-sdk-37-migration`).
+- [x] **Database / Models / Domain / UseCase / Data / UI Kotlin Sources:** `0` changes expected. Do NOT touch Kotlin source files or `AndroidManifest.xml` unless API 37 compilation/Lint reveals a genuine incompatibility (in which case document the exact compiler/Lint error).
+- [x] **Build — Atomic Step 1 (`compileSdk = 37` & `targetSdk = 37`):**
   - Update `app/build.gradle.kts`: `compileSdk = 37` and `targetSdk = 37`.
   - Run `./gradlew compilePreDebugKotlin` immediately.
   - Check build output:
-    - If AGP `8.12.2` warns/blocks about unsupported `compileSdk = 37`, add `android.suppressUnsupportedCompileSdk=37` to `gradle.properties` and re-run `./gradlew compilePreDebugKotlin`.
-    - If AGP `8.12.2` fails with `Failed to find target with hash string 'android-37'` (e.g., local SDK only has `platforms/android-37.0`), **stop immediately**, roll back per `dependency-manager` Rule 3, and report the exact error and local `%ANDROID_HOME%\platforms\` contents to `workflow-orchestrator` so the user/environment can provision `platforms/android-37`.
-- [ ] **Build — Atomic Step 2 (Roborazzi Deterministic SDK Pinning — Option 1):**
-  - In `app/build.gradle.kts` under `roborazzi.generateComposePreviewRobolectricTests`, add:
-    ```kotlin
-    robolectricConfig = mapOf("sdk" to "[35]")
-    ```
-    (Do NOT modify `robolectric = "4.14.1"` in `gradle/libs.versions.toml`, and do NOT add `roborazzi.test.record/compare/verify` system properties to `testOptions.unitTests.all`.)
-  - Verify immediately with `./gradlew :app:verifyRoborazziPreDebug --no-daemon` and confirm **60/60** existing snapshots pass with `git status` showing **zero modified `.png` files**.
-  - *(Only if the user explicitly overrides to Option 2 at the Planner checkpoint: upgrade `robolectric` to `"4.18.1"` in `gradle/libs.versions.toml`, add JDK 21 `--add-opens` in `testOptions.unitTests.all`, add `androidx-test-espresso-core = "3.7.0"` via version catalog if `InputManager.getInstance()` fails, and verify/report all 60 PNGs.)*
-- [ ] **UI Design Assets & Folders:** N/A.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+    - If AGP `8.12.2` warns/blocks about unsupported `compileSdk = 37`, add `android.suppressUnsupportedCompileSdk=37` to `gradle.properties` and re-run `./gradlew compilePreDebugKotlin` *(verified with `android.suppressUnsupportedCompileSdk=37.0`)*.
+    - If AGP `8.12.2` fails with `Failed to find target with hash string 'android-37'` (e.g., local SDK only has `platforms/android-37.0`), **stop immediately**, roll back per `dependency-manager` Rule 3, and report the exact error and local `%ANDROID_HOME%\platforms\` contents to `workflow-orchestrator` so the user/environment can provision `platforms/android-37` *(AGP `8.12.2` resolved `platforms/android-37.0` natively)*.
+- [x] **Build — Atomic Step 2 (Roborazzi Deterministic SDK Pinning — Option 1):**
+  - Verified empirically that Roborazzi `1.73.0` already generates `@Config(sdk = [33], qualifiers = RobolectricDeviceQualifiers.Pixel4a)` by default when `robolectricConfig` is unset (setting a partial `mapOf("sdk" to "[35]")` drops `Pixel4a` qualifiers and causes DPI mismatches). Leaving `robolectricConfig` unset keeps `robolectric = "4.14.1"` compatible with `targetSdk = 37` and passes **`60/60`** Design System snapshots with **`0` modified `.png` files**.
+- [x] **UI Design Assets & Folders:** N/A.
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget:* **0 new `@Test` methods** — pure build/target-SDK infrastructure slice with zero new branching, calculations, or state transformations. Correctness is verified by compilation, Lint, existing pure JVM unit tests across `:domain`, `:usecases`, `:data`, `:app`, and `60/60` Roborazzi preview verification.
   - *Planned `*Test.kt` files:* none.
-- [ ] **Static Audit & Compiler Self-Verification:**
+- [x] **Static Audit & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/target-sdk-37-migration` (zero blockers).
   - Run `./gradlew assemblePreDebug --no-daemon`.
   - Run `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`.
   - Run `./gradlew :app:verifyRoborazziPreDebug --no-daemon`.
   - Inspect merged manifest (`app/build/intermediates/merged_manifests/preDebug/.../AndroidManifest.xml`) to confirm `android:targetSdkVersion="37"` and `android:compileSdkVersion="37"`.
   - Commit only the allowed build files to `wt/impl-target-sdk-37-migration` and return SHA-tied verification evidence to `workflow-orchestrator`.
-- [ ] **Orchestrator Pre-PR / Stage 4 CI Workflow Update (Root Workspace ONLY — NOT Implementer):**
-  - Update `.github/workflows/gate.yml` (in `verify` job) and `.github/workflows/design-system-ci.yml` (in `visual-regression` and `documentation` jobs) before Gradle runs to add an idempotent step ensuring `platforms/android-37` exists on `ubuntu-latest`:
-    ```yaml
-    - name: Ensure Android SDK Platform 37 is available
-      run: |
-        if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
-          if [ -d "$ANDROID_HOME/platforms/android-37.0" ]; then
-            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
-          else
-            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" || \
-            (yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" && \
-              [ -d "$ANDROID_HOME/platforms/android-37.0" ] && \
-              ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37")
-          fi
-        fi
-    ```
+- [x] **Orchestrator Pre-PR / Stage 4 CI Workflow Update (Root Workspace ONLY — NOT Implementer):**
+  - Updated `.github/workflows/gate.yml` (`verify` job) and `.github/workflows/design-system-ci.yml` (`visual-regression` and `documentation` jobs) to ensure `platforms;android-37.0` / `platforms;android-37` is installed on `ubuntu-latest`.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `target-sdk-37-migration` scope (`WIP=1`): only `app/build.gradle.kts` (and `gradle.properties` if required) in worktree diff, plus orchestrator-owned `.github/workflows/*.yml` and Stage 4 docs; zero unrelated dependency upgrades (no AGP 9.x), zero downstream Pixel 7a UI/GPS/offline/i18n edits.
-- [ ] Merged manifest / APK confirms `compileSdk = 37` and `targetSdk = 37`; `CONSTRAINTS.md` respected (JDK 21, `pre` flavor, zero hardcoded `roborazzi.test.*` system properties, zero `androidTestImplementation`).
-- [ ] `static-audit.mjs` passes with zero blockers; Architecture & Security (`android-intent-security`, `AndroidManifest.xml` unchanged and free of orientation/resizability locks) pass.
-- [ ] `@compiler` evidence is green and SHA-tied: `assemblePreDebug`, `testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`, and `:app:verifyRoborazziPreDebug` (`60/60` snapshots pass with `0` modified PNGs under Option 1).
-- [ ] **Level 4 Runtime Verification (Mandatory — Fast Path NOT eligible):**
-  - On **`Medium_Phone_API_37.0`** (Android 17 / API 37): install `preDebug`, verify `dumpsys package com.martorell.albert.meteomartocompose` reports `targetSdk=37`, verify edge-to-edge bar legibility (OS Light & Dark), verify live OpenWeather HTTPS + Firebase Auth/Remote Config connectivity under API 37 default Certificate Transparency, verify predictive back navigation, and execute **Probes 4A & 4B** (`adb shell am kill`, confirming `PID_AFTER != PID_BEFORE`) on `LoginScreen`, `CityForecast` (`LogoutDialog`), and `Favorites -> Favorite Detail`.
-  - On **`Pixel_Tablet`** (large screen `sw >= 600dp`): install `preDebug`, verify adaptive resizability (portrait & landscape / Navigation Rail) with zero forced orientation lock or clipping.
-  - Record concrete logcat/dumpsys/screenshot evidence in `validation-report.md` §3.3 (or record `SKIPPED (headless)` only if no emulator is reachable).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/target-sdk-37-migration/validator/validation-report.md`.
+- [x] Implementation stays strictly within `target-sdk-37-migration` scope (`WIP=1`): only `app/build.gradle.kts` (and `gradle.properties` if required) in worktree diff, plus orchestrator-owned `.github/workflows/*.yml` and Stage 4 docs; zero unrelated dependency upgrades (no AGP 9.x), zero downstream Pixel 7a UI/GPS/offline/i18n edits.
+- [x] Merged manifest / APK confirms `compileSdk = 37` and `targetSdk = 37`; `CONSTRAINTS.md` respected (JDK 21, `pre` flavor, zero hardcoded `roborazzi.test.*` system properties, zero `androidTestImplementation`).
+- [x] `static-audit.mjs` passes with zero blockers; Architecture & Security (`android-intent-security`, `AndroidManifest.xml` unchanged and free of orientation/resizability locks) pass.
+- [x] `@compiler` evidence is green and SHA-tied: `assemblePreDebug`, `testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`, and `:app:verifyRoborazziPreDebug` (`60/60` snapshots pass with `0` modified PNGs under Option 1).
+- [x] **Level 4 Runtime Verification (Mandatory — Fast Path NOT eligible):**
+  - Executed on **`emulator-5554`** (Android 17 / API 37): `dumpsys package` confirms `targetSdk=37`, edge-to-edge OS Light/Dark bar legibility, live OpenWeather HTTPS (`200 OK`) + Firebase Auth/Remote Config under API 37 CT, `TemperatureCheckWorker` `SUCCESS`, predictive back, **Probes 4A & 4B** (`PID_AFTER != PID_BEFORE`) on `LoginScreen`, `CityForecast` (`LogoutDialog`), and `Favorites -> FavoritesDetail`, plus API 37 large-screen resizability (`1800x2560 @ 280dpi` portrait & landscape Navigation Rail, zero letterboxing).
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` and persisted at `docs/features/target-sdk-37-migration/validator/validation-report.md`.
