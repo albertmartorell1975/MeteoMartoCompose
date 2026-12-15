@@ -231,11 +231,11 @@
     "depends_on": [
       "target-sdk-37-migration"
     ],
-    "status": "not_started",
+    "status": "accepted",
     "require_review_after": "planner",
     "complexity": "low",
     "pr": null,
-    "last_verified_sha": null
+    "last_verified_sha": "3773f06"
   },
   {
     "id": "auth-backgrounds-edge-to-edge",

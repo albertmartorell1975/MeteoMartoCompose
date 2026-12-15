@@ -6,7 +6,7 @@
 * **`id`:** `splash-logo-fix`
 * **`area`:** `splash`
 * **`depends_on`:** `["target-sdk-37-migration"]`
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `low` — Isolated visual asset replacement (`docs/ui/resources/ic_logo.webp` and `app/src/main/res/drawable/ic_logo.webp`) plus a single XML inset adjustment (`app/src/main/res/drawable/ic_logo_splash.xml`) in `:app` only, with zero Kotlin, DI, ViewModel, Navigation, Compose, or Room changes.
 * **Execution Model Guidance (Stages 2–5):** Safe to switch the active chat model to a fast/mid-tier model before approving Stages 2–5.
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -94,17 +94,17 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `DESIGN.md`. Stay strictly within `splash-logo-fix` (`WIP=1`): do NOT touch any Kotlin files, `themes.xml`, `colors.xml`, `strings.xml`, `AndroidManifest.xml`, `mipmap-mdpi/meteo_marto.webp`, `ui/designsystem/**`, or `app/src/test/snapshots/**`.
-- [ ] **Database / Models / Domain / Data / UseCase:** `N/A` — zero changes required.
-- [ ] **UI Design Assets (`:app` & `docs/ui/resources/`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `DESIGN.md`. Stay strictly within `splash-logo-fix` (`WIP=1`): do NOT touch any Kotlin files, `themes.xml`, `colors.xml`, `strings.xml`, `AndroidManifest.xml`, `mipmap-mdpi/meteo_marto.webp`, `ui/designsystem/**`, or `app/src/test/snapshots/**`.
+- [x] **Database / Models / Domain / Data / UseCase:** `N/A` — zero changes required.
+- [x] **UI Design Assets (`:app` & `docs/ui/resources/`):**
   - Copy `app/src/main/res/mipmap-mdpi/meteo_marto.webp` to `docs/ui/resources/ic_logo.webp` (preserving single-source visual authority).
   - Copy `docs/ui/resources/ic_logo.webp` to `app/src/main/res/drawable/ic_logo.webp`.
   - Verify all three files (`mipmap-mdpi/meteo_marto.webp`, `docs/ui/resources/ic_logo.webp`, `app/src/main/res/drawable/ic_logo.webp`) have identical SHA-256 hashes.
-- [ ] **SplashScreen Drawable Inset (`:app`):**
+- [x] **SplashScreen Drawable Inset (`:app`):**
   - Update `app/src/main/res/drawable/ic_logo_splash.xml`: change `android:inset="17%"` to `android:inset="20%"` while keeping `android:drawable="@drawable/ic_logo"`.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: **`0` new `@Test` methods** (`0` new test files; strictly within `0–6` budget). Existing `DesignSystemResourcesTest` (`app/src/test/java/com/martorell/albert/meteomartocompose/ui/designsystem/foundation/DesignSystemResourcesTest.kt`) already verifies `app/src/main/res/drawable/ic_logo.webp` exists with a valid `RIFF`/`WEBP` header and zero screen mockups in `res/drawable/`.
-- [ ] **Static Audit & Compiler Self-Verification (JDK 21):**
+- [x] **Static Audit & Compiler Self-Verification (JDK 21):**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/splash-logo-fix` (zero blockers).
   - Run `./gradlew assemblePreDebug --no-daemon`.
   - Run `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`107/107` tests passing, `0` lint warnings on modified XML).
@@ -113,9 +113,9 @@ No persistence changes required.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `splash-logo-fix` scope (`WIP=1`: only `docs/ui/resources/ic_logo.webp`, `app/src/main/res/drawable/ic_logo.webp`, and `app/src/main/res/drawable/ic_logo_splash.xml`) and respects `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (`Given/When/Then`) are satisfied: `docs/ui/resources/ic_logo.webp`, `app/src/main/res/drawable/ic_logo.webp`, and `app/src/main/res/mipmap-mdpi/meteo_marto.webp` are byte-identical valid WebP assets, and `ic_logo_splash.xml` sets `android:inset="20%"` on `@drawable/ic_logo`.
-- [ ] `static-audit.mjs` passes with zero blockers; no unrelated files or `60/60` Roborazzi snapshots were modified.
-- [ ] `@compiler` verification evidence (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, `verifyRoborazziPreDebug`) is present and valid on JDK 21.
-- [ ] On an active emulator (if available), cold-launch visual check confirms the authentic MeteoMarto sun-cloud-lightning logo renders cleanly inside the Android 12+ `SplashScreen` circular mask without clipping (or recorded as `SKIPPED (headless)` / `N/A` for Probes 4A & 4B since zero stateful screens were modified).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/splash-logo-fix/validator/validation-report.md`.
+- [x] Implementation stays strictly within `splash-logo-fix` scope (`WIP=1`: only `docs/ui/resources/ic_logo.webp`, `app/src/main/res/drawable/ic_logo.webp`, and `app/src/main/res/drawable/ic_logo_splash.xml`) and respects `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (`Given/When/Then`) are satisfied: `docs/ui/resources/ic_logo.webp`, `app/src/main/res/drawable/ic_logo.webp`, and `app/src/main/res/mipmap-mdpi/meteo_marto.webp` are byte-identical valid WebP assets, and `ic_logo_splash.xml` sets `android:inset="20%"` on `@drawable/ic_logo`.
+- [x] `static-audit.mjs` passes with zero blockers; no unrelated files or `60/60` Roborazzi snapshots were modified.
+- [x] `@compiler` verification evidence (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, `verifyRoborazziPreDebug`) is present and valid on JDK 21.
+- [x] On an active emulator (if available), cold-launch visual check confirms the authentic MeteoMarto sun-cloud-lightning logo renders cleanly inside the Android 12+ `SplashScreen` circular mask without clipping (or recorded as `SKIPPED (headless)` / `N/A` for Probes 4A & 4B since zero stateful screens were modified).
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/splash-logo-fix/validator/validation-report.md`.
