@@ -146,27 +146,27 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `design-system-governance`, `compose-modifier-and-layout-style`, and `edge-to-edge`.
-- [ ] **Database / Models / Domain / UseCase / Data:** No changes required.
-- [ ] **UI / Design System (`:app` — `MmAtmosphericBackdrop.kt`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `design-system-governance`, `compose-modifier-and-layout-style`, and `edge-to-edge`.
+- [x] **Database / Models / Domain / UseCase / Data:** No changes required.
+- [x] **UI / Design System (`:app` — `MmAtmosphericBackdrop.kt`):**
   - Create `app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/components/MmAtmosphericBackdrop.kt`.
   - Implement `internal data class AtmosphericGlowColors(val primaryGlow: Color, val secondaryGlow: Color)` and `internal fun resolveAtmosphericGlowColors(palette: SimpleWeatherPalette, colors: FndColors): AtmosphericGlowColors` using named `private const val` constants (`0.85f` / `0.65f` light; `0.65f` / `0.50f` dark; `colors.surfaceContainerHigh` for `ExtremeAlertPalette`, `colors.primaryContainer` otherwise; `colors.secondaryContainer` for secondary glow).
   - Implement stateless `fun MmAtmosphericBackdrop(modifier: Modifier = Modifier)` applying `modifier.drawWithCache { ... }` to the root `Box` (no hardcoded `.fillMaxSize()` or `.matchParentSize()`), with PR #41 radial geometry (`(0.18f, 0.14f)` @ `0.88f * minSide`; `(0.86f, 0.56f)` @ `0.78f * minSide`; `minSide = size.minDimension.coerceAtLeast(1f)`).
   - Add concise English KDoc on `MmAtmosphericBackdrop` and `resolveAtmosphericGlowColors`.
   - Add `private` `@MmPreview` + `@MmDevicePreview` (`MmAtmosphericBackdropPreview` filling a themed background `Box`) and `@MmDynamicPalettesPreview` (`MmAtmosphericBackdropPalettesPreview` using `MmDynamicPalettesShowcase` with `Modifier.fillMaxWidth().height(MeteoMartoTheme.dimensions.logoSize)` — zero hardcoded `.dp` literals).
-- [ ] **UI / Call-Site Unification & Duplicate Removal (`:app`):**
+- [x] **UI / Call-Site Unification & Duplicate Removal (`:app`):**
   - Delete `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/ForecastAtmosphericBackdrop.kt`.
   - Update `AuthFormSupport.kt` to remove `AuthAtmosphericBackdrop`, its glow constants, `AuthAtmosphericBackdropPreview`, and unused imports while preserving `FocusBlurTracker` and `AuthFieldSupportingText`.
   - Update `LoginScreen.kt` and `SignUpScreen.kt` to call `MmAtmosphericBackdrop(modifier = Modifier.matchParentSize())`.
   - Update `Navigation.kt`, `CityWeatherScreen.kt`, `ForecastErrorContent.kt`, and `FavoritesDetailScreen.kt` to import and call `MmAtmosphericBackdrop(modifier = Modifier.matchParentSize())`.
   - Confirm `HighTemperatureAlertScreen.kt`, `HighTemperatureAlertBackdrop.kt`, `FavoritesScreen.kt`, and `FavoriteItem.kt` remain untouched.
-- [ ] **UI Design Assets & Folders:** None required (`N/A`).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** None required (`N/A`).
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: 1 new test class, **1 cohesive `@Test` method** total (strictly within the 0–6 `@Test` cap; pure JVM only, zero MockK, zero Robolectric functional tests).
   - *Planned `*Test.kt` files*:
     - `app/src/test/java/com/martorell/albert/meteomartocompose/ui/designsystem/components/MmAtmosphericBackdropTest.kt` -> `` `resolveAtmosphericGlowColors calibrates light dark and extreme alert tokens with WCAG AA contrast` ``: asserts exact token/alpha selection across `DayBaseline`, `Sunny`, `Rain`, `Night`, `ExtremeAlert`, plus custom light/dark palettes, AND composites each peak glow over `colors.background` to assert WCAG AA contrast (`>= 4.5:1`) for `onSurface` and `onSurfaceVariant` across all 5 palettes (plus `hot` and `cold` on `Night` and `ExtremeAlert`).
     - `0 tests` for call-site screens (`LoginScreen`, `SignUpScreen`, `CityWeatherScreen`, `FavoritesDetailScreen`, `Navigation.kt`), verified via `67/67` Roborazzi snapshots and live emulator Level 4 verification.
-- [ ] **Roborazzi Golden Recording, Static Audit & Compiler Self-Verification:**
+- [x] **Roborazzi Golden Recording, Static Audit & Compiler Self-Verification:**
   - Record the 7 new Design System snapshots on JDK 21: `./gradlew :app:recordRoborazziPreDebug --no-daemon`.
   - Verify via `git status --short app/src/test/snapshots/` that **ONLY** the `7` new `MmAtmosphericBackdropKt.*.png` files were added (`0` modifications to the `60` existing snapshots), then verify with `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`67/67` passing).
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/forecast-atmospheric-backdrop-unification` (zero blockers).
@@ -175,9 +175,9 @@ No persistence changes required.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `forecast-atmospheric-backdrop-unification` scope (`WIP=1`, 10 reviewable code/test files + 7 new `MmAtmosphericBackdropKt.*.png` snapshots), minimizes accepted complexity (anti-slop), and respects `CONSTRAINTS.md`.
-- [ ] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: `ForecastAtmosphericBackdrop.kt` and `AuthAtmosphericBackdrop` are removed, all 6 consumers use `MmAtmosphericBackdrop`, `HighTemperatureAlertScreen` keeps `thermalAlertBackdrop`, and `FavoritesScreen` shell stays neutral `DayBaselinePalette`.
-- [ ] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants, KDoc accuracy/anti-bloat (zero "chrome"/"chromeless" wording), `design-system-governance`, `compose-modifier-and-layout-style`, and cached `drawWithCache` Compose performance pass.
-- [ ] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`) and `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`67/67` snapshots: `60` unchanged + `7` new `MmAtmosphericBackdropKt.*`) pass on JDK 21; pure JVM test budget respected (`1` cohesive `@Test` in `MmAtmosphericBackdropTest`).
-- [ ] On an active emulator (`UI Involved: yes`), inspect live screenshots across light forecast palettes (`DayBaseline`, `Sunny`, `Rain` — as reachable via live/favorite cities or Room fixtures), dark forecast palette (`Night`), `Login`/`SignUp` (matching clarity & full-bleed edge-to-edge), `FavoritesScreen` (neutral solid shell), and `HighTemperatureAlertScreen` (`thermalAlertBackdrop` preserved), plus Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) on `CityWeatherScreen` and `FavoritesDetailScreen` (and `LoginScreen`/`SignUpScreen` when reachable), or record `SKIPPED (headless)` if no emulator is available.
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/forecast-atmospheric-backdrop-unification/validator/validation-report.md`.
+- [x] Implementation stays strictly within `forecast-atmospheric-backdrop-unification` scope (`WIP=1`, 10 reviewable code/test files + 7 new `MmAtmosphericBackdropKt.*.png` snapshots), minimizes accepted complexity (anti-slop), and respects `CONSTRAINTS.md`.
+- [x] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: `ForecastAtmosphericBackdrop.kt` and `AuthAtmosphericBackdrop` are removed, all 6 consumers use `MmAtmosphericBackdrop`, `HighTemperatureAlertScreen` keeps `thermalAlertBackdrop`, and `FavoritesScreen` shell stays neutral `DayBaselinePalette`.
+- [x] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants, KDoc accuracy/anti-bloat (zero "chrome"/"chromeless" wording), `design-system-governance`, `compose-modifier-and-layout-style`, and cached `drawWithCache` Compose performance pass.
+- [x] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`) and `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`67/67` snapshots: `60` unchanged + `7` new `MmAtmosphericBackdropKt.*`) pass on JDK 21; pure JVM test budget respected (`1` cohesive `@Test` in `MmAtmosphericBackdropTest`).
+- [x] On an active emulator (`UI Involved: yes`), inspect live screenshots across light forecast palettes (`DayBaseline`, `Sunny`, `Rain` — as reachable via live/favorite cities or Room fixtures), dark forecast palette (`Night`), `Login`/`SignUp` (matching clarity & full-bleed edge-to-edge), `FavoritesScreen` (neutral solid shell), and `HighTemperatureAlertScreen` (`thermalAlertBackdrop` preserved), plus Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) on `CityWeatherScreen` and `FavoritesDetailScreen` (and `LoginScreen`/`SignUpScreen` when reachable), or record `SKIPPED (headless)` if no emulator is available.
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/forecast-atmospheric-backdrop-unification/validator/validation-report.md`.

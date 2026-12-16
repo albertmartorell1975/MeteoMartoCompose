@@ -150,7 +150,7 @@ Thermal telemetry values retain high-contrast semantic accents (`#D32F2F` for ma
 
 ## Components & Layout Principles
 
-- **Prefix Convention**: Foundation tokens use `Fnd*`; stateless reusable UI components use `Mm*` (`MmScaffold`, `MmButton`, `MmText`, `MmTextField`, `MmDialog`, `MmErrorState`, `MmLoadingOverlay`, `MmNavigation`, `MmSnackbar`, `MmWeatherInfo`).
+- **Prefix Convention**: Foundation tokens use `Fnd*`; stateless reusable UI components use `Mm*` (`MmScaffold`, `MmAtmosphericBackdrop`, `MmButton`, `MmText`, `MmTextField`, `MmDialog`, `MmErrorState`, `MmLoadingOverlay`, `MmNavigation`, `MmSnackbar`, `MmWeatherInfo`).
 - **Shapes**: Full pill (`9999dp`) for primary/secondary buttons, chips, and navigation indicators; `20dp`–`24dp` for weather and favorite cards; `28dp` for modals/dialogs; `8dp` for outlined text fields.
 - **Motion**: Use Spring Physics (`FndMotion`) for interactive press/state transitions rather than linear tweens.
 - **Responsive Baseline**: Compact (`<600dp`) uses bottom navigation bar and `16dp` margins; Medium/Expanded (`>=600dp`) switches to a leading Navigation Rail via `NavigationSuiteScaffold`, `24dp` margins, and `600dp` max centered content width.
