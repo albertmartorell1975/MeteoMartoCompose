@@ -72,3 +72,23 @@ None — diff is minimal and proportionate.
 | `AuthScreens.SignUp` (email draft `"ngpass123"` active) | `PASS` | `PASS` | `0` crashes (`AndroidRuntime:E`/`JavaBinder:E`); Probe 4A `PID 24855 -> 24855`; Probe 4B `PID 24855 -> killed=true -> 25435`; restored `"Create a new user"` & `"ngpass123"` via Recents |
 | `AuthScreens.Login` (email draft `"invalid@test.com"` active, password entered before kill) | `PASS` | `PASS` | `0` crashes (`AndroidRuntime:E`/`JavaBinder:E`); Probe 4A `PID 25435 -> 25435`; Probe 4B `PID 25435 -> killed=true -> 25740`; restored `"Welcome to Meteo Marto"` & `"invalid@test.com"` via Recents with password cleared |
 | `DashboardScreens.CityForecast(cityName = "Mountain View")` (`FavoritesDetailScreen` regression canary) | `Inspected` / Structural | `Inspected` / Structural | Live navigation verified `TopAppBarCustom` clearance (`y = 725` below `y = 211`) and `applyShellContentPadding = true` |
+
+
+---
+
+## 4. PR Review Round #1 Validation (`review-fix`)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Reviewed SHA**: `44b5049` (`44b5049c8d50f9c96db5be61b4a28e8e5ffa9869`)
+> **Published Code SHA**: `e312adc` (code-tree parity verified against `44b5049`)
+> **Mode**: `PR Review Round #1` (Full live visual UI verification + Probes 4A/4B carried forward from `be542a3`)
+> **Review Brief**: `docs/features/auth-backgrounds-edge-to-edge/validator/pr-review.md`
+
+| Check / Edge Case Probed | Verification Type | Result | Concise Evidence |
+| :--- | :---: | :---: | :--- |
+| `static-audit.mjs --base feature/auth-backgrounds-edge-to-edge` | `Executed` | `PASS` | `0 blockers, 0 warnings @ 44b5049` (`3` files, `+7/-7`) |
+| KDoc terminology (`AppShellState.kt`, `MmNavigation.kt`) | `Inspected` | `PASS` | Removed `"chromeless"` / `"chrome"`; explicitly documents `true` (`CityForecast`, `FavoritesDetail`, `Favorites`) vs `false` (`Login`, `SignUp`, `HighTemperatureAlert`) |
+| `AuthAtmosphericBackdrop` radial glow (`AuthFormSupport.kt`) | `Inspected` | `PASS` | `TOP_GLOW_ALPHA=0.85f` / `0.88f` radius, `SECONDARY_GLOW_ALPHA=0.65f` / `0.78f` radius; strictly `primaryContainer` / `secondaryContainer` inside `drawWithCache` |
+| `./gradlew testPreDebugUnitTest lintPreDebug` + `:app:verifyRoborazziPreDebug --no-daemon` | `Executed` | `PASS` | `BUILD SUCCESSFUL` on JDK 21; `60/60` Design System snapshots unchanged |
+| Live `LoginScreen` & `SignUpScreen` visual rendering (`emulator-5554`, API 37) | `Executed` | `PASS` | Stronger morning-mist radial gradient clearly visible edge-to-edge behind status & nav bars with zero white strip and crisp contrast; Probes 4A/4B carried forward from `be542a3` |

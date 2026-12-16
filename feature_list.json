@@ -243,11 +243,11 @@
     "depends_on": [
       "target-sdk-37-migration"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": "planner",
     "complexity": "low",
     "pr": 41,
-    "last_verified_sha": "8a56749"
+    "last_verified_sha": "e312adc"
   },
   {
     "id": "auth-textfield-error-stability",
