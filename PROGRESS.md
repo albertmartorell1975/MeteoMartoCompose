@@ -5,22 +5,22 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `auth-backgrounds-edge-to-edge` (`planning`; next ready: `favorites-title-and-background-polish`, `gps-recovery-fresh-location`)
-- Open PRs / blockers: None (PR #39 `target-sdk-37-migration` and PR #40 `splash-logo-fix` merged into `feature/MM-02-design-system`)
-- Last verified: `2026-12-15 @ 3773f06`
+- Active / next ready feature: `auth-backgrounds-edge-to-edge` (`accepted`, opening PR; next ready: `favorites-title-and-background-polish`, `gps-recovery-fresh-location`)
+- Open PRs / blockers: `feature/auth-backgrounds-edge-to-edge` -> `feature/MM-02-design-system` (awaiting human review & merge)
+- Last verified: `2026-12-15 @ 8a56749`
 
 ## Active Handoff
 
-- Goal: Plan `auth-backgrounds-edge-to-edge` via `workflow-planner`, pause at the Planner checkpoint, then execute Stages 2–5.
-- In-flight notes / pending decisions: Synced PR #39 (`target-sdk-37-migration`) and PR #40 (`splash-logo-fix`) in `feature_list.json`. Always record `"pr"` number in `feature_list.json` at Stage 5.
-- Next step: Review `docs/features/auth-backgrounds-edge-to-edge/spec.md` at the Planner checkpoint.
+- Goal: Review & merge `feature/auth-backgrounds-edge-to-edge` PR into `feature/MM-02-design-system`, then continue with `favorites-title-and-background-polish` and `gps-recovery-fresh-location`.
+- In-flight notes / pending decisions: Added `MmNavigation(applyContentPadding = ...)` + `AppShellConfig.applyShellContentPadding` + IME-aware `MmSnackbarHost`; verified `60/60` Roborazzi unchanged and live API 37 emulator (OS Light/Dark, IME, `FavoritesDetailScreen`, Probes 4A/4B).
+- Next step: Review CI + CodeRabbit on PR, merge into `feature/MM-02-design-system`, and run `@workflow-orchestrator` on the next ready feature.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
 | Date | Feature | Status / PR | SHA | Key Summary |
 | :--- | :--- | :--- | :--- | :--- |
+| `2026-12-15` | `auth-backgrounds-edge-to-edge` | `accepted (PR opening)` | `8a56749` | Rendered chromeless Login/SignUp backdrops edge-to-edge (`applyContentPadding = false`) with IME-safe snackbar; `60/60` Roborazzi, `@compiler`, live API 37 + Probes 4A/4B green. |
 | `2026-12-15` | `splash-logo-fix` | `merged (PR #40)` | `3773f06` | Restored authentic MeteoMarto sun-cloud-lightning logo (`ic_logo.webp`) and `20%` SplashScreen inset; `100/100` tests, `60/60` Roborazzi, live API 37 cold launch green. |
 | `2026-12-15` | `target-sdk-37-migration` | `merged (PR #39)` | `72e00fb` | Migrated `compileSdk`/`targetSdk` to Android 17 (API 37) on AGP `8.12.2`; `107/107` tests, `60/60` Roborazzi, live API 37 + tablet + Probes 4A/4B green. |
-| `2026-12-15` | `foundation-v3-1-compact-backlog` | `merged (PR #38)` | `0541243` | Compacted `feature_list.json` to 8 uniform fields, extracted on-demand `brief.md`, synced Foundation v3.1.0. |
+| `2026-12-15` | `foundation-v3-harness-migration` | `merged (PR #38)` | `0541243` | Compacted `feature_list.json` to 8 uniform fields, extracted on-demand `brief.md`, synced Foundation v3.1.0. |
 | `2026-12-15` | `secure-google-services` | `merged (PR #37)` | `8fc9412` | Untracked `google-services.json` and injected it in CI from `GOOGLE_SERVICES_JSON` secret. |
-| `2026-12-14` | `crashlytics-integration` | `accepted (PR #36)` | `7bb4c0e` | Integrated Firebase Crashlytics (`3.0.8` plugin, all flavors) and migrated Firebase deps to BoM 34.2.0 (zero `-ktx`). |

@@ -119,13 +119,13 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `edge-to-edge`, `design-system-governance`, and `compose-modifier-and-layout-style`.
-- [ ] **Database / Models / Domain / UseCase / Data:** No changes required.
-- [ ] **UI / Design System (`:app` — `MmNavigation.kt`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `edge-to-edge`, `design-system-governance`, and `compose-modifier-and-layout-style`.
+- [x] **Database / Models / Domain / UseCase / Data:** No changes required.
+- [x] **UI / Design System (`:app` — `MmNavigation.kt`):**
   - Add optional `applyContentPadding: Boolean = true` to `MmNavigation` (ordered after `containerColor` and before `topBar` / `floatingActionButton` / `snackbarHost` / `content`).
   - Extract a `private` `MmNavigationScaffold` composable shared by both `items.isEmpty()` and `else` branches so `Scaffold` retains default `contentWindowInsets = ScaffoldDefaults.contentWindowInsets` (`WindowInsets.systemBars` for `snackbarHost`) while applying `.padding(innerPadding).consumeWindowInsets(innerPadding)` inside a fluent single-chain `.then(if (applyContentPadding) ... else Modifier)` only when `applyContentPadding` is `true`.
   - Update public KDoc on `MmNavigation` concisely; do NOT modify or add `@Preview` composables in `MmNavigation.kt`.
-- [ ] **UI / Navigation Shell (`:app` — `AppShellState.kt` & `Navigation.kt`):**
+- [x] **UI / Navigation Shell (`:app` — `AppShellState.kt` & `Navigation.kt`):**
   - In `AppShellConfig` (`AppShellState.kt`), add computed property:
     ```kotlin
     /** Whether the shell applies scaffold `innerPadding` around content; `false` for chromeless edge-to-edge routes. */
@@ -135,13 +135,13 @@ No persistence changes required.
   - In `NavigationShell` (`Navigation.kt`):
     - Pass `applyContentPadding = shellConfig.applyShellContentPadding` to `MmNavigation`.
     - Update `snackbarHost` to pass `modifier = Modifier.windowInsetsPadding(WindowInsets.ime.exclude(WindowInsets.navigationBars))` to `MmSnackbarHost`.
-- [ ] **UI Design Assets & Folders:** None required (`N/A`).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** None required (`N/A`).
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: 0 new test classes, 0 new `@Test` methods (strengthens 1 existing `@Test`; strictly within 0–6 `@Test` total cap; pure JVM only).
   - *Planned `*Test.kt` files*:
     - `app/src/test/java/com/martorell/albert/meteomartocompose/ui/navigation/AppShellStateTest.kt` -> strengthen existing `` `resolveConfig and tab selection map current forecast favorite detail favorites list and other routes` `` to assert `applyShellContentPadding` is `true` for `CurrentLocationForecast`, `FavoriteCityDetail`, and `FavoritesList`, and `false` for `HighTemperatureAlert` and `Other`.
     - `0 tests` for `MmNavigation.kt` / `Navigation.kt` (stateless Compose wrappers verified via existing `60/60` Roborazzi snapshots and live emulator Level 4 verification; zero Robolectric screen tests).
-- [ ] **Static Audit, Roborazzi & Compiler Self-Verification:**
+- [x] **Static Audit, Roborazzi & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/auth-backgrounds-edge-to-edge` (zero blockers).
   - Run `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (JDK 21; all `60/60` snapshots green, zero modified PNGs).
   - Run canonical verification gate `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` and `./gradlew assemblePreDebug` (JDK 21).
