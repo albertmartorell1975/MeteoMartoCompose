@@ -222,7 +222,7 @@
     "status": "accepted",
     "require_review_after": "planner",
     "complexity": "medium",
-    "pr": null,
+    "pr": 39,
     "last_verified_sha": "72e00fb"
   },
   {
@@ -234,7 +234,7 @@
     "status": "accepted",
     "require_review_after": "planner",
     "complexity": "low",
-    "pr": null,
+    "pr": 40,
     "last_verified_sha": "3773f06"
   },
   {
@@ -243,11 +243,11 @@
     "depends_on": [
       "target-sdk-37-migration"
     ],
-    "status": "not_started",
+    "status": "accepted",
     "require_review_after": "planner",
-    "complexity": null,
-    "pr": null,
-    "last_verified_sha": null
+    "complexity": "low",
+    "pr": 41,
+    "last_verified_sha": "e312adc"
   },
   {
     "id": "auth-textfield-error-stability",

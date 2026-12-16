@@ -12,14 +12,14 @@ import com.martorell.albert.meteomartocompose.ui.MeteoMartoComposeLayout
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 
-private const val TOP_GLOW_ALPHA = 0.45f
+private const val TOP_GLOW_ALPHA = 0.85f
 private const val TOP_GLOW_CENTER_X_FRACTION = 0.18f
 private const val TOP_GLOW_CENTER_Y_FRACTION = 0.14f
-private const val TOP_GLOW_RADIUS_FRACTION = 0.72f
-private const val SECONDARY_GLOW_ALPHA = 0.30f
+private const val TOP_GLOW_RADIUS_FRACTION = 0.88f
+private const val SECONDARY_GLOW_ALPHA = 0.65f
 private const val SECONDARY_GLOW_CENTER_X_FRACTION = 0.86f
 private const val SECONDARY_GLOW_CENTER_Y_FRACTION = 0.56f
-private const val SECONDARY_GLOW_RADIUS_FRACTION = 0.62f
+private const val SECONDARY_GLOW_RADIUS_FRACTION = 0.78f
 
 /**
  * Draws the shared soft radial morning-mist glow backdrop behind authentication screens using

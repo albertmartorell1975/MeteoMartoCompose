@@ -45,13 +45,14 @@ data class MmNavigationItem(
  * navigation bar on compact widths and a navigation rail or drawer on larger screens,
  * while falling back to a single `Scaffold` when [items] is empty.
  *
- * Inner content automatically receives and consumes scaffold `WindowInsets`.
+ * Inner content receives and consumes scaffold `WindowInsets` when [applyContentPadding] is true.
  *
- * @param items Top-level navigation destinations; pass an empty list to hide the navigation chrome.
+ * @param items Top-level navigation destinations; pass an empty list to hide the navigation bar, rail, or drawer.
  * @param isItemSelected Predicate determining whether a given [MmNavigationItem] is active.
  * @param onItemClick Callback invoked with the tapped [MmNavigationItem.route].
  * @param modifier Modifier applied to the outer navigation scaffold.
  * @param containerColor Background color applied to the outer scaffold or `NavigationSuiteScaffold`.
+ * @param applyContentPadding Whether the inner scaffold applies and consumes `innerPadding` around [content]; set to `false` for full-bleed screens without a top app bar, bottom navigation, or FAB that manage their own `safeDrawingPadding()` while keeping [snackbarHost] inset-safe.
  * @param topBar Optional top app bar composable rendered above [content].
  * @param floatingActionButton Optional floating action button slot.
  * @param snackbarHost Optional snackbar host slot, such as [MmSnackbarHost].
@@ -64,28 +65,22 @@ fun MmNavigation(
     onItemClick: (Any) -> Unit,
     modifier: Modifier = Modifier,
     containerColor: Color = MeteoMartoTheme.colors.background,
+    applyContentPadding: Boolean = true,
     topBar: @Composable () -> Unit = {},
     floatingActionButton: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     if (items.isEmpty()) {
-        Scaffold(
+        MmNavigationScaffold(
+            containerColor = containerColor,
+            applyContentPadding = applyContentPadding,
             modifier = modifier,
             topBar = topBar,
             floatingActionButton = floatingActionButton,
             snackbarHost = snackbarHost,
-            containerColor = containerColor,
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding),
-            ) {
-                content()
-            }
-        }
+            content = content,
+        )
     } else {
         val colors = MeteoMartoTheme.colors
         val navigationSuiteColors = NavigationSuiteDefaults.colors(
@@ -149,21 +144,49 @@ fun MmNavigation(
             containerColor = containerColor,
             contentColor = colors.onSurface,
         ) {
-            Scaffold(
+            MmNavigationScaffold(
+                containerColor = Color.Transparent,
+                applyContentPadding = applyContentPadding,
                 topBar = topBar,
                 floatingActionButton = floatingActionButton,
                 snackbarHost = snackbarHost,
-                containerColor = Color.Transparent,
-            ) { innerPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .consumeWindowInsets(innerPadding),
-                ) {
-                    content()
-                }
-            }
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MmNavigationScaffold(
+    containerColor: Color,
+    applyContentPadding: Boolean,
+    modifier: Modifier = Modifier,
+    topBar: @Composable () -> Unit,
+    floatingActionButton: @Composable () -> Unit,
+    snackbarHost: @Composable () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Scaffold(
+        modifier = modifier,
+        topBar = topBar,
+        floatingActionButton = floatingActionButton,
+        snackbarHost = snackbarHost,
+        containerColor = containerColor,
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (applyContentPadding) {
+                        Modifier
+                            .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
+            content()
         }
     }
 }

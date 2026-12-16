@@ -2,7 +2,12 @@ package com.martorell.albert.meteomartocompose.ui.navigation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
@@ -172,6 +177,7 @@ private fun NavigationShell(
                 },
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Color.Transparent,
+                applyContentPadding = shellConfig.applyShellContentPadding,
                 topBar = {
                     if (shellConfig.showTopAppBar) {
                         val title = shellConfig.topAppBarTitleRes
@@ -203,7 +209,12 @@ private fun NavigationShell(
                     }
                 },
                 snackbarHost = {
-                    MmSnackbarHost(hostState = appState.snackbarHostState)
+                    MmSnackbarHost(
+                        hostState = appState.snackbarHostState,
+                        modifier = Modifier.windowInsetsPadding(
+                            WindowInsets.ime.exclude(WindowInsets.navigationBars),
+                        ),
+                    )
                 },
             ) {
                 NavHost(
