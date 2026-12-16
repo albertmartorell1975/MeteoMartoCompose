@@ -69,7 +69,7 @@ ExtremeAlert  >  Night  >  Sunny  >  Rain  >  DayBaseline
   - `pill = CircleShape` (`MmPrimaryButton`, `MmSecondaryButton`, `MmTertiaryButton`, navigation active indicators)
 - **Spacing (`FndSpacing.kt`)**: 4dp baseline grid (`extraSmall = 4.dp`, `small = 8.dp`, `medium = 16.dp`, `large = 24.dp`, `extraLarge = 32.dp`).
 - **Dimensions (`FndDimensions.kt`)**: `buttonHeight = 48.dp`, `minTouchTarget = 48.dp`, `maxContentWidth = 600.dp`, `authFormWidth = 300.dp`, `logoSize = 180.dp`, `weatherIconSize = 90.dp`, `errorIconSize = 120.dp`, `borderStrokeWidth = 1.dp`.
-- **Motion (`FndMotion.kt`) & Density (`FndDensityProvider.kt`)**: Spring physics (`SpringExpressive` / `SpringStandard`) for expressive button weight feedback and error shake animations (`ErrorShake`); `FndDensityProvider` isolates user font scaling (`fontScale`) without distorting structural density.
+- **Motion (`FndMotion.kt`) & Density (`FndDensityProvider.kt`)**: Spring physics (`SpringExpressiveInt`) for expressive button weight feedback (`Labels.BUTTON_WEIGHT`); `FndDensityProvider` isolates user font scaling (`fontScale`) without distorting structural density.
 - **Bundled Graphic Assets (`app/src/main/res/drawable/`)**: `ic_logo.webp`, `ic_warning.webp`, `ic_error_forecast.webp` (sourced exclusively from `docs/ui/resources/`; screen mockups under `docs/ui/screens/` are never converted into drawables).
 
 ---
@@ -89,7 +89,7 @@ Every `Mm*` component is stateless, accepts `modifier: Modifier = Modifier` as i
 | **`MmScaffold`** | `MmScaffold.kt` | Root themed `Surface` defaulting to `MeteoMartoTheme.colors.background` / `onSurface` with caller-owned sizing. |
 | **`MmSnackbar` / `MmSnackbarHost` / `showMmSnackbar`** | `MmSnackbar.kt` | `rememberUpdatedState`-safe snackbar trigger helper plus themed `MmSnackbarHost` (`FndShapes.input`, inverted `onSurface`/`background` + `primaryContainer` action accent). |
 | **`MmText`** | `MmText.kt` | Exclusive typographic boundary exposing all **15/15** Material 3 scales (`DisplayLarge`..`LabelSmall`) backed by `FndTypography` (`Roboto Flex >= 12.sp`). |
-| **`MmTextField`** | `MmTextField.kt` | Single-root `OutlinedTextField` (`FndShapes.input = 8.dp`, explicit `OutlinedTextFieldDefaults.colors(...)`, optional `singleLine`) with spring horizontal error-shake guarded against `LocalInspectionMode.current`. |
+| **`MmTextField`** | `MmTextField.kt` | Stateless single-root `OutlinedTextField` (`FndShapes.input = 8.dp`, explicit `OutlinedTextFieldDefaults.colors(...)`, optional `singleLine` and `supportingText`). |
 | **`MmWeatherInfo`** | `MmWeatherInfo.kt` | Weather telemetry header (`weatherIconSize = 90.dp`, Coil `.crossfade(enable = !LocalInspectionMode.current)`, soft radial dark-palette icon halo when `!MeteoMartoTheme.colors.isLight`) + borderless centered atmospheric telemetry rows (`Arrangement.spacedBy(spacing.small)`) consuming `CityForecastUiModel` (zero `CityWeatherDomain` coupling) and guaranteeing `>= 4.60:1` WCAG AA contrast for `hot`/`cold` across all 5 palettes. |
 
 ---

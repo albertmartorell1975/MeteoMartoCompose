@@ -118,9 +118,9 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `design-system-governance`, and `compose-modifier-and-layout-style`.
-- [ ] **Database / Models / Domain / UseCase / Data:** No changes required.
-- [ ] **UI / Design System (`:app` — `MmTextField.kt` & `FndMotion.kt`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `design-system-governance`, and `compose-modifier-and-layout-style`.
+- [x] **Database / Models / Domain / UseCase / Data:** No changes required.
+- [x] **UI / Design System (`:app` — `MmTextField.kt` & `FndMotion.kt`):**
   - In `MmTextField.kt`:
     - Remove `shakeOffset`, `isInspectionMode`, `LaunchedEffect(isError, isInspectionMode)`, and `.offset { IntOffset(shakeOffset.value.roundToInt(), 0) }`.
     - Pass `modifier = modifier` directly to `OutlinedTextField`.
@@ -128,7 +128,7 @@ No persistence changes required.
     - Update `MmTextField` KDoc to remove the error-shake mention. Do NOT modify or add `@Preview` functions.
   - In `FndMotion.kt`:
     - Remove dead `SpringExpressiveFloat` property and `ErrorShake` nested object; keep `SPRING_DAMPING`, `SPRING_STIFFNESS`, `SpringExpressiveInt`, and `Labels.BUTTON_WEIGHT` intact.
-- [ ] **UI / Auth Screens (`:app` — `AuthFormSupport.kt`, `LoginScreen.kt`, `SignUpScreen.kt`):**
+- [x] **UI / Auth Screens (`:app` — `AuthFormSupport.kt`, `LoginScreen.kt`, `SignUpScreen.kt`):**
   - In `AuthFormSupport.kt`:
     - Add `private const val HIDDEN_ERROR_ALPHA = 0f` and `internal` composable `AuthFieldSupportingText(errorText: String, visible: Boolean, modifier: Modifier = Modifier)` rendering `MmText.LabelSmall` with fluent inline `.then(if (visible) Modifier else Modifier.alpha(HIDDEN_ERROR_ALPHA).clearAndSetSemantics {})` and concise KDoc.
   - In `LoginScreen.kt` (`LoginContent`):
@@ -137,12 +137,12 @@ No persistence changes required.
   - In `SignUpScreen.kt` (`SignUpContent`):
     - Replace both conditional `supportingText = if (state.show*Error) ... else null` expressions with always-present `supportingText = { AuthFieldSupportingText(errorText = stringResource(...), visible = state.show*Error) }`.
     - Update inter-field `Spacer` from `spacing.medium` to `spacing.small` and Password-to-CTA `Spacer` from `spacing.large` to `spacing.medium`.
-- [ ] **UI Design Assets & Folders:** None required (`N/A`).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** None required (`N/A`).
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: `0` new test classes, `0` new `@Test` methods (strictly within `0–6` `@Test` total cap; pure JVM only; zero Robolectric UI tests).
   - *Planned `*Test.kt` files*:
     - `0` new tests required: `LoginViewModelTest` (`3` `@Test`s) and `SignUpViewModelTest` (`3` `@Test`s) already verify focus/blur error toggles, submit validation, and `SavedStateHandle` cold restoration; `MmTextField` is verified via existing `60/60` Roborazzi snapshots (`verifyRoborazziPreDebug`), and layout stability (`Δy = 0 px`) + semantics hygiene are verified on the live emulator in Level 4.
-- [ ] **Static Audit, Roborazzi & Compiler Self-Verification:**
+- [x] **Static Audit, Roborazzi & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/auth-textfield-error-stability` (zero blockers).
   - Run `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (JDK 21; all `60/60` snapshots green, zero modified PNGs).
   - Run canonical verification gate `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` and `./gradlew assemblePreDebug` (JDK 21).
@@ -150,9 +150,9 @@ No persistence changes required.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `auth-textfield-error-stability` scope (`WIP=1`, 5 expected files), minimizes accepted complexity (anti-slop, dead `FndMotion` tokens removed), and respects `CONSTRAINTS.md`.
-- [ ] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: zero vertical layout shift (`Δy = 0 px`) across focus/blur error transitions on both `LoginScreen` and `SignUpScreen`, zero horizontal shake on `MmTextField`, and hidden supporting text absent from TalkBack/`uiautomator` semantics.
-- [ ] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants, KDoc accuracy/anti-bloat, `compose-modifier-and-layout-style`, and `design-system-governance` pass.
-- [ ] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest` including `LoginViewModelTest` & `SignUpViewModelTest`, `lintPreDebug`) and `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`60/60` unchanged snapshots) pass on JDK 21; pure JVM test budget respected (`0` new `@Test` methods).
-- [ ] On an active emulator (`UI Involved: yes`), capture `uiautomator dump` bounds and screenshots on both `LoginScreen` and `SignUpScreen` across focus/blur invalid-field traversal (verifying `Δy = 0 px` on title, Email, Password, CTA, and secondary link; hidden error strings absent from UI dump when `visible = false` and present when `visible = true`; zero horizontal shake) plus Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) on `LoginScreen` and `SignUpScreen`, or record `SKIPPED (headless)` if no emulator is available.
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/auth-textfield-error-stability/validator/validation-report.md`.
+- [x] Implementation stays strictly within `auth-textfield-error-stability` scope (`WIP=1`, 5 expected files), minimizes accepted complexity (anti-slop, dead `FndMotion` tokens removed), and respects `CONSTRAINTS.md`.
+- [x] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: zero vertical layout shift (`Δy = 0 px`) across focus/blur error transitions on both `LoginScreen` and `SignUpScreen`, zero horizontal shake on `MmTextField`, and hidden supporting text absent from TalkBack/`uiautomator` semantics.
+- [x] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants, KDoc accuracy/anti-bloat, `compose-modifier-and-layout-style`, and `design-system-governance` pass.
+- [x] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest` including `LoginViewModelTest` & `SignUpViewModelTest`, `lintPreDebug`) and `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`60/60` unchanged snapshots) pass on JDK 21; pure JVM test budget respected (`0` new `@Test` methods).
+- [x] On an active emulator (`UI Involved: yes`), capture `uiautomator dump` bounds and screenshots on both `LoginScreen` and `SignUpScreen` across focus/blur invalid-field traversal (verifying `Δy = 0 px` on title, Email, Password, CTA, and secondary link; hidden error strings absent from UI dump when `visible = false` and present when `visible = true`; zero horizontal shake) plus Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) on `LoginScreen` and `SignUpScreen`, or record `SKIPPED (headless)` if no emulator is available.
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/auth-textfield-error-stability/validator/validation-report.md`.

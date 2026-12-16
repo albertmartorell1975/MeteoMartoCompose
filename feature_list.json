@@ -255,11 +255,11 @@
     "depends_on": [
       "auth-backgrounds-edge-to-edge"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": "planner",
     "complexity": "low",
     "pr": null,
-    "last_verified_sha": null
+    "last_verified_sha": "bf85238"
   },
   {
     "id": "forecast-atmospheric-backdrop-unification",
