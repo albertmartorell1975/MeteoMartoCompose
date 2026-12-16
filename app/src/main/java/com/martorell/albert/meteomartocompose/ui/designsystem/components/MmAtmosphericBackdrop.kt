@@ -11,7 +11,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import com.martorell.albert.meteomartocompose.ui.MeteoMartoComposeLayout
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndColors
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
@@ -108,7 +107,7 @@ fun MmAtmosphericBackdrop(
 @MmDevicePreview
 @Composable
 private fun MmAtmosphericBackdropPreview() {
-    MeteoMartoComposeLayout {
+    MeteoMartoTheme {
         Box(
             modifier = Modifier
                 .fillMaxSize()
