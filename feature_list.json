@@ -270,7 +270,7 @@
     "status": "accepted",
     "require_review_after": "planner",
     "complexity": "low",
-    "pr": null,
+    "pr": 43,
     "last_verified_sha": "55c89d5"
   },
   {
