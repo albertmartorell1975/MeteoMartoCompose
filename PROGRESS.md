@@ -5,15 +5,15 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `auth-textfield-error-stability` (`accepted`, PR #42; next ready: `forecast-atmospheric-backdrop-unification`, `favorites-title-and-background-polish`, `gps-recovery-fresh-location`)
-- Open PRs / blockers: PR #42 `feature/auth-textfield-error-stability` -> `feature/MM-02-design-system` (awaiting human review & merge)
+- Active / next ready feature: `forecast-atmospheric-backdrop-unification` (`in_progress`; next ready: `favorites-title-and-background-polish`, `gps-recovery-fresh-location`)
+- Open PRs / blockers: None (PR #42 merged into `feature/MM-02-design-system`)
 - Last verified: `2026-12-16 @ bf85238`
 
 ## Active Handoff
 
-- Goal: Review & merge `feature/auth-textfield-error-stability` PR into `feature/MM-02-design-system`, then continue with `forecast-atmospheric-backdrop-unification`, `favorites-title-and-background-polish`, or `gps-recovery-fresh-location`.
-- In-flight notes / pending decisions: Removed `MmTextField` focus-shake animation and dead `FndMotion.ErrorShake` / `SpringExpressiveFloat`, added `AuthFieldSupportingText` (`alpha(0f).clearAndSetSemantics {}` when hidden) on `LoginScreen` & `SignUpScreen`; verified `60/60` Roborazzi, `@compiler`, and live API 37 emulator (`Δy = 0 px`, Probes 4A/4B).
-- Next step: Review CI + CodeRabbit on PR, merge into `feature/MM-02-design-system`, and run `@workflow-orchestrator` on the next ready feature.
+- Goal: Implement `MmAtmosphericBackdrop` (`ui.designsystem.components`) unifying `AuthAtmosphericBackdrop` and `ForecastAtmosphericBackdrop` across all weather palettes (`DayBaseline`, `Sunny`, `Rain`, `Night`, `ExtremeAlert`).
+- In-flight notes / pending decisions: `spec.md` approved (`complexity: low`); creating `.worktrees/impl-forecast-atmospheric-backdrop-unification` for `workflow-implementer`.
+- Next step: Run `workflow-implementer` -> `workflow-validator` -> Stage 4 Consolidation -> PR targeting `feature/MM-02-design-system`.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 

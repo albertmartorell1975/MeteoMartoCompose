@@ -267,9 +267,9 @@
     "depends_on": [
       "auth-backgrounds-edge-to-edge"
     ],
-    "status": "not_started",
+    "status": "in_progress",
     "require_review_after": "planner",
-    "complexity": null,
+    "complexity": "low",
     "pr": null,
     "last_verified_sha": null
   },
