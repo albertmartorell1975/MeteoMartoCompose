@@ -194,10 +194,11 @@ fun SignUpContent(
                         },
                     label = { MmText.LabelSmall(stringResource(R.string.label_email_text_field)) },
                     placeholder = { MmText.BodyMedium(stringResource(R.string.placeholder_email_text_field)) },
-                    supportingText = if (state.showEmailError) {
-                        { MmText.LabelSmall(stringResource(R.string.error_invalid_email)) }
-                    } else {
-                        null
+                    supportingText = {
+                        AuthFieldSupportingText(
+                            errorText = stringResource(R.string.error_invalid_email),
+                            visible = state.showEmailError,
+                        )
                     },
                     isError = state.showEmailError,
                     keyboardOptions = KeyboardOptions(
@@ -211,7 +212,7 @@ fun SignUpContent(
                     singleLine = true,
                 )
 
-                Spacer(modifier = Modifier.height(spacing.medium))
+                Spacer(modifier = Modifier.height(spacing.small))
 
                 MmTextField(
                     value = state.password,
@@ -244,10 +245,11 @@ fun SignUpContent(
                             )
                         }
                     },
-                    supportingText = if (state.showPasswordError) {
-                        { MmText.LabelSmall(stringResource(R.string.error_invalid_password)) }
-                    } else {
-                        null
+                    supportingText = {
+                        AuthFieldSupportingText(
+                            errorText = stringResource(R.string.error_invalid_password),
+                            visible = state.showPasswordError,
+                        )
                     },
                     isError = state.showPasswordError,
                     visualTransformation = if (state.isPasswordVisible) {
@@ -269,7 +271,7 @@ fun SignUpContent(
                     singleLine = true,
                 )
 
-                Spacer(modifier = Modifier.height(spacing.large))
+                Spacer(modifier = Modifier.height(spacing.medium))
 
                 MmPrimaryButton(
                     onClick = {

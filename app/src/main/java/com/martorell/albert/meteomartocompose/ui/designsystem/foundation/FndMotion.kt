@@ -12,18 +12,7 @@ object FndMotion {
         stiffness = SPRING_STIFFNESS,
     )
 
-    val SpringExpressiveFloat = spring<Float>(
-        dampingRatio = SPRING_DAMPING,
-        stiffness = SPRING_STIFFNESS,
-    )
-
     object Labels {
         const val BUTTON_WEIGHT = "ButtonWeightAnimation"
-    }
-
-    object ErrorShake {
-        const val OFFSET_POSITIVE = 10f
-        const val OFFSET_NEGATIVE = -10f
-        const val OFFSET_ZERO = 0f
     }
 }

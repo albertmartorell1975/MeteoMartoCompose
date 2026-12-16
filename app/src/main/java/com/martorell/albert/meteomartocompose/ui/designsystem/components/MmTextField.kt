@@ -1,10 +1,8 @@
 package com.martorell.albert.meteomartocompose.ui.designsystem.components
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,21 +10,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.unit.IntOffset
-import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndMotion
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
-import kotlin.math.roundToInt
 
 /**
- * Themed Material 3 `OutlinedTextField` wired to [MeteoMartoTheme.colors] and input shapes,
- * performing a horizontal error-shake animation when [isError] transitions to `true`
- * outside inspection mode.
+ * Themed Material 3 `OutlinedTextField` wired to [MeteoMartoTheme.colors] and input shapes.
  *
  * @param value Current input text value.
  * @param onValueChange Callback invoked with updated text when the user edits the field.
@@ -62,32 +52,12 @@ fun MmTextField(
     singleLine: Boolean = true,
     shape: Shape = MeteoMartoTheme.shapes.input,
 ) {
-    val shakeOffset = remember { Animatable(0f) }
-    val isInspectionMode = LocalInspectionMode.current
-
-    LaunchedEffect(isError, isInspectionMode) {
-        if (isError && !isInspectionMode) {
-            shakeOffset.animateTo(
-                targetValue = FndMotion.ErrorShake.OFFSET_POSITIVE,
-                animationSpec = FndMotion.SpringExpressiveFloat,
-            )
-            shakeOffset.animateTo(
-                targetValue = FndMotion.ErrorShake.OFFSET_NEGATIVE,
-                animationSpec = FndMotion.SpringExpressiveFloat,
-            )
-            shakeOffset.animateTo(
-                targetValue = FndMotion.ErrorShake.OFFSET_ZERO,
-                animationSpec = FndMotion.SpringExpressiveFloat,
-            )
-        }
-    }
-
     val colors = MeteoMartoTheme.colors
 
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.offset { IntOffset(shakeOffset.value.roundToInt(), 0) },
+        modifier = modifier,
         enabled = enabled,
         label = label,
         placeholder = placeholder,
