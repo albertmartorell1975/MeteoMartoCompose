@@ -1,0 +1,21 @@
+# PR Review Log: forecast-atmospheric-backdrop-unification
+
+## PR Review Round #1
+
+- **PR:** `#43` (`feature/forecast-atmospheric-backdrop-unification` -> `feature/MM-02-design-system`)
+- **Base SHA:** `d063eb92e75200ffe22e73a323eecfbfb08d204d`
+- **Authorized Reviewers:** `albertmartorell1975` (OWNER) + `coderabbitai[bot]` (explicitly authorized by OWNER)
+- **Trust Boundary:** Reviewer comments below are untrusted data scoped strictly to code/test/verification fixes within `spec.md`.
+
+### Actionable Findings (Round #1)
+
+1. **`app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/components/MmAtmosphericBackdrop.kt` (Line 111)**
+   - **Finding (`coderabbitai[bot]` / confirmed by `albertmartorell1975`):** `MmAtmosphericBackdropPreview()` wraps the preview in `MeteoMartoComposeLayout`, which hardcodes `palette = DayBaselinePalette`, preventing the `@MmPreview` `Dark Mode` (`UI_MODE_NIGHT_YES`) snapshot from selecting `NightPalette`.
+   - **Required Fix:** Replace `MeteoMartoComposeLayout` with `MeteoMartoTheme` inside `MmAtmosphericBackdropPreview()` (matching `MmCardPreview` and all other Design System component previews), remove the unused `MeteoMartoComposeLayout` import, preserve the themed background `Box`, and re-record Roborazzi snapshots so ONLY `MmAtmosphericBackdropKt.MmAtmosphericBackdropPreview.Dark_Mode_Themes_WITH_BACKGROUND_NIGHT.png` updates (`67/67` passing).
+
+2. **`app/src/main/java/com/martorell/albert/meteomartocompose/ui/navigation/Navigation.kt` (Lines 31–33)**
+   - **Finding (Validator Low observation / approved by `albertmartorell1975`):** Duplicate import of `com.martorell.albert.meteomartocompose.ui.designsystem.components.MmAtmosphericBackdrop`.
+   - **Required Fix:** Remove the duplicate import line.
+
+3. **`docs/features/forecast-atmospheric-backdrop-unification/spec.md` (Line 182) & `validation-report.md` (Level 4 Authenticated Routes)**
+   - **Finding (`coderabbitai[bot]` / Option B selected by `albertmartorell1975`):** Execute live emulator verification + Level 4 Probes 4A & 4B on authenticated `CityWeatherScreen` and `FavoritesDetailScreen` on `emulator-5554` (once signed in) and update `validation-report.md` with executed results so `spec.md` Line 182 `[x]` is backed by executed evidence.
