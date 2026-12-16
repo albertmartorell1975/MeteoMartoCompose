@@ -5,8 +5,8 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `auth-backgrounds-edge-to-edge` (`accepted`, opening PR; next ready: `favorites-title-and-background-polish`, `gps-recovery-fresh-location`)
-- Open PRs / blockers: `feature/auth-backgrounds-edge-to-edge` -> `feature/MM-02-design-system` (awaiting human review & merge)
+- Active / next ready feature: `auth-backgrounds-edge-to-edge` (`accepted`, PR #41; next ready: `favorites-title-and-background-polish`, `gps-recovery-fresh-location`)
+- Open PRs / blockers: PR #41 `feature/auth-backgrounds-edge-to-edge` -> `feature/MM-02-design-system` (awaiting human review & merge)
 - Last verified: `2026-12-15 @ 8a56749`
 
 ## Active Handoff
@@ -19,7 +19,7 @@
 
 | Date | Feature | Status / PR | SHA | Key Summary |
 | :--- | :--- | :--- | :--- | :--- |
-| `2026-12-15` | `auth-backgrounds-edge-to-edge` | `accepted (PR opening)` | `8a56749` | Rendered chromeless Login/SignUp backdrops edge-to-edge (`applyContentPadding = false`) with IME-safe snackbar; `60/60` Roborazzi, `@compiler`, live API 37 + Probes 4A/4B green. |
+| `2026-12-15` | `auth-backgrounds-edge-to-edge` | `accepted (PR #41)` | `8a56749` | Rendered chromeless Login/SignUp backdrops edge-to-edge (`applyContentPadding = false`) with IME-safe snackbar; `60/60` Roborazzi, `@compiler`, live API 37 + Probes 4A/4B green. |
 | `2026-12-15` | `splash-logo-fix` | `merged (PR #40)` | `3773f06` | Restored authentic MeteoMarto sun-cloud-lightning logo (`ic_logo.webp`) and `20%` SplashScreen inset; `100/100` tests, `60/60` Roborazzi, live API 37 cold launch green. |
 | `2026-12-15` | `target-sdk-37-migration` | `merged (PR #39)` | `72e00fb` | Migrated `compileSdk`/`targetSdk` to Android 17 (API 37) on AGP `8.12.2`; `107/107` tests, `60/60` Roborazzi, live API 37 + tablet + Probes 4A/4B green. |
 | `2026-12-15` | `foundation-v3-harness-migration` | `merged (PR #38)` | `0541243` | Compacted `feature_list.json` to 8 uniform fields, extracted on-demand `brief.md`, synced Foundation v3.1.0. |
