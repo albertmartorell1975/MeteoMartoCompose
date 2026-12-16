@@ -4,13 +4,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.martorell.albert.meteomartocompose.ui.MeteoMartoComposeLayout
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPreview
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmText
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
+
+private const val HIDDEN_ERROR_ALPHA = 0f
 
 private const val TOP_GLOW_ALPHA = 0.85f
 private const val TOP_GLOW_CENTER_X_FRACTION = 0.18f
@@ -82,6 +87,30 @@ internal class FocusBlurTracker {
             onBlur()
         }
     }
+}
+
+/**
+ * Renders field validation supporting text while always reserving [errorText]'s measured vertical
+ * height to prevent form layout jumps, hiding invisible text from TalkBack and semantics.
+ */
+@Composable
+internal fun AuthFieldSupportingText(
+    errorText: String,
+    visible: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    MmText.LabelSmall(
+        text = errorText,
+        modifier = modifier.then(
+            if (visible) {
+                Modifier
+            } else {
+                Modifier
+                    .alpha(HIDDEN_ERROR_ALPHA)
+                    .clearAndSetSemantics {}
+            },
+        ),
+    )
 }
 
 @MmPreview
