@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.martorell.albert.meteomartocompose.R
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmAtmosphericBackdrop
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmErrorState
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
@@ -39,7 +40,7 @@ internal fun ForecastErrorContent(
             ),
         ) {
             if (drawOwnBackdrop) {
-                ForecastAtmosphericBackdrop(modifier = Modifier.matchParentSize())
+                MmAtmosphericBackdrop(modifier = Modifier.matchParentSize())
             }
 
             Column(

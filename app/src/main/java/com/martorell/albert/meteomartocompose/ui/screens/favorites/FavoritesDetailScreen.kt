@@ -19,6 +19,7 @@ import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.LocalAsyncImagePreviewHandler
 import com.martorell.albert.meteomartocompose.R
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmAtmosphericBackdrop
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevicePreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmLoadingOverlay
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPreview
@@ -29,7 +30,6 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleW
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
 import com.martorell.albert.meteomartocompose.ui.mappers.toUiText
 import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
-import com.martorell.albert.meteomartocompose.ui.screens.city.ForecastAtmosphericBackdrop
 import com.martorell.albert.meteomartocompose.ui.screens.city.ForecastErrorContent
 import com.martorell.albert.meteomartocompose.ui.screens.city.ForecastSuccessBody
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
@@ -98,7 +98,7 @@ fun FavoritesDetailContent(
                 is FavoritesDetailViewModel.DetailContent.Success -> {
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (drawOwnBackdrop) {
-                            ForecastAtmosphericBackdrop(modifier = Modifier.matchParentSize())
+                            MmAtmosphericBackdrop(modifier = Modifier.matchParentSize())
                         }
 
                         ForecastSuccessBody(

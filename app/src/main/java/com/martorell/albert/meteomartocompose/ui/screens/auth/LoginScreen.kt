@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.martorell.albert.meteomartocompose.R
 import com.martorell.albert.meteomartocompose.ui.MeteoMartoComposeLayout
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmAtmosphericBackdrop
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevicePreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmLoadingOverlay
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPrimaryButton
@@ -145,7 +146,7 @@ fun LoginContent(
         modifier = modifier,
         containerColor = MeteoMartoTheme.colors.background,
     ) {
-        AuthAtmosphericBackdrop(
+        MmAtmosphericBackdrop(
             modifier = Modifier.matchParentSize(),
         )
 
