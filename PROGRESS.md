@@ -5,15 +5,15 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `auth-backgrounds-edge-to-edge` (`accepted`, PR #41; next ready: `favorites-title-and-background-polish`, `gps-recovery-fresh-location`)
-- Open PRs / blockers: PR #41 `feature/auth-backgrounds-edge-to-edge` -> `feature/MM-02-design-system` (awaiting human review & merge)
+- Active / next ready feature: `auth-textfield-error-stability` (`in_progress`; next ready: `forecast-atmospheric-backdrop-unification`, `favorites-title-and-background-polish`, `gps-recovery-fresh-location`)
+- Open PRs / blockers: None (PR #41 `auth-backgrounds-edge-to-edge` merged into `feature/MM-02-design-system`)
 - Last verified: `2026-12-16 @ e312adc`
 
 ## Active Handoff
 
-- Goal: Review & merge `feature/auth-backgrounds-edge-to-edge` PR into `feature/MM-02-design-system`, then continue with `favorites-title-and-background-polish` and `gps-recovery-fresh-location`.
-- In-flight notes / pending decisions: Added `MmNavigation(applyContentPadding = ...)` + `AppShellConfig.applyShellContentPadding` + IME-aware `MmSnackbarHost`; verified `60/60` Roborazzi unchanged and live API 37 emulator (OS Light/Dark, IME, `FavoritesDetailScreen`, Probes 4A/4B).
-- Next step: Review CI + CodeRabbit on PR, merge into `feature/MM-02-design-system`, and run `@workflow-orchestrator` on the next ready feature.
+- Goal: Implement `auth-textfield-error-stability` (`complexity: low`) in `.worktrees/impl-auth-textfield-error-stability` per `docs/features/auth-textfield-error-stability/spec.md`.
+- In-flight notes / pending decisions: Planner checkpoint approved; delegating to `workflow-implementer` (5 `:app` files, `0` new `@Test`s, `60/60` Roborazzi preserved).
+- Next step: Complete Implementer -> Validator (with live emulator Level 4 verification) -> Consolidation -> PR against `feature/MM-02-design-system`.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
