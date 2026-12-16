@@ -29,7 +29,7 @@ data class AppShellConfig(
     val showFavoriteFab: Boolean = false,
     val paletteSource: ShellPaletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
 ) {
-    /** Whether the shell applies scaffold `innerPadding` around content; `false` for chromeless edge-to-edge routes. */
+    /** Whether the shell applies scaffold `innerPadding` around content; `true` for routes with a top app bar, bottom navigation, or FAB (`CityForecast`, `FavoritesDetail`, `Favorites`), and `false` for full-bleed routes (`Login`, `SignUp`, `HighTemperatureAlert`). */
     val applyShellContentPadding: Boolean
         get() = showTopAppBar || showBottomNavigation || showFavoriteFab
 }

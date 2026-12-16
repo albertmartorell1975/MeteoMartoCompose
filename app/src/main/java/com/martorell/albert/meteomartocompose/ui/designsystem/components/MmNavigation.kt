@@ -47,12 +47,12 @@ data class MmNavigationItem(
  *
  * Inner content receives and consumes scaffold `WindowInsets` when [applyContentPadding] is true.
  *
- * @param items Top-level navigation destinations; pass an empty list to hide the navigation chrome.
+ * @param items Top-level navigation destinations; pass an empty list to hide the navigation bar, rail, or drawer.
  * @param isItemSelected Predicate determining whether a given [MmNavigationItem] is active.
  * @param onItemClick Callback invoked with the tapped [MmNavigationItem.route].
  * @param modifier Modifier applied to the outer navigation scaffold.
  * @param containerColor Background color applied to the outer scaffold or `NavigationSuiteScaffold`.
- * @param applyContentPadding Whether the inner scaffold applies and consumes `innerPadding` around [content]; set to `false` for chromeless edge-to-edge screens that manage their own `safeDrawingPadding()` while keeping [snackbarHost] inset-safe.
+ * @param applyContentPadding Whether the inner scaffold applies and consumes `innerPadding` around [content]; set to `false` for full-bleed screens without a top app bar, bottom navigation, or FAB that manage their own `safeDrawingPadding()` while keeping [snackbarHost] inset-safe.
  * @param topBar Optional top app bar composable rendered above [content].
  * @param floatingActionButton Optional floating action button slot.
  * @param snackbarHost Optional snackbar host slot, such as [MmSnackbarHost].
