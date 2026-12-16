@@ -262,6 +262,18 @@
     "last_verified_sha": null
   },
   {
+    "id": "forecast-atmospheric-backdrop-unification",
+    "title": "Unify Forecast atmospheric gradient with Login/SignUp across all weather palettes",
+    "depends_on": [
+      "auth-backgrounds-edge-to-edge"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
     "id": "favorites-title-and-background-polish",
     "title": "Rename Favorites top bar to Favorite Cities and verify clean neutral background",
     "depends_on": [
@@ -303,6 +315,20 @@
     "depends_on": [
       "favorites-title-and-background-polish",
       "offline-cached-forecast-staleness"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "codebase-simplification-anti-overengineering",
+    "title": "Audit and simplify codebase to eliminate pre-existing over-engineering and dead code",
+    "depends_on": [
+      "auth-textfield-error-stability",
+      "forecast-atmospheric-backdrop-unification",
+      "catalan-i18n-localization"
     ],
     "status": "not_started",
     "require_review_after": "planner",
