@@ -32,9 +32,14 @@ class CityWeatherServerDataSourceTest {
         assertEquals("41.39", requestUrl.queryParameter("lat"))
         assertEquals("2.17", requestUrl.queryParameter("lon"))
 
+        assertEquals(41.39, response.coordinates.lat, 0.0)
+        assertEquals(2.17, response.coordinates.lon, 0.0)
         assertEquals(12.34, response.main.temp, 0.0)
-        assertEquals(-1.5, response.main.temp_min, 0.0)
-        assertEquals(16.8, response.main.temp_max, 0.0)
+        assertEquals(-1.5, response.main.tempMin, 0.0)
+        assertEquals(16.8, response.main.tempMax, 0.0)
+        assertEquals(11.9, response.main.feelsLike, 0.0)
+        assertEquals(1009, response.main.groundLevel)
+        assertEquals(1014, response.main.seaLevel)
         assertEquals(2.75, response.rain?.oneHour)
         assertNull(response.rain?.threeHours)
     }
