@@ -19,3 +19,19 @@
 
 3. **`docs/features/forecast-atmospheric-backdrop-unification/spec.md` (Line 182) & `validation-report.md` (Level 4 Authenticated Routes)**
    - **Finding (`coderabbitai[bot]` / Option B selected by `albertmartorell1975`):** Execute live emulator verification + Level 4 Probes 4A & 4B on authenticated `CityWeatherScreen` and `FavoritesDetailScreen` on `emulator-5554` (once signed in) and update `validation-report.md` with executed results so `spec.md` Line 182 `[x]` is backed by executed evidence.
+
+---
+
+## PR Review Round #2
+
+- **PR:** `#43` (`feature/forecast-atmospheric-backdrop-unification` -> `feature/MM-02-design-system`)
+- **Base SHA:** `101a1b6`
+- **Authorized Reviewer:** `albertmartorell1975` (OWNER — direct visual feedback on live nighttime `Sabadell` screenshot & Nano Banana concept approval)
+- **Trust Boundary:** Direct owner design adjustment scoped strictly to dark-polarity glow opacity calibration inside `MmAtmosphericBackdrop.kt` and its unit test/snapshots.
+
+### Actionable Findings (Round #2)
+
+1. **`app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/components/MmAtmosphericBackdrop.kt` (Lines 20–60)**
+   - **Finding (`albertmartorell1975`):** Live nighttime screenshot (`Sabadell`, `NightPalette`) shows too little gradient depth compared to daytime because `DARK_TOP_GLOW_ALPHA = 0.65f` and `DARK_SECONDARY_GLOW_ALPHA = 0.50f` leave the mid/lower-right half nearly flat black (`#26303A` @ `0.50f` over `#0E1419`).
+   - **Required Fix:** Strengthen dark-polarity glow opacities to `0.85f` / `0.85f` for `NightPalette` (matching daytime visual richness while keeping WCAG AA `>= 4.5:1` for `onSurface`, `onSurfaceVariant`, `hot`, and `cold`; keep `ExtremeAlertPalette` at `0.65f` / `0.50f` if needed to guarantee `>= 4.5:1` on `hot`/`cold`, or share `0.85f` / `0.85f` only if `MmAtmosphericBackdropTest` confirms `>= 4.5:1` across all 5 palettes). Keep KDoc on `resolveAtmosphericGlowColors` in sync, update `MmAtmosphericBackdropTest.kt` expectations, and re-record Roborazzi snapshots so ONLY the affected `MmAtmosphericBackdropKt.*` snapshot(s) update (`67/67` passing, `60` pre-existing PNGs strictly untouched).
+
