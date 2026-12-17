@@ -18,8 +18,8 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleW
 
 private const val LIGHT_TOP_GLOW_ALPHA = 0.85f
 private const val LIGHT_SECONDARY_GLOW_ALPHA = 0.65f
-private const val DARK_TOP_GLOW_ALPHA = 0.65f
-private const val DARK_SECONDARY_GLOW_ALPHA = 0.50f
+private const val DARK_TOP_GLOW_ALPHA = 0.85f
+private const val DARK_SECONDARY_GLOW_ALPHA = 0.85f
 
 private const val TOP_GLOW_CENTER_X_FRACTION = 0.18f
 private const val TOP_GLOW_CENTER_Y_FRACTION = 0.14f
@@ -38,7 +38,7 @@ internal data class AtmosphericGlowColors(
 
 /**
  * Resolves cached radial glow colors using polarity-calibrated alpha (`0.85f`/`0.65f` for light palettes,
- * `0.65f`/`0.50f` for dark polarity) and selects `surfaceContainerHigh` for [ExtremeAlertPalette]
+ * `0.85f`/`0.85f` for dark polarity) and selects `surfaceContainerHigh` for [ExtremeAlertPalette]
  * so extreme-heat backdrops stay crimson-coherent.
  */
 internal fun resolveAtmosphericGlowColors(
