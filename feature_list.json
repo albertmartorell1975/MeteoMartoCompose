@@ -291,7 +291,7 @@
     "depends_on": [
       "target-sdk-37-migration"
     ],
-    "status": "accepted",
+    "status": "in_progress",
     "require_review_after": "planner",
     "complexity": "medium",
     "pr": 45,
