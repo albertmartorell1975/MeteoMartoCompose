@@ -303,11 +303,11 @@
     "depends_on": [
       "target-sdk-37-migration"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": "planner",
     "complexity": "medium",
     "pr": 46,
-    "last_verified_sha": "bd94970"
+    "last_verified_sha": "d61a1f0"
   },
   {
     "id": "offline-cached-forecast-staleness",
