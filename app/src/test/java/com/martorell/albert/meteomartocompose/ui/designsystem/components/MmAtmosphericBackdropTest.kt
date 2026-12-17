@@ -50,20 +50,20 @@ class MmAtmosphericBackdropTest {
         ).forEach { (name, palette) ->
             val colors = FndColors.fromPalette(palette)
             val glow = resolveAtmosphericGlowColors(palette = palette, colors = colors)
-            assertEquals("$name primaryGlow", colors.primaryContainer.copy(alpha = DARK_TOP_ALPHA), glow.primaryGlow)
-            assertEquals("$name secondaryGlow", colors.secondaryContainer.copy(alpha = DARK_SECONDARY_ALPHA), glow.secondaryGlow)
+            assertEquals("$name primaryGlow", colors.primaryContainer.copy(alpha = NOCTURNAL_TOP_ALPHA), glow.primaryGlow)
+            assertEquals("$name secondaryGlow", colors.secondary.copy(alpha = NOCTURNAL_SECONDARY_ALPHA), glow.secondaryGlow)
         }
 
         val extremeColors = FndColors.fromPalette(ExtremeAlertPalette)
         val extremeGlow = resolveAtmosphericGlowColors(palette = ExtremeAlertPalette, colors = extremeColors)
         assertEquals(
             "ExtremeAlert primaryGlow must use crimson surfaceContainerHigh",
-            extremeColors.surfaceContainerHigh.copy(alpha = DARK_TOP_ALPHA),
+            extremeColors.surfaceContainerHigh.copy(alpha = EXTREME_ALERT_TOP_ALPHA),
             extremeGlow.primaryGlow,
         )
         assertEquals(
             "ExtremeAlert secondaryGlow",
-            extremeColors.secondaryContainer.copy(alpha = DARK_SECONDARY_ALPHA),
+            extremeColors.secondaryContainer.copy(alpha = EXTREME_ALERT_SECONDARY_ALPHA),
             extremeGlow.secondaryGlow,
         )
 
@@ -134,8 +134,10 @@ class MmAtmosphericBackdropTest {
     companion object {
         private const val LIGHT_TOP_ALPHA = 0.85f
         private const val LIGHT_SECONDARY_ALPHA = 0.65f
-        private const val DARK_TOP_ALPHA = 0.85f
-        private const val DARK_SECONDARY_ALPHA = 0.85f
+        private const val NOCTURNAL_TOP_ALPHA = 0.95f
+        private const val NOCTURNAL_SECONDARY_ALPHA = 0.22f
+        private const val EXTREME_ALERT_TOP_ALPHA = 0.85f
+        private const val EXTREME_ALERT_SECONDARY_ALPHA = 0.85f
         private const val WCAG_AA_MIN_CONTRAST = 4.5
         private const val CONTRAST_OFFSET = 0.05
         private const val RED_LUMINANCE_WEIGHT = 0.2126
