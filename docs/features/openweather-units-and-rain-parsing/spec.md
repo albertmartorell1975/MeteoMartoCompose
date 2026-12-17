@@ -6,7 +6,7 @@
 * **`id`:** `openweather-units-and-rain-parsing`
 * **`area`:** `OpenWeather API Contract, Room v4 Persistence & Weather Telemetry UI (:domain, :data, :app)`
 * **`depends_on`:** `["target-sdk-37-migration"]` *(accepted & merged into `feature/MM-02-design-system` via PR `#39` @ `72e00fb`)*
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Cohesive cross-layer vertical slice (`:domain`, `:data`, `:app`) following established repository patterns: adds `units=metric` and relocates the 8 OpenWeather DTOs into `:data` with `@SerializedName("1h")`/`"3h"`, introduces pure `:domain` `RainWindow` (`LAST_HOUR`/`LAST_3_HOURS`), migrates Room `v3 -> v4` non-destructively (`MIGRATION_3_4` + exported `4.json`), updates `CityDao`/`CityRoomDataSource`/`CityMapper` (deleting dead `openWeatherConverter()`), propagates `rainWindow` through `CityForecastUiModel`/`CityForecastUiMapper` to `MmWeatherInfo` with 3 localized strings, regenerates `7/67` `MmWeatherInfo` Roborazzi golden PNGs, and adds `5` pure-JVM `@Test` methods (`UI Involved: yes`; **NOT eligible for Fast Path**).
 * **Execution Model Guidance (Stages 2–5):** Safe to switch to a mid-tier model before approving Stages 2–5 (or keep top-tier for extra margin given Room `v3 -> v4` migration + Roborazzi golden snapshot regeneration). (`complexity == medium` and `UI Involved: yes` — Stage 3 `workflow-validator` MUST run `:app:verifyRoborazziPreDebug` and Level 4 emulator verification `Probes 4A/4B` + live Room `v4` check.)
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -182,8 +182,8 @@ so that displayed temperatures, rainfall expectations, and high-temperature aler
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `room-schema-governance`, `design-system-governance`, `module-architecture-governance`, and `testing-setup`. Confirm JDK 21 is active (`java -version`). Confirm zero edits to ViewModels, UseCases, Navigation, `Fnd*` tokens, or historical `3.json`.
-- [ ] **Domain (`:domain` — Pure Kotlin, ZERO Gson/Retrofit/Android imports):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `room-schema-governance`, `design-system-governance`, `module-architecture-governance`, and `testing-setup`. Confirm JDK 21 is active (`java -version`). Confirm zero edits to ViewModels, UseCases, Navigation, `Fnd*` tokens, or historical `3.json`.
+- [x] **Domain (`:domain` — Pure Kotlin, ZERO Gson/Retrofit/Android imports):**
   - Create `domain/src/main/java/com/martorell/albert/meteomartocompose/domain/cityweather/RainWindow.kt`:
     ```kotlin
     enum class RainWindow(val hours: Int) {
@@ -204,7 +204,7 @@ so that displayed temperatures, rainfall expectations, and high-temperature aler
     with concise English KDoc matching `WeatherCondition.kt`.
   - Update `domain/src/main/java/com/martorell/albert/meteomartocompose/domain/cityweather/CityWeatherDomain.kt`: add `val rainWindow: RainWindow? = null` right after `rain` and document `@property rainWindow` in KDoc.
   - Delete all 8 legacy DTO files under `domain/src/main/java/com/martorell/albert/meteomartocompose/domain/cityweather/response/` (`CityWeatherResponse.kt`, `Clouds.kt`, `Coord.kt`, `Main.kt`, `Rain.kt`, `Sys.kt`, `Weather.kt`, `Wind.kt`). Confirm zero remaining references to `domain.cityweather.response`.
-- [ ] **Data (`:data` — Pure JVM):**
+- [x] **Data (`:data` — Pure JVM):**
   - Create `data/src/main/java/com/martorell/albert/meteomartocompose/data/city/response/CityWeatherResponse.kt` consolidating `CityWeatherResponse`, `Clouds`, `Coord`, `Main`, `Rain`, `Sys`, `Weather`, and `Wind` (default-free; zero DTO KDoc bloat), with:
     ```kotlin
     data class Rain(
@@ -216,8 +216,8 @@ so that displayed temperatures, rainfall expectations, and high-temperature aler
     ```
   - Update `data/src/main/java/com/martorell/albert/meteomartocompose/data/city/CityWeatherServerDataSource.kt`: import `data.city.response.CityWeatherResponse`, change `@GET("data/2.5/weather?")` to `@GET("data/2.5/weather?units=metric")`, and add concise 1-sentence KDoc.
   - Update `data/src/main/java/com/martorell/albert/meteomartocompose/data/city/sources/CityWeatherLocalDataSource.kt`: update `CityWeatherResponse` import and add `rainWindowHours: Int?` to `updateCity(...)`.
-- [ ] **UseCase (`:usecases`):** No changes required.
-- [ ] **Room Persistence, Migration, DI & Mappers (`:app`):**
+- [x] **UseCase (`:usecases`):** No changes required.
+- [x] **Room Persistence, Migration, DI & Mappers (`:app`):**
   - Update `app/src/main/java/com/martorell/albert/meteomartocompose/framework/db/model/CityWeather.kt`: add `val rainWindowHours: Int?` right after `rain` (no Kotlin constructor default).
   - Update `app/src/main/java/com/martorell/albert/meteomartocompose/framework/db/MeteoMartoDatabaseMigrations.kt`: add `MIGRATION_3_4: Migration = object : Migration(3, 4)` executing `"ALTER TABLE CityWeather ADD COLUMN rainWindowHours INTEGER DEFAULT NULL"` with concise English KDoc.
   - Update `app/src/main/java/com/martorell/albert/meteomartocompose/framework/db/MeteoMartoDatabase.kt`: increment `version = 4` (keep `exportSchema = true` and trailing commas in `entities`).
@@ -230,7 +230,7 @@ so that displayed temperatures, rainfall expectations, and high-temperature aler
     - In `CityWeather?.toDomain()`, map `rainWindow = RainWindow.fromHours(city.rainWindowHours)`.
     - In `CityWeatherDomain.toRoom()`, map `rainWindowHours = rainWindow?.hours`.
   - Update `app/src/main/java/com/martorell/albert/meteomartocompose/utils/Extensions.kt`: delete dead `fun Double.openWeatherConverter(): Double` and unused `import java.math.RoundingMode`. Leave all other functions untouched.
-- [ ] **UI, Strings, Previews & Roborazzi Snapshots (`:app`):**
+- [x] **UI, Strings, Previews & Roborazzi Snapshots (`:app`):**
   - Update `app/src/main/res/values/strings.xml`: replace `<string name="city_rain">Rain: %s</string>` with:
     ```xml
     <string name="city_rain_last_hour">Rain last hour: %s</string>
@@ -245,7 +245,7 @@ so that displayed temperatures, rainfall expectations, and high-temperature aler
   - Update preview fixtures for default-free `rainWindow` in `CityWeatherScreen.kt` (`rain = if (palette == RainPalette) "2.4" else "0.0"`, `rainWindow = if (palette == RainPalette) RainWindow.LAST_HOUR else null`), `FavoriteItem.kt` (`rainWindow = null`), `FavoritesDetailScreen.kt` (`rainWindow = null`), and `FavoritesScreen.kt` (`Barcelona -> null`, `London -> RainWindow.LAST_HOUR`, `Sabadell -> null`).
   - Run `./gradlew assemblePreDebug --no-daemon` to generate `app/schemas/com.martorell.albert.meteomartocompose.framework.db.MeteoMartoDatabase/4.json` (confirm `3.json` is untouched and `4.json` is tracked in Git).
   - Run `./gradlew :app:recordRoborazziPreDebug --no-daemon` to regenerate ONLY the `7` `MmWeatherInfoKt.*.png` golden snapshots (confirm `git status` shows zero diffs on the other `60/67` PNGs), then confirm `./gradlew :app:verifyRoborazziPreDebug --no-daemon` passes `67/67`.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: `2` new test classes + `3` modified test classes, **`5` new `@Test` methods total** (every class `<= 3 @Test`, total `5 <= 6`; pure JVM only, `0` MockK, `0` RobolectricTestRunner, `0` new dependencies, `0` KDoc in `*Test.kt`, Single-Layer Assertion Rule obeyed).
   - *Planned `*Test.kt` files*:
     1. `domain/src/test/java/com/martorell/albert/meteomartocompose/domain/cityweather/RainWindowTest.kt` (**create — `1 @Test`**, `1/3`):
@@ -263,7 +263,7 @@ so that displayed temperatures, rainfall expectations, and high-temperature aler
     5. `app/src/test/java/com/martorell/albert/meteomartocompose/ui/mappers/CityForecastUiMapperTest.kt` (**modify — `+0 @Test`**, `2/3`):
        - Strengthen existing `@Test` #1 to pass and assert `rainWindow` propagation (`RainWindow.LAST_HOUR`, `null`, `RainWindow.LAST_3_HOURS`) while preserving all unit-free string assertions.
     - `0` new tests for `CityWeatherRepositoryImpl`, `CityRoomDataSource`, `CheckTemperatureThresholdUseCase`, `CityWeatherViewModel`, `FavoritesDetailViewModel`, `FavoritesViewModel`, and `MmWeatherInfo` (covered by existing unit tests + Roborazzi snapshots).
-- [ ] **Static Audit & Compiler Self-Verification (MANDATORY — JDK 21):**
+- [x] **Static Audit & Compiler Self-Verification (MANDATORY — JDK 21):**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/openweather-units-and-rain-parsing` (zero blockers; confirm `DOMAIN_PURITY`, `DESTRUCTIVE_ROOM_MIGRATION`, `TEST_BUDGET_CLASS`, `TEST_BUDGET_FEATURE`, and Lint hunk checks pass).
   - Run `./gradlew assemblePreDebug --no-daemon`
   - Run `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`
@@ -273,9 +273,9 @@ so that displayed temperatures, rainfall expectations, and high-temperature aler
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `openweather-units-and-rain-parsing` Option B scope (`WIP=1`, exact files in Section 3, zero ViewModel/UseCase/Navigation/`Fnd*` edits, historical `3.json` untouched, `60/67` unrelated Roborazzi PNGs untouched) and respects `CONSTRAINTS.md`.
-- [ ] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (`units=metric`, `@SerializedName("1h")` / `"3h"`, raw Celsius preservation, presence-based `1h -> 3h -> null` `RainWindow`, non-destructive `MIGRATION_3_4` + `4.json`, `CityDao.update(...)` refresh of `rainWindowHours`, and exhaustive `MmWeatherInfo` localized copy).
-- [ ] `static-audit.mjs` passes with zero blockers; `:domain` contains zero Gson/Retrofit/Android imports or wire DTOs; `room-schema-governance` (`version = 4`, `exportSchema = true`, trailing commas, zero `.fallbackToDestructiveMigration`, zero Kotlin default on `CityWeather.rainWindowHours`) and KDoc anti-bloat rules pass.
-- [ ] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, `:domain:test`, `:usecases:test`, `:data:test`, forcing `--rerun-tasks` if cached) and uncached `:app:verifyRoborazziPreDebug` (`67/67`) pass on JDK 21; pure JVM test budget strictly respected (`5` new `@Test` total: `1` in `RainWindowTest`, `2` in `CityWeatherServerDataSourceTest`, `3/3` in `CityMapperTest`, `3/3` in `MeteoMartoDatabaseMigrationTest`, `2/3` in `CityForecastUiMapperTest`).
-- [ ] On an active emulator, Level 4 Runtime Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) pass across `CityWeatherScreen` and `FavoritesDetailScreen` (plus live SQLite inspection verifying `PRAGMA user_version == 4` and `rainWindowHours` column on `CityWeather` with zero Room migration crashes in `logcat`), or Level 4 is recorded as `SKIPPED (headless)` if no emulator is running (NOT Fast Path).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/openweather-units-and-rain-parsing/validator/validation-report.md`.
+- [x] Implementation stays strictly within `openweather-units-and-rain-parsing` Option B scope (`WIP=1`, exact files in Section 3, zero ViewModel/UseCase/Navigation/`Fnd*` edits, historical `3.json` untouched, `60/67` unrelated Roborazzi PNGs untouched) and respects `CONSTRAINTS.md`.
+- [x] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (`units=metric`, `@SerializedName("1h")` / `"3h"`, raw Celsius preservation, presence-based `1h -> 3h -> null` `RainWindow`, non-destructive `MIGRATION_3_4` + `4.json`, `CityDao.update(...)` refresh of `rainWindowHours`, and exhaustive `MmWeatherInfo` localized copy).
+- [x] `static-audit.mjs` passes with zero blockers; `:domain` contains zero Gson/Retrofit/Android imports or wire DTOs; `room-schema-governance` (`version = 4`, `exportSchema = true`, trailing commas, zero `.fallbackToDestructiveMigration`, zero Kotlin default on `CityWeather.rainWindowHours`) and KDoc anti-bloat rules pass.
+- [x] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, `:domain:test`, `:usecases:test`, `:data:test`, forcing `--rerun-tasks` if cached) and uncached `:app:verifyRoborazziPreDebug` (`67/67`) pass on JDK 21; pure JVM test budget strictly respected (`5` new `@Test` total: `1` in `RainWindowTest`, `2` in `CityWeatherServerDataSourceTest`, `3/3` in `CityMapperTest`, `3/3` in `MeteoMartoDatabaseMigrationTest`, `2/3` in `CityForecastUiMapperTest`).
+- [x] On an active emulator, Level 4 Runtime Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) pass across `CityWeatherScreen` and `FavoritesDetailScreen` (plus live SQLite inspection verifying `PRAGMA user_version == 4` and `rainWindowHours` column on `CityWeather` with zero Room migration crashes in `logcat`), or Level 4 is recorded as `SKIPPED (headless)` if no emulator is running (NOT Fast Path).
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/openweather-units-and-rain-parsing/validator/validation-report.md`.
