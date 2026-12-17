@@ -6,7 +6,7 @@
 * **`id`:** `gps-recovery-fresh-location`
 * **`area`:** `Location Data Source & City Forecast Error Recovery (:app)`
 * **`depends_on`:** `["target-sdk-37-migration"]` *(accepted & merged into `feature/MM-02-design-system` via PR `#39` @ `72e00fb`)*
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Bounded 2-file production change in `:app` (`LocationServerDataSourceImpl` Play Services `getCurrentLocation(...)` + `CancellationTokenSource` coroutine bridge with `lastLocation` fallback and a thin `internal` pure-JVM test seam; `CityWeatherViewModel` error-variant differentiation between `PermissionDenied`, `Disabled`, and `Unavailable`/other errors) plus 2 pure-JVM test files (`2` new `@Test` methods, `0` new ViewModel `@Test` methods); introduces structured concurrency / cancellation propagation and changes user-visible `CityWeatherScreen` error-recovery transitions (`UI Involved: yes`; **not** eligible for Fast Path).
 * **Execution Model Guidance (Stages 2–5):** Safe to switch to a mid-tier model before approving Stages 2–5 (or keep a top-tier model for extra margin on coroutine cancellation edge cases and live Level 4 GPS recovery probing).
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -127,9 +127,9 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `repository-pattern-governance`, `viewmodel-architecture-governance`, and `kotlin-coroutines-structured-concurrency`. Confirm zero edits to `:domain`, `:usecases`, `:data`, Compose screens, `strings.xml`, DI modules, or Roborazzi snapshots.
-- [ ] **Database / Models / Domain / UseCase:** No changes required.
-- [ ] **Data (`:app` — `app/src/main/java/com/martorell/albert/meteomartocompose/data/cityweather/LocationServerDataSourceImpl.kt`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `repository-pattern-governance`, `viewmodel-architecture-governance`, and `kotlin-coroutines-structured-concurrency`. Confirm zero edits to `:domain`, `:usecases`, `:data`, Compose screens, `strings.xml`, DI modules, or Roborazzi snapshots.
+- [x] **Database / Models / Domain / UseCase:** No changes required.
+- [x] **Data (`:app` — `app/src/main/java/com/martorell/albert/meteomartocompose/data/cityweather/LocationServerDataSourceImpl.kt`):**
   - Define file-private constants `CURRENT_LOCATION_TIMEOUT_MS = 10_000L` and `MAX_LOCATION_AGE_MS = 30_000L`.
   - Define minimal file-local `internal interface LocationFetchCallbacks` (`onSuccess(location: CurrentLocationDomain?)`, `onFailure(exception: Exception?)`, `onCanceled()`) and `internal interface LocationClientAdapter` (`hasFineLocationPermission()`, `hasCoarseLocationPermission()`, `fetchCurrentLocation(highAccuracy: Boolean, cancellationToken: CancellationToken, callbacks: LocationFetchCallbacks)`, `fetchLastLocation(callbacks: LocationFetchCallbacks)`), plus a concise `private sealed interface LocationAttempt` (`Found`, `Empty`, `Failed`).
   - Keep the exact public Hilt constructor `@Inject constructor(@param:ApplicationContext context: Context, fusedLocationProviderManager: FusedLocationProviderClient, errorMapper: ErrorMapper)` delegating to `internal constructor(private val locationClient: LocationClientAdapter, private val errorMapper: ErrorMapper)`.
@@ -146,14 +146,14 @@ No persistence changes required.
     - When fresh attempt returns `LocationAttempt.Empty`, await `fetchLastLocation` inside `suspendCancellableCoroutine`: `Found -> Result.Success`, `Failed -> Result.Error`, `Empty -> Result.Error(DomainError.Location.Unavailable)`.
     - Wrap in `try { ... } catch (e: CancellationException) { throw e } catch (e: Exception) { Result.Error(errorMapper.map(e)) }`. Do **not** add `withContext(Dispatchers.IO)` or `@Suppress`/`@SuppressLint`.
   - Add concise English KDoc on `LocationServerDataSourceImpl` and `LocationClientAdapter`.
-- [ ] **UI / Presentation (`:app` — `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModel.kt`):**
+- [x] **UI / Presentation (`:app` — `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModel.kt`):**
   - Update the `is Result.Error` branch of `when (val currentLocation = cityWeatherInteractors.currentLocationUseCase())` inside `performCurrentLocationLoad()` using exhaustive error differentiation:
     - `DomainError.Location.PermissionDenied` -> `content = CityContent.NeedsLocation`, `showGPSDialog = false`, `locationChecked = true`, `permissionsGranted = false`, `showFab = false`.
     - `DomainError.Location.Disabled` -> `content = CityContent.NeedsLocation`, `showGPSDialog = true`, `locationChecked = true`, `permissionsGranted = true`, `showFab = false`.
     - `else` (including `DomainError.Location.Unavailable`) -> `content = CityContent.Error(error = currentLocation.error)`, `showGPSDialog = false`, `locationChecked = true`, `permissionsGranted = true`, `showFab = false`.
   - Preserve `clearCurrentCityObservation()`, `_state.update { ... }`, `loadJob` guard, passive initialization, and `SavedStateHandle` logout dialog handling.
-- [ ] **UI Design Assets & Folders:** None required (`N/A`).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** None required (`N/A`).
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: `1` new test class + `1` modified existing test class, **`2` new `@Test` methods total** (max `3/class`, strictly within the `0–6` feature cap; pure JVM with Manual Fakes and `MainDispatcherRule`, zero `MockK`, zero `RobolectricTestRunner`, zero KDoc in `*Test.kt`).
   - *Planned `*Test.kt` files*:
     - `app/src/test/java/com/martorell/albert/meteomartocompose/data/cityweather/LocationServerDataSourceImplTest.kt` (**create — `2 @Test` methods**):
@@ -162,16 +162,16 @@ No persistence changes required.
     - `app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/city/CityWeatherViewModelTest.kt` (**modify — `0` new `@Test` methods; keeps `3/3`**):
       - Strengthen existing `@Test` `#1` (`current location mode is passive preserves loading across Room emissions recovers from GPS and persists logout dialog`) to assert: (a) when GPS is enabled and `currentLocationUseCase()` returns `Result.Error(DomainError.Location.Unavailable)`, `content == CityContent.Error(DomainError.Location.Unavailable)`, `showGPSDialog == false`, `permissionsGranted == true`, `locationChecked == true`, `showFab == false`, `palette == DayBaselinePalette`; (b) `Result.Error(DomainError.Location.Disabled)` sets `content == CityContent.NeedsLocation`, `showGPSDialog == true`, `permissionsGranted == true`; (c) `Result.Error(DomainError.Location.PermissionDenied)` sets `content == CityContent.NeedsLocation`, `showGPSDialog == false`, `permissionsGranted == false`; (d) subsequent `onRefresh()` with `Result.Success(...)` recovers to `CityContent.Success` + `showGPSDialog == false` + `showFab == true`.
     - `0 tests` for `LocationRepositoryImpl` / `CurrentLocationUseCase` (1:1 pass-through wrappers) and `CityWeatherScreen` (zero screen edits; verified at runtime in Level 4).
-- [ ] **Static Audit & Compiler Self-Verification:**
+- [x] **Static Audit & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/gps-recovery-fresh-location` (zero blockers; confirm zero `NEW_SUPPRESSION`, zero `REDUNDANT_IO_DISPATCHER`, and `TEST_BUDGET_CLASS` / `TEST_BUDGET_FEATURE` pass).
   - Run canonical verification gate on JDK 21: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` and `./gradlew assemblePreDebug` (Roborazzi `verifyRoborazziPreDebug` not required since zero Design System/theme/resource files change).
   - Commit strictly code, tests, and KDoc to `wt/impl-gps-recovery-fresh-location` and return exact SHA-tied verification evidence to `workflow-orchestrator` (never edit `PROGRESS.md` or `feature_list.json` inside the worktree).
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `gps-recovery-fresh-location` scope (`WIP=1`, 4 reviewable code/test files, zero UI/resource/DI/schema/snapshot edits), minimizes accepted complexity (anti-slop), and respects `CONSTRAINTS.md`.
-- [ ] All 5 Acceptance Scenarios (`Given/When/Then`) are satisfied with real logic (`getCurrentLocation` + `CancellationTokenSource` + `lastLocation` fallback + `CityWeatherViewModel` `Unavailable` vs `Disabled` vs `PermissionDenied` differentiation).
-- [ ] `static-audit.mjs` passes with zero blockers (zero `@SuppressLint`, zero `withContext(Dispatchers.IO)`, zero `MockK`/`RobolectricTestRunner`, zero KDoc in tests); Architecture/SOLID invariants, Coroutine Structured Concurrency (`CancellationException` rethrown, `CancellationTokenSource` cancelled on coroutine cancellation), Memory/Context hygiene (`applicationContext` only, zero Activity retention), and Security checks pass.
-- [ ] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, forcing `--rerun-tasks` on `LocationServerDataSourceImplTest` & `CityWeatherViewModelTest` if cached) passes on JDK 21; pure JVM test budget respected (`2` new `@Test` methods total, `LocationServerDataSourceImplTest` `<= 3`, `CityWeatherViewModelTest` `<= 3`); Roborazzi recorded as `N/A` (zero Design System/theme/resource changes).
-- [ ] On an active emulator (`UI Involved: yes`, **not** Fast Path), verify live GPS toggle recovery on `CityWeatherScreen`: disable Location Services (`settings put secure location_mode 0`) -> tap `"Update forecast"` -> confirm `"GPS is Required"` dialog/screen -> re-enable Location Services (`settings put secure location_mode 3`) and inject fresh fix (`adb emu geo fix` / `cmd location`) -> tap `"Update forecast"` -> confirm fresh forecast loads (`CityContent.Success`) without looping back to `"GPS is Required"`, plus Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) on `CityWeatherScreen` (or record `SKIPPED (headless)` if no emulator is attached).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/gps-recovery-fresh-location/validator/validation-report.md`.
+- [x] Implementation stays strictly within `gps-recovery-fresh-location` scope (`WIP=1`, 4 reviewable code/test files, zero UI/resource/DI/schema/snapshot edits), minimizes accepted complexity (anti-slop), and respects `CONSTRAINTS.md`.
+- [x] All 5 Acceptance Scenarios (`Given/When/Then`) are satisfied with real logic (`getCurrentLocation` + `CancellationTokenSource` + `lastLocation` fallback + `CityWeatherViewModel` `Unavailable` vs `Disabled` vs `PermissionDenied` differentiation).
+- [x] `static-audit.mjs` passes with zero blockers (zero `@SuppressLint`, zero `withContext(Dispatchers.IO)`, zero `MockK`/`RobolectricTestRunner`, zero KDoc in tests); Architecture/SOLID invariants, Coroutine Structured Concurrency (`CancellationException` rethrown, `CancellationTokenSource` cancelled on coroutine cancellation), Memory/Context hygiene (`applicationContext` only, zero Activity retention), and Security checks pass.
+- [x] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, forcing `--rerun-tasks` on `LocationServerDataSourceImplTest` & `CityWeatherViewModelTest` if cached) passes on JDK 21; pure JVM test budget respected (`2` new `@Test` methods total, `LocationServerDataSourceImplTest` `<= 3`, `CityWeatherViewModelTest` `<= 3`); Roborazzi recorded as `N/A` (zero Design System/theme/resource changes).
+- [x] On an active emulator (`UI Involved: yes`, **not** Fast Path), verify live GPS toggle recovery on `CityWeatherScreen`: disable Location Services (`settings put secure location_mode 0`) -> tap `"Update forecast"` -> confirm `"GPS is Required"` dialog/screen -> re-enable Location Services (`settings put secure location_mode 3`) and inject fresh fix (`adb emu geo fix` / `cmd location`) -> tap `"Update forecast"` -> confirm fresh forecast loads (`CityContent.Success`) without looping back to `"GPS is Required"`, plus Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) on `CityWeatherScreen` (or record `SKIPPED (headless)` if no emulator is attached).
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/gps-recovery-fresh-location/validator/validation-report.md`.
