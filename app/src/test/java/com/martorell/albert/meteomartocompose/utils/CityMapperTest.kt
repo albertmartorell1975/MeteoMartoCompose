@@ -3,7 +3,7 @@ package com.martorell.albert.meteomartocompose.utils
 import com.martorell.albert.meteomartocompose.BuildConfig
 import com.martorell.albert.meteomartocompose.data.city.response.CityWeatherResponse
 import com.martorell.albert.meteomartocompose.data.city.response.Clouds
-import com.martorell.albert.meteomartocompose.data.city.response.Coord
+import com.martorell.albert.meteomartocompose.data.city.response.Coordinates
 import com.martorell.albert.meteomartocompose.data.city.response.Main
 import com.martorell.albert.meteomartocompose.data.city.response.Rain
 import com.martorell.albert.meteomartocompose.data.city.response.Sys
@@ -65,19 +65,16 @@ class CityMapperTest {
         assertEquals("${BuildConfig.OPEN_WEATHER_ICON_URL}10n@2x.png", entity.weatherIcon)
         assertEquals(3.5, entity.rain)
         assertEquals(1, entity.rainWindowHours)
+        assertEquals(41.39, entity.latitude, 0.0)
+        assertEquals(2.17, entity.longitude, 0.0)
 
         val domain = entity.toDomain()
         assertEquals(500, domain.weatherConditionId)
         assertTrue(domain.isNight)
         assertEquals(WeatherCondition.RAIN, domain.weatherCondition)
         assertEquals(RainWindow.LAST_HOUR, domain.rainWindow)
-
-        val favoriteRoundTrip = domain.copy(favorite = true, isAlertNotified = true).toRoom()
-        assertEquals(500, favoriteRoundTrip.weatherConditionId)
-        assertTrue(favoriteRoundTrip.isNight)
-        assertEquals(1, favoriteRoundTrip.rainWindowHours)
-        assertTrue(favoriteRoundTrip.favorite)
-        assertTrue(favoriteRoundTrip.isAlertNotified)
+        assertEquals(41.39, domain.latitude, 0.0)
+        assertEquals(2.17, domain.longitude, 0.0)
 
         val listed = listOf(entity).listToDomain()
         assertEquals(1, listed.size)
@@ -196,18 +193,18 @@ class CityMapperTest {
         base = "stations",
         clouds = Clouds(all = 40),
         cod = 200,
-        coord = Coord(lat = 41.39, lon = 2.17),
+        coordinates = Coordinates(lat = 41.39, lon = 2.17),
         dt = dt,
         id = 3128760,
         main = Main(
-            feels_like = 21.0,
-            grnd_level = 1010,
+            feelsLike = 21.0,
+            groundLevel = 1010,
             humidity = 70,
             pressure = 1015,
-            sea_level = 1015,
+            seaLevel = 1015,
             temp = temp,
-            temp_max = tempMax,
-            temp_min = tempMin,
+            tempMax = tempMax,
+            tempMin = tempMin,
         ),
         name = "Barcelona",
         rain = rain,

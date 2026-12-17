@@ -110,7 +110,10 @@ class CityRoomDataSource @Inject constructor(
     }
 
     override suspend fun updateFavorite(cityWeatherDomain: CityWeatherDomain) {
-        cityDao.insert(cityWeatherDomain.toRoom())
+        cityDao.updateFavoriteStatus(
+            name = cityWeatherDomain.name,
+            favorite = cityWeatherDomain.favorite,
+        )
     }
 
     override fun getAll(): Flow<List<CityWeatherDomain>> =

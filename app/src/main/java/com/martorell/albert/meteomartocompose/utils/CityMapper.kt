@@ -79,13 +79,13 @@ fun CityWeatherResponse.toRoom(): CityWeather {
             sunset = sys.sunset,
         ),
         temperature = main.temp,
-        temperatureMin = main.temp_min,
-        temperatureMax = main.temp_max,
+        temperatureMin = main.tempMin,
+        temperatureMax = main.tempMax,
         rain = rainVolume,
         rainWindowHours = rainWindowHours,
         pressure = main.pressure,
-        latitude = coord.lat,
-        longitude = coord.lon,
+        latitude = coordinates.lat,
+        longitude = coordinates.lon,
         isAlertNotified = false,
     )
 }
@@ -116,29 +116,6 @@ fun CityWeather?.toDomain(): CityWeatherDomain =
             isAlertNotified = city.isAlertNotified,
         )
     } ?: CityWeatherDomain.EMPTY
-
-/**
- * Maps a [CityWeatherDomain] model back into a Room [CityWeather] entity for persistence.
- */
-fun CityWeatherDomain.toRoom(): CityWeather =
-    CityWeather(
-        name = name,
-        justAdded = justAdded,
-        weatherDescription = weatherDescription,
-        weatherIcon = weatherIcon,
-        weatherConditionId = weatherConditionId,
-        isNight = isNight,
-        temperature = temperature,
-        temperatureMin = temperatureMin,
-        temperatureMax = temperatureMax,
-        rain = rain,
-        rainWindowHours = rainWindow?.hours,
-        pressure = pressure,
-        favorite = favorite,
-        latitude = latitude,
-        longitude = longitude,
-        isAlertNotified = isAlertNotified,
-    )
 
 /**
  * Maps a list of Room [CityWeather] entities to their corresponding [CityWeatherDomain] models.

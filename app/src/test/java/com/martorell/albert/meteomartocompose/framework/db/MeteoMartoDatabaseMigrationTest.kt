@@ -79,7 +79,7 @@ class MeteoMartoDatabaseMigrationTest {
     }
 
     @Test
-    fun `migration 3 to 4 adds nullable rainWindowHours column matching exported Room v4 schema`() {
+    fun `migration 3 to 4 adds nullable rainWindowHours column and converts legacy temperatures matching v4 schema`() {
         val executedSql = mutableListOf<String>()
         val recordingDatabase = createSqlRecorder(executedSql)
 
@@ -89,7 +89,14 @@ class MeteoMartoDatabaseMigrationTest {
         MIGRATION_3_4.migrate(recordingDatabase)
 
         assertEquals(
-            listOf("ALTER TABLE CityWeather ADD COLUMN rainWindowHours INTEGER DEFAULT NULL"),
+            listOf(
+                "ALTER TABLE CityWeather ADD COLUMN rainWindowHours INTEGER DEFAULT NULL",
+                "UPDATE CityWeather " +
+                    "SET temperature = ROUND((temperature * 10.0) - 273.15, 1), " +
+                    "temperatureMin = ROUND((temperatureMin * 10.0) - 273.15, 1), " +
+                    "temperatureMax = ROUND((temperatureMax * 10.0) - 273.15, 1) " +
+                    "WHERE temperature BETWEEN 18.0 AND 35.0",
+            ),
             executedSql,
         )
         executedSql.forEach { sql ->
