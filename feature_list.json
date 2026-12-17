@@ -279,11 +279,11 @@
     "depends_on": [
       "target-sdk-37-migration"
     ],
-    "status": "not_started",
+    "status": "accepted",
     "require_review_after": "planner",
-    "complexity": null,
-    "pr": null,
-    "last_verified_sha": null
+    "complexity": "low",
+    "pr": 44,
+    "last_verified_sha": "33862f8"
   },
   {
     "id": "gps-recovery-fresh-location",

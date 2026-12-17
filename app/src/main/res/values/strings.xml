@@ -52,7 +52,7 @@
     <string name="logout_accept">Continue</string>
     <string name="logout_cancel">Cancel</string>
     <string name="city_weather_detail">City weather</string>
-    <string name="favorite_top_bar_title">List of Favorites</string>
+    <string name="favorite_top_bar_title">Favorite Cities</string>
     <string name="city_top_bar_title">Meteo Marto</string>
     <string name="back">Back</string>
 
