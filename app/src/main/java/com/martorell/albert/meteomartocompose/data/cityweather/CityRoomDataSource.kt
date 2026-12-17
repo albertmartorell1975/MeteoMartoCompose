@@ -1,11 +1,11 @@
 package com.martorell.albert.meteomartocompose.data.cityweather
 
 import androidx.room.withTransaction
+import com.martorell.albert.meteomartocompose.data.city.response.CityWeatherResponse
 import com.martorell.albert.meteomartocompose.data.city.sources.CityWeatherLocalDataSource
 import com.martorell.albert.meteomartocompose.data.util.ErrorMapper
 import com.martorell.albert.meteomartocompose.data.util.safeCall
 import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.CityWeatherResponse
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.framework.db.MeteoMartoDatabase
@@ -47,6 +47,7 @@ class CityRoomDataSource @Inject constructor(
                         weatherConditionId = mappedCity.weatherConditionId,
                         isNight = mappedCity.isNight,
                         rain = mappedCity.rain,
+                        rainWindowHours = mappedCity.rainWindowHours,
                         pressure = mappedCity.pressure,
                         temperatureMax = mappedCity.temperatureMax,
                         temperatureMin = mappedCity.temperatureMin,
@@ -64,6 +65,7 @@ class CityRoomDataSource @Inject constructor(
         weatherConditionId: Int,
         isNight: Boolean,
         rain: Double?,
+        rainWindowHours: Int?,
         pressure: Int,
         temperatureMax: Double,
         temperatureMin: Double,
@@ -76,6 +78,7 @@ class CityRoomDataSource @Inject constructor(
             weatherConditionId = weatherConditionId,
             isNight = isNight,
             rain = rain,
+            rainWindowHours = rainWindowHours,
             pressure = pressure,
             temperatureMax = temperatureMax,
             temperatureMin = temperatureMin,

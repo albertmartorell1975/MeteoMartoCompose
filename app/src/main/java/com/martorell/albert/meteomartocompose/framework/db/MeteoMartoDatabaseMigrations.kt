@@ -19,3 +19,17 @@ val MIGRATION_2_3: Migration = object : Migration(2, 3) {
         )
     }
 }
+
+/**
+ * Non-destructive Room migration from schema version 3 to version 4.
+ *
+ * Appends nullable `rainWindowHours` (`INTEGER DEFAULT NULL`) to the `CityWeather` table
+ * so existing cached rows default safely to no reported rain window while preserving all rows.
+ */
+val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE CityWeather ADD COLUMN rainWindowHours INTEGER DEFAULT NULL",
+        )
+    }
+}

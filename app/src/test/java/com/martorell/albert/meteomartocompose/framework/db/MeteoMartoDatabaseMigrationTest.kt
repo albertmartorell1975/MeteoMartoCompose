@@ -8,6 +8,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,6 +78,53 @@ class MeteoMartoDatabaseMigrationTest {
         assertEquals("0", isNightField.getValue("defaultValue").jsonPrimitive.content)
     }
 
+    @Test
+    fun `migration 3 to 4 adds nullable rainWindowHours column matching exported Room v4 schema`() {
+        val executedSql = mutableListOf<String>()
+        val recordingDatabase = createSqlRecorder(executedSql)
+
+        assertEquals(3, MIGRATION_3_4.startVersion)
+        assertEquals(4, MIGRATION_3_4.endVersion)
+
+        MIGRATION_3_4.migrate(recordingDatabase)
+
+        assertEquals(
+            listOf("ALTER TABLE CityWeather ADD COLUMN rainWindowHours INTEGER DEFAULT NULL"),
+            executedSql,
+        )
+        executedSql.forEach { sql ->
+            val normalized = sql.uppercase()
+            assertTrue("Unexpected destructive statement: $sql", !normalized.contains("DROP "))
+            assertTrue("Unexpected destructive statement: $sql", !normalized.contains("DELETE "))
+            assertTrue("Unexpected destructive statement: $sql", !normalized.contains("TRUNCATE "))
+        }
+
+        val schemaFile = resolveSchemaFile(version = 4)
+        assertTrue("Expected exported Room schema at ${schemaFile.absolutePath}", schemaFile.isFile)
+
+        val root = Json.parseToJsonElement(schemaFile.readText()).jsonObject
+        val database = root.getValue("database").jsonObject
+        assertEquals(4, database.getValue("version").jsonPrimitive.int)
+
+        val entities = database.getValue("entities").jsonArray.map { it.jsonObject }
+        val cityWeatherEntity = entities.firstOrNull {
+            it.getValue("tableName").jsonPrimitive.content == "CityWeather"
+        }
+        assertNotNull("CityWeather entity must exist in exported v4 schema", cityWeatherEntity)
+
+        val createSql = cityWeatherEntity!!.getValue("createSql").jsonPrimitive.content
+        assertTrue(createSql.contains("`rainWindowHours` INTEGER"))
+
+        val fieldsByName = cityWeatherEntity.getValue("fields").jsonArray
+            .map { it.jsonObject }
+            .associateBy { it.getValue("columnName").jsonPrimitive.content }
+
+        val rainWindowField = fieldsByName["rainWindowHours"]
+        assertNotNull("rainWindowHours field missing from v4 schema", rainWindowField)
+        assertEquals("INTEGER", rainWindowField!!.getValue("affinity").jsonPrimitive.content)
+        assertFalse(rainWindowField["notNull"]?.jsonPrimitive?.boolean ?: false)
+    }
+
     private fun createSqlRecorder(executedSql: MutableList<String>): SupportSQLiteDatabase =
         Proxy.newProxyInstance(
             SupportSQLiteDatabase::class.java.classLoader,
@@ -94,9 +142,9 @@ class MeteoMartoDatabaseMigrationTest {
             }
         } as SupportSQLiteDatabase
 
-    private fun resolveSchemaFile(): File {
+    private fun resolveSchemaFile(version: Int = 3): File {
         val relativePath =
-            "schemas/com.martorell.albert.meteomartocompose.framework.db.MeteoMartoDatabase/3.json"
+            "schemas/com.martorell.albert.meteomartocompose.framework.db.MeteoMartoDatabase/$version.json"
         val moduleRelative = File(relativePath)
         return if (moduleRelative.isFile) moduleRelative else File("app/$relativePath")
     }

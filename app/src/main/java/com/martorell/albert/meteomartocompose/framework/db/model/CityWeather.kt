@@ -20,6 +20,7 @@ data class CityWeather(
     val temperatureMin: Double,
     val temperatureMax: Double,
     val rain: Double? = 0.0,
+    val rainWindowHours: Int?,
     val pressure: Int,
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,

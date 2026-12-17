@@ -15,7 +15,7 @@ import com.martorell.albert.meteomartocompose.framework.db.model.User
         CityWeather::class,
         LocationLocal::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 abstract class MeteoMartoDatabase : RoomDatabase() {
