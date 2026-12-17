@@ -6,7 +6,7 @@
 * **`id`:** `favorites-title-and-background-polish`
 * **`area`:** `UI / Favorites Resources & Visual Verification (:app)`
 * **`depends_on`:** `["target-sdk-37-migration"]` *(accepted & merged into `feature/MM-02-design-system` via PR `#39` @ `72e00fb`)*
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `low` — Isolated single-resource update (`app/src/main/res/values/strings.xml`, 1 line) paired with a full-stack static background audit confirming zero code-level seams across `MainActivity`, `NavigationShell`, `TopAppBarCustom`, `MmNavigation`, `MmScaffold`, and `FavoritesScreen`, zero Roborazzi snapshot churn (`67/67` preserved), zero ViewModel/UseCase/Repository/DI/Room changes, and live Android 17 emulator visual & Process Death verification (`UI Involved: yes`).
 * **Execution Model Guidance (Stages 2–5):** Safe to switch the active chat model to a fast/mid-tier model before approving Stages 2–5. *(Note: `UI Involved: yes` — Stage 3 `workflow-validator` MUST still run live Level 4 emulator verification on `DashboardScreens.Favorites` in both OS Light and OS Dark modes, verifying the `"Favorite Cities"` header, seamless `#F8F9FA` background continuity, atmospheric `FavoriteItem` cards, and Probes 4A/4B when an emulator is attached.)*
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -127,19 +127,19 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `DESIGN.md`. Confirm zero edits to `ui/designsystem/**`, `app/src/test/snapshots/**`, `Navigation.kt`, `TopAppBarCustom.kt`, `FavoritesScreen.kt`, or any Kotlin file unless a concrete defect is observed.
-- [ ] **Database / Models / Domain / UseCase / Data:** No changes required.
-- [ ] **UI / Resources (`:app` — `app/src/main/res/values/strings.xml`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `DESIGN.md`. Confirm zero edits to `ui/designsystem/**`, `app/src/test/snapshots/**`, `Navigation.kt`, `TopAppBarCustom.kt`, `FavoritesScreen.kt`, or any Kotlin file unless a concrete defect is observed.
+- [x] **Database / Models / Domain / UseCase / Data:** No changes required.
+- [x] **UI / Resources (`:app` — `app/src/main/res/values/strings.xml`):**
   - Update line 55:
     ```xml
     <string name="favorite_top_bar_title">Favorite Cities</string>
     ```
   - Run `git grep -n "List of Favorites" app/` to confirm zero remaining hardcoded occurrences in `app/`.
-- [ ] **UI Design Assets & Folders:** None required (`N/A` — Nano Banana NOT needed; do NOT add files under `ui/resources/` or `res/drawable/`).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** None required (`N/A` — Nano Banana NOT needed; do NOT add files under `ui/resources/` or `res/drawable/`).
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: `0` new test classes, `0` new `@Test` methods (strictly within the 0–6 `@Test` cap; zero trivial tests for static XML strings per `testing-setup` §3.2).
   - *Existing Tests Preserved*: `AppShellStateTest` (already asserts `R.string.favorite_top_bar_title` + `ShellPaletteSource.STATIC_DAY_BASELINE`) and `FavoritesViewModelTest` (`3 @Test`) must continue passing untouched.
-- [ ] **Static Audit, Roborazzi & Compiler Self-Verification:**
+- [x] **Static Audit, Roborazzi & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/favorites-title-and-background-polish` (zero blockers).
   - Run `./gradlew :app:verifyRoborazziPreDebug --no-daemon` on JDK 21 (`67/67` snapshots strictly `unchanged`).
   - Run canonical verification gate `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` and `./gradlew assemblePreDebug` on JDK 21.
@@ -147,9 +147,9 @@ No persistence changes required.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `favorites-title-and-background-polish` scope (`WIP=1`, 1 modified file `app/src/main/res/values/strings.xml`, zero speculative Kotlin edits, zero visual asset additions), minimizes accepted complexity, and respects `CONSTRAINTS.md`.
-- [ ] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (`"Favorite Cities"` rendered, zero `"List of Favorites"` remaining in `app/`).
-- [ ] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants, Security (`android-intent-security`), and `design-system-governance` checks pass.
-- [ ] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`) and `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`67/67` `unchanged` snapshots) pass on JDK 21; pure JVM test budget respected (`0` new `@Test` methods; `AppShellStateTest` & `FavoritesViewModelTest` green).
-- [ ] On an active emulator (`UI Involved: yes`), capture and visually inspect live screenshots + UI hierarchy on `DashboardScreens.Favorites` in **both OS Light Mode and OS Dark Mode** (`cmd uimode night no` / `yes`): confirm top bar title `"Favorite Cities"`, seamless neutral `#F8F9FA` continuity across status bar -> top bar -> list/empty canvas with dark system bar icons and zero visual seams, preserved per-city atmospheric `FavoriteItem` cards, neutral `surfaceContainer` (`#ECEFF3`) bottom bar, `DeleteFavoriteConfirmationDialog` neutrality, and passing Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) on `FavoritesScreen` (with open delete dialog + settled state) and `Favorites -> FavoritesDetailScreen -> Back` return (or record `SKIPPED (headless)` if no emulator is available).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/favorites-title-and-background-polish/validator/validation-report.md`.
+- [x] Implementation stays strictly within `favorites-title-and-background-polish` scope (`WIP=1`, 1 modified file `app/src/main/res/values/strings.xml`, zero speculative Kotlin edits, zero visual asset additions), minimizes accepted complexity, and respects `CONSTRAINTS.md`.
+- [x] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (`"Favorite Cities"` rendered, zero `"List of Favorites"` remaining in `app/`).
+- [x] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants, Security (`android-intent-security`), and `design-system-governance` checks pass.
+- [x] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`) and `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`67/67` `unchanged` snapshots) pass on JDK 21; pure JVM test budget respected (`0` new `@Test` methods; `AppShellStateTest` & `FavoritesViewModelTest` green).
+- [x] On an active emulator (`UI Involved: yes`), capture and visually inspect live screenshots + UI hierarchy on `DashboardScreens.Favorites` in **both OS Light Mode and OS Dark Mode** (`cmd uimode night no` / `yes`): confirm top bar title `"Favorite Cities"`, seamless neutral `#F8F9FA` continuity across status bar -> top bar -> list/empty canvas with dark system bar icons and zero visual seams, preserved per-city atmospheric `FavoriteItem` cards, neutral `surfaceContainer` (`#ECEFF3`) bottom bar, `DeleteFavoriteConfirmationDialog` neutrality, and passing Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) on `FavoritesScreen` (with open delete dialog + settled state) and `Favorites -> FavoritesDetailScreen -> Back` return (or record `SKIPPED (headless)` if no emulator is available).
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/favorites-title-and-background-polish/validator/validation-report.md`.
