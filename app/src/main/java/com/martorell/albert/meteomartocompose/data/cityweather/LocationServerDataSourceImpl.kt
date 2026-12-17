@@ -24,9 +24,13 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import javax.inject.Inject
 import kotlin.coroutines.resume
 
+// Caps indoor/cold-GPS wait at 10s (vs. Play Services' 30s default) before falling back to lastLocation.
 private const val CURRENT_LOCATION_TIMEOUT_MS = 10_000L
+
+// Reuses an immediate recent fix on rapid retries while forcing a fresh fix after stale cache or GPS toggle.
 private const val MAX_LOCATION_AGE_MS = 30_000L
 
+/** Callback bridge translating Play Services location task outcomes into [LocationServerDataSourceImpl] continuations. */
 internal interface LocationFetchCallbacks {
     fun onSuccess(location: CurrentLocationDomain?)
     fun onFailure(exception: Exception?)
