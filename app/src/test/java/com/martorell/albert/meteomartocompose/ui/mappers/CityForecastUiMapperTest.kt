@@ -1,6 +1,7 @@
 package com.martorell.albert.meteomartocompose.ui.mappers
 
 import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
+import com.martorell.albert.meteomartocompose.domain.cityweather.RainWindow
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
@@ -8,6 +9,7 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.RainPal
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Locale
@@ -30,6 +32,7 @@ class CityForecastUiMapperTest {
                 temperatureMin = -0.0,
                 temperatureMax = 30.0,
                 rain = 1.25,
+                rainWindow = RainWindow.LAST_HOUR,
                 pressure = 1013,
                 favorite = true,
             ),
@@ -46,6 +49,7 @@ class CityForecastUiMapperTest {
         assertEquals("30.0", populatedUs.temperatureMax)
         assertEquals("1013", populatedUs.pressure)
         assertEquals("1.3", populatedUs.rain)
+        assertEquals(RainWindow.LAST_HOUR, populatedUs.rainWindow)
         assertTrue(populatedUs.isFavorite)
 
         val formattedUsTelemetry = listOf(
@@ -85,6 +89,7 @@ class CityForecastUiMapperTest {
         assertEquals("", sparseUs.weatherIconUrl)
         assertEquals("0.0", sparseUs.temperature)
         assertEquals("0.0", sparseUs.rain)
+        assertNull(sparseUs.rainWindow)
         assertFalse(sparseUs.isFavorite)
 
         val localizedEs = mapper.map(
@@ -97,7 +102,8 @@ class CityForecastUiMapperTest {
                 temperature = 30.5,
                 temperatureMin = -0.01,
                 temperatureMax = -1.2,
-                rain = null,
+                rain = 4.2,
+                rainWindow = RainWindow.LAST_3_HOURS,
                 pressure = 1012,
                 favorite = true,
             ),
@@ -110,7 +116,8 @@ class CityForecastUiMapperTest {
         assertEquals("0,0", localizedEs.temperatureMin)
         assertEquals("-1,2", localizedEs.temperatureMax)
         assertEquals("1012", localizedEs.pressure)
-        assertEquals("0,0", localizedEs.rain)
+        assertEquals("4,2", localizedEs.rain)
+        assertEquals(RainWindow.LAST_3_HOURS, localizedEs.rainWindow)
     }
 
     @Test

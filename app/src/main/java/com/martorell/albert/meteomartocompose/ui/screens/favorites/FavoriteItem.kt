@@ -179,6 +179,7 @@ private fun FavoriteItemPreview() {
                         temperatureMin = "19.0",
                         pressure = "1015",
                         rain = "0.0",
+                        rainWindow = null,
                         isFavorite = true,
                         isHighTempAlertActive = false,
                         palette = SunnyPalette,

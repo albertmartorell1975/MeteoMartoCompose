@@ -31,6 +31,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.martorell.albert.meteomartocompose.R
+import com.martorell.albert.meteomartocompose.domain.cityweather.RainWindow
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmAtmosphericBackdrop
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevicePreview
@@ -309,7 +310,8 @@ private fun previewForecast(
     temperatureMax = if (isHighTempAlertActive) "40.2" else "28.4",
     temperatureMin = if (isHighTempAlertActive) "26.1" else "28.3",
     pressure = "1007",
-    rain = "0.0",
+    rain = if (palette == RainPalette) "2.4" else "0.0",
+    rainWindow = if (palette == RainPalette) RainWindow.LAST_HOUR else null,
     isFavorite = false,
     isHighTempAlertActive = isHighTempAlertActive,
     palette = palette,

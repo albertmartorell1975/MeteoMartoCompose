@@ -33,6 +33,7 @@ import coil3.compose.LocalAsyncImagePreviewHandler
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import com.martorell.albert.meteomartocompose.R
+import com.martorell.albert.meteomartocompose.domain.cityweather.RainWindow
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
@@ -153,7 +154,11 @@ fun MmWeatherInfo(
                 textAlign = TextAlign.Center,
             )
             MmText.BodyMedium(
-                text = stringResource(R.string.city_rain, forecast.rain),
+                text = when (forecast.rainWindow) {
+                    RainWindow.LAST_HOUR -> stringResource(R.string.city_rain_last_hour, forecast.rain)
+                    RainWindow.LAST_3_HOURS -> stringResource(R.string.city_rain_last_3_hours, forecast.rain)
+                    null -> stringResource(R.string.city_rain_none)
+                },
                 color = MeteoMartoTheme.colors.cold,
                 textAlign = TextAlign.Center,
             )
@@ -178,6 +183,7 @@ private val PreviewCityForecast = CityForecastUiModel(
     temperatureMin = "22.0",
     pressure = "1012",
     rain = "0.0",
+    rainWindow = null,
     isFavorite = false,
     isHighTempAlertActive = true,
     palette = ExtremeAlertPalette,
