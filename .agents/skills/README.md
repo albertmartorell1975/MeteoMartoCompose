@@ -44,6 +44,7 @@ Technical standards shared by the active Foundation environment across all subag
 * **repository-pattern-governance**: Data layer, repository pattern, SSOT, and typed domain error governance (`DomainError`).
 * **testing-setup**: Pragmatic high-value testing strategy, anti-overengineering rules, and strict test budgets.
 * **viewmodel-architecture-governance**: Architectural rules for ViewModels, Hybrid UI State, Passive Initialization Mandate, and Single-Activity Process Death resilience (`SavedStateHandle`).
+* **visual-assets**: Just-In-Time (JIT) governance for generating, editing, and converting Android visual assets (VectorDrawable vs. Nano Banana `image-generator`, Stitch alignment, multi-provider fallbacks, batch caps, and `.webp` conversion; zero context load on non-visual features).
 
 ### 1.3 Android & System Patterns
 Active technical knowledge for Android, Kotlin, Compose, and platform-specific engineering.
@@ -70,7 +71,7 @@ Activated from `.agents/catalog/` because `MeteoMartoCompose` uses Firebase Auth
 * **firebase-auth-basics**: Firebase Authentication integration patterns.
 * **firebase-remote-config-basics**: Firebase Remote Config templates, feature flags, and parameter governance.
 
-The active set in this repository consists of the 32 core Foundation skills plus the 3 activated Firebase catalog skills (35 total under `.agents/skills/`).
+The active set in this repository consists of the 33 core Foundation skills plus the 3 activated Firebase catalog skills (36 total under `.agents/skills/`).
 
 ---
 
