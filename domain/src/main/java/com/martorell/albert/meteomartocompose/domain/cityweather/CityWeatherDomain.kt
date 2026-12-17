@@ -13,6 +13,7 @@ package com.martorell.albert.meteomartocompose.domain.cityweather
  * @property temperatureMin Minimum temperature value.
  * @property temperatureMax Maximum temperature value.
  * @property rain Precipitation volume, if reported.
+ * @property rainWindow Measurement window for [rain] (`1h` or `3h`), or `null` when no recent rain was reported.
  * @property pressure Atmospheric pressure value.
  * @property latitude Geographic latitude of the city.
  * @property longitude Geographic longitude of the city.
@@ -30,6 +31,7 @@ data class CityWeatherDomain(
     val temperatureMin: Double,
     val temperatureMax: Double,
     val rain: Double? = 0.0,
+    val rainWindow: RainWindow? = null,
     val pressure: Int,
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
