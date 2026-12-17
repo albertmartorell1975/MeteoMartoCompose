@@ -35,3 +35,19 @@
    - **Finding (`albertmartorell1975`):** Live nighttime screenshot (`Sabadell`, `NightPalette`) shows too little gradient depth compared to daytime because `DARK_TOP_GLOW_ALPHA = 0.65f` and `DARK_SECONDARY_GLOW_ALPHA = 0.50f` leave the mid/lower-right half nearly flat black (`#26303A` @ `0.50f` over `#0E1419`).
    - **Required Fix:** Strengthen dark-polarity glow opacities to `0.85f` / `0.85f` for `NightPalette` (matching daytime visual richness while keeping WCAG AA `>= 4.5:1` for `onSurface`, `onSurfaceVariant`, `hot`, and `cold`; keep `ExtremeAlertPalette` at `0.65f` / `0.50f` if needed to guarantee `>= 4.5:1` on `hot`/`cold`, or share `0.85f` / `0.85f` only if `MmAtmosphericBackdropTest` confirms `>= 4.5:1` across all 5 palettes). Keep KDoc on `resolveAtmosphericGlowColors` in sync, update `MmAtmosphericBackdropTest.kt` expectations, and re-record Roborazzi snapshots so ONLY the affected `MmAtmosphericBackdropKt.*` snapshot(s) update (`67/67` passing, `60` pre-existing PNGs strictly untouched).
 
+---
+
+## PR Review Round #3
+
+- **PR:** `#43` (`feature/forecast-atmospheric-backdrop-unification` -> `feature/MM-02-design-system`)
+- **Base SHA:** `bbee2f5`
+- **Authorized Reviewer:** `albertmartorell1975` (OWNER — direct visual feedback comparing Round #2 dark Roborazzi snapshot against the approved Nano Banana concept)
+- **Trust Boundary:** Direct owner visual tuning scoped strictly to `NightPalette` glow token/alpha calibration inside `MmAtmosphericBackdrop.kt`, `MmAtmosphericBackdropTest.kt`, and `Dark_Mode_Themes_WITH_BACKGROUND_NIGHT.png`.
+
+### Actionable Findings (Round #3)
+
+1. **`app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/components/MmAtmosphericBackdrop.kt`**
+   - **Finding (`albertmartorell1975`):** Even at `0.85f`, `NightSecondaryContainer` (`#26303A`) over `#0E1419` remains too dark (`#222C35`) compared to the approved Nano Banana nocturnal slate-blue glow on the mid/lower-right.
+   - **Required Fix:** For non-`ExtremeAlert` dark polarity (`NightPalette` and custom dark), use `colors.primaryContainer.copy(alpha = 0.95f)` for the top-left indigo glow and `colors.secondary.copy(alpha = 0.22f)` (semantic nocturnal slate-blue `#B8C4D0` blended to `#333B41`, zero new hex literals) for the mid/lower-right secondary glow. Keep `ExtremeAlertPalette` at `colors.surfaceContainerHigh.copy(alpha = 0.85f)` + `colors.secondaryContainer.copy(alpha = 0.85f)` and light palettes at `0.85f` / `0.65f`. Update KDoc on `resolveAtmosphericGlowColors`, update `MmAtmosphericBackdropTest.kt` (verifying WCAG AA `>= 4.5:1` across all 5 palettes including `hot` and `cold`), and re-record Roborazzi so ONLY `MmAtmosphericBackdropKt.MmAtmosphericBackdropPreview.Dark_Mode_Themes_WITH_BACKGROUND_NIGHT.png` updates (`67/67` passing).
+
+
