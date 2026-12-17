@@ -134,8 +134,8 @@ class MmAtmosphericBackdropTest {
     companion object {
         private const val LIGHT_TOP_ALPHA = 0.85f
         private const val LIGHT_SECONDARY_ALPHA = 0.65f
-        private const val DARK_TOP_ALPHA = 0.65f
-        private const val DARK_SECONDARY_ALPHA = 0.50f
+        private const val DARK_TOP_ALPHA = 0.85f
+        private const val DARK_SECONDARY_ALPHA = 0.85f
         private const val WCAG_AA_MIN_CONTRAST = 4.5
         private const val CONTRAST_OFFSET = 0.05
         private const val RED_LUMINANCE_WEIGHT = 0.2126
