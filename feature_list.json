@@ -281,7 +281,7 @@
     ],
     "status": "not_started",
     "require_review_after": "planner",
-    "complexity": null,
+    "complexity": "low",
     "pr": null,
     "last_verified_sha": null
   },
