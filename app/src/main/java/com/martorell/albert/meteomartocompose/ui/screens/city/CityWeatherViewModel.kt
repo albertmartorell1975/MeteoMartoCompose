@@ -296,16 +296,42 @@ class CityWeatherViewModel @Inject constructor(
             when (val currentLocation = cityWeatherInteractors.currentLocationUseCase()) {
                 is Result.Error -> {
                     clearCurrentCityObservation()
-                    val permissionsGranted =
-                        currentLocation.error !is DomainError.Location.PermissionDenied
-                    _state.update { updatedState ->
-                        updatedState.copy(
-                            content = CityContent.NeedsLocation,
-                            showGPSDialog = permissionsGranted,
-                            locationChecked = true,
-                            permissionsGranted = permissionsGranted,
-                            showFab = false,
-                        )
+                    when (currentLocation.error) {
+                        DomainError.Location.PermissionDenied -> {
+                            _state.update { updatedState ->
+                                updatedState.copy(
+                                    content = CityContent.NeedsLocation,
+                                    showGPSDialog = false,
+                                    locationChecked = true,
+                                    permissionsGranted = false,
+                                    showFab = false,
+                                )
+                            }
+                        }
+
+                        DomainError.Location.Disabled -> {
+                            _state.update { updatedState ->
+                                updatedState.copy(
+                                    content = CityContent.NeedsLocation,
+                                    showGPSDialog = true,
+                                    locationChecked = true,
+                                    permissionsGranted = true,
+                                    showFab = false,
+                                )
+                            }
+                        }
+
+                        else -> {
+                            _state.update { updatedState ->
+                                updatedState.copy(
+                                    content = CityContent.Error(error = currentLocation.error),
+                                    showGPSDialog = false,
+                                    locationChecked = true,
+                                    permissionsGranted = true,
+                                    showFab = false,
+                                )
+                            }
+                        }
                     }
                 }
 

@@ -291,6 +291,18 @@
     "depends_on": [
       "target-sdk-37-migration"
     ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "medium",
+    "pr": 45,
+    "last_verified_sha": "005a642"
+  },
+  {
+    "id": "openweather-units-and-rain-parsing",
+    "title": "Fix OpenWeather Celsius temperature units and rain 1h JSON parsing",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
     "status": "not_started",
     "require_review_after": "planner",
     "complexity": null,
