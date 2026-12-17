@@ -18,8 +18,10 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleW
 
 private const val LIGHT_TOP_GLOW_ALPHA = 0.85f
 private const val LIGHT_SECONDARY_GLOW_ALPHA = 0.65f
-private const val DARK_TOP_GLOW_ALPHA = 0.85f
-private const val DARK_SECONDARY_GLOW_ALPHA = 0.85f
+private const val NOCTURNAL_TOP_GLOW_ALPHA = 0.95f
+private const val NOCTURNAL_SECONDARY_GLOW_ALPHA = 0.22f
+private const val EXTREME_ALERT_TOP_GLOW_ALPHA = 0.85f
+private const val EXTREME_ALERT_SECONDARY_GLOW_ALPHA = 0.85f
 
 private const val TOP_GLOW_CENTER_X_FRACTION = 0.18f
 private const val TOP_GLOW_CENTER_Y_FRACTION = 0.14f
@@ -37,29 +39,32 @@ internal data class AtmosphericGlowColors(
 )
 
 /**
- * Resolves cached radial glow colors using polarity-calibrated alpha (`0.85f`/`0.65f` for light palettes,
- * `0.85f`/`0.85f` for dark polarity) and selects `surfaceContainerHigh` for [ExtremeAlertPalette]
- * so extreme-heat backdrops stay crimson-coherent.
+ * Resolves cached radial glow colors using polarity-calibrated tokens and alphas (`0.85f`/`0.65f`
+ * for light palettes, `0.95f` `primaryContainer` + `0.22f` `secondary` for nocturnal dark polarity,
+ * and `0.85f` `surfaceContainerHigh` + `0.85f` `secondaryContainer` for [ExtremeAlertPalette]).
  */
 internal fun resolveAtmosphericGlowColors(
     palette: SimpleWeatherPalette,
     colors: FndColors,
-): AtmosphericGlowColors {
-    val primaryAlpha = if (colors.isLight) LIGHT_TOP_GLOW_ALPHA else DARK_TOP_GLOW_ALPHA
-    val secondaryAlpha = if (colors.isLight) LIGHT_SECONDARY_GLOW_ALPHA else DARK_SECONDARY_GLOW_ALPHA
-    val primaryToken = if (!colors.isLight && palette == ExtremeAlertPalette) {
-        colors.surfaceContainerHigh
-    } else {
-        colors.primaryContainer
-    }
-    return AtmosphericGlowColors(
-        primaryGlow = primaryToken.copy(alpha = primaryAlpha),
-        secondaryGlow = colors.secondaryContainer.copy(alpha = secondaryAlpha),
+): AtmosphericGlowColors = when {
+    colors.isLight -> AtmosphericGlowColors(
+        primaryGlow = colors.primaryContainer.copy(alpha = LIGHT_TOP_GLOW_ALPHA),
+        secondaryGlow = colors.secondaryContainer.copy(alpha = LIGHT_SECONDARY_GLOW_ALPHA),
+    )
+
+    palette == ExtremeAlertPalette -> AtmosphericGlowColors(
+        primaryGlow = colors.surfaceContainerHigh.copy(alpha = EXTREME_ALERT_TOP_GLOW_ALPHA),
+        secondaryGlow = colors.secondaryContainer.copy(alpha = EXTREME_ALERT_SECONDARY_GLOW_ALPHA),
+    )
+
+    else -> AtmosphericGlowColors(
+        primaryGlow = colors.primaryContainer.copy(alpha = NOCTURNAL_TOP_GLOW_ALPHA),
+        secondaryGlow = colors.secondary.copy(alpha = NOCTURNAL_SECONDARY_GLOW_ALPHA),
     )
 }
 
 /**
- * Draws a cached dual-radial atmospheric glow using the active [MeteoMartoTheme] container tokens
+ * Draws a cached dual-radial atmospheric glow using the active [MeteoMartoTheme] semantic tokens
  * and light/dark polarity calibration behind screens, top app bars, and bottom navigation bars.
  *
  * @param modifier Layout modifier supplied by the caller to size and position the backdrop.
