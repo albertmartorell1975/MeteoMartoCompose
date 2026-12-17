@@ -71,3 +71,20 @@ None — diff is minimal and proportionate. The file-local `internal interface L
 | Screen / Destination & Active State | Probe 4A (Activity Recreation) | Probe 4B (LMK `am kill` + Recents) | Logcat & Restored UI Evidence |
 | :--- | :---: | :---: | :--- |
 | `CityWeatherScreen` (`DashboardScreens.CityForecast(cityName = null)` — recovered current-location forecast `"Eixample"`) | `PASS` | `PASS` | `0` crashes (`AndroidRuntime:E`/`JavaBinder:E`). Probe 4A: `PID 6450 -> 6450`, `"Eixample"` & `"Update forecast"` preserved identically. Probe 4B: `PID 6450 -> killed=true -> 6976` (`PID_AFTER != PID_BEFORE`), cold-restored via Recents (`Loading` -> settled `"Eixample"`, `"light rain"`, `"Temperature: 28.6"`, `"Update forecast"`, `"Add to favorites"`). Hygiene reset: `always_finish_activities=0 \| Night mode: no`. |
+
+
+---
+
+## 4. PR Review Round #1 Validation (`Published SHA: 005a642` / `Origin Validated SHA: e194b25`)
+
+- **Verdict:** `accept` (`0` blockers, `0` warnings)
+- **Delta:** `LocationServerDataSourceImpl.kt` (`+4/-0` comment/KDoc lines addressing PR `#45` comments `4964932502` and `4964939932`: rationale comments on `CURRENT_LOCATION_TIMEOUT_MS = 10_000L` and `MAX_LOCATION_AGE_MS = 30_000L`, plus 1-sentence KDoc on `LocationFetchCallbacks`).
+
+| Check / Live Emulator Scenario | Verification Type | Result | Concise Evidence |
+| :--- | :---: | :---: | :--- |
+| `static-audit.mjs --base feature/gps-recovery-fresh-location` | `Executed` | `PASS` | `FILES_AUDITED=1`, `ADDED_LINES=4`, `BLOCKERS=0`, `WARNINGS=0` @ `e194b25`. |
+| `testPreDebugUnitTest lintPreDebug` (JDK `21.0.11`) | `Executed` | `PASS` | `110` tests, `0` failures; `0` Lint findings on `LocationServerDataSourceImpl.kt`. |
+| **Live Scenario A — Revoked Permissions (`PermissionDenied`)** | `Executed` | `PASS` | `emulator-5554` (API 37): revoked `FINE`/`COARSE` -> `"Location Permission Required"` (`Cancel` / `Open Settings`), **not** `"GPS is Required"`; re-granted -> recovered cleanly to `CityContent.Success` (`Eixample`). |
+| **Live Scenario B — GPS Disabled -> Re-enabled + Fresh Fix** | `Executed` | `PASS` | `emulator-5554`: `location_mode 0` -> `"GPS is Required"` -> `location_mode 3` + `geo fix 2.1094 41.5433` -> `"Update forecast"` -> **`Sabadell`** loaded without GPS dialog loop. |
+| **Live Scenario C — City / Coordinate Change (`MAX_LOCATION_AGE_MS`)** | `Executed` | `PASS` | `emulator-5554`: `geo fix 2.8214 41.9794`; tap `< 30s` reused cached `Sabadell` fix; tap `> 30s` acquired fresh fix and updated UI to **`Girona`** (`moderate rain`, `0` crashes in `logcat`). |
+| Level 4 Probes 4A & 4B | `Carried Forward` | `PASS` | Bytecode identical to `13a68cf` / `7f5df55`; code-tree parity `005a642 == e194b25` (`PARITY_EXIT=0`). |

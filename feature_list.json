@@ -291,11 +291,11 @@
     "depends_on": [
       "target-sdk-37-migration"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": "planner",
     "complexity": "medium",
     "pr": 45,
-    "last_verified_sha": "7f5df55"
+    "last_verified_sha": "005a642"
   },
   {
     "id": "openweather-units-and-rain-parsing",
