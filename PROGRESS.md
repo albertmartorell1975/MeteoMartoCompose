@@ -5,15 +5,15 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `favorites-title-and-background-polish` (`accepted`, PR #44; next ready: `gps-recovery-fresh-location`)
-- Open PRs / blockers: PR #44 `feature/favorites-title-and-background-polish` -> `feature/MM-02-design-system` (awaiting human review & merge)
-- Last verified: `2026-12-17 @ 33862f8`
+- Active / next ready feature: `gps-recovery-fresh-location` (`in_progress`; next ready: `openweather-units-and-rain-parsing`)
+- Open PRs / blockers: None (PR #44 merged into `feature/MM-02-design-system`)
+- Last verified: `2026-12-17 @ 0584c75`
 
 ## Active Handoff
 
-- Goal: Review & merge `feature/favorites-title-and-background-polish` PR into `feature/MM-02-design-system`, then continue with `gps-recovery-fresh-location`.
-- In-flight notes / pending decisions: Renamed `favorite_top_bar_title` to `"Favorite Cities"` in `strings.xml`; `static-audit.mjs`, `@compiler`, `67/67` Roborazzi, and live API 37 OS Light & Dark mode + Probes 4A/4B all passed (`ACCEPT`).
-- Next step: Review CI + CodeRabbit on PR, merge into `feature/MM-02-design-system`, and run `@workflow-orchestrator` on `gps-recovery-fresh-location`.
+- Goal: Implement `gps-recovery-fresh-location` (fresh `getCurrentLocation` + `CancellationTokenSource` + `lastLocation` fallback + `CityWeatherViewModel` `Unavailable` vs `Disabled` differentiation).
+- In-flight notes / pending decisions: `spec.md` approved at Planner checkpoint (`complexity: medium`, `UI Involved: yes`); queued `openweather-units-and-rain-parsing` as next backlog feature.
+- Next step: Run `workflow-implementer` and `workflow-validator` inside `.worktrees/impl-gps-recovery-fresh-location`, consolidate, and open PR.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
