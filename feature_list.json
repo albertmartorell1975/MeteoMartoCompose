@@ -267,11 +267,11 @@
     "depends_on": [
       "auth-backgrounds-edge-to-edge"
     ],
-    "status": "not_started",
+    "status": "accepted",
     "require_review_after": "planner",
-    "complexity": null,
-    "pr": null,
-    "last_verified_sha": null
+    "complexity": "low",
+    "pr": 43,
+    "last_verified_sha": "271fa3b"
   },
   {
     "id": "favorites-title-and-background-polish",

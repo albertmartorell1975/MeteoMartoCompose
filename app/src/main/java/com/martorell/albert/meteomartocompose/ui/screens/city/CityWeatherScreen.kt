@@ -32,6 +32,7 @@ import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.martorell.albert.meteomartocompose.R
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmAtmosphericBackdrop
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevicePreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDialog
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDialogPreviewLayout
@@ -181,7 +182,7 @@ fun CityWeatherContent(
                 is CityWeatherViewModel.CityContent.Success -> {
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (drawOwnBackdrop) {
-                            ForecastAtmosphericBackdrop(modifier = Modifier.matchParentSize())
+                            MmAtmosphericBackdrop(modifier = Modifier.matchParentSize())
                         }
 
                         ForecastSuccessBody(

@@ -28,6 +28,7 @@ import androidx.navigation.compose.NavHost
 import com.martorell.albert.meteomartocompose.ui.MainUiState
 import com.martorell.albert.meteomartocompose.ui.MainViewModel
 import com.martorell.albert.meteomartocompose.ui.MeteoMartoComposeLayout
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmAtmosphericBackdrop
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmNavigation
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmNavigationItem
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmSnackbarHost
@@ -37,7 +38,6 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndDesi
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.navigation.shared.TopAppBarCustom
 import com.martorell.albert.meteomartocompose.ui.screens.city.CityWeatherViewModel
-import com.martorell.albert.meteomartocompose.ui.screens.city.ForecastAtmosphericBackdrop
 import com.martorell.albert.meteomartocompose.ui.screens.favorites.FavoritesDetailViewModel
 import kotlinx.coroutines.flow.Flow
 
@@ -164,7 +164,7 @@ private fun NavigationShell(
                 .background(MeteoMartoTheme.colors.background),
         ) {
             if (shellConfig.paletteSource != ShellPaletteSource.STATIC_DAY_BASELINE) {
-                ForecastAtmosphericBackdrop(modifier = Modifier.matchParentSize())
+                MmAtmosphericBackdrop(modifier = Modifier.matchParentSize())
             }
 
             MmNavigation(

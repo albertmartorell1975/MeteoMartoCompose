@@ -21,7 +21,7 @@ FndColors (semantic surface, container, outline, error, thermal hot/cold tokens 
 MeteoMartoTheme -> FndColors.toMaterialColorScheme() + FndTypography + FndShapes
         │
         ▼
-Stateless Mm* Components (11 reusable Material 3 wrappers under ui.designsystem.components)
+Stateless Mm* Components (12 reusable Material 3 wrappers under ui.designsystem.components)
 ```
 
 Access active tokens inside any `@Composable` exclusively via `MeteoMartoTheme`:
@@ -81,6 +81,7 @@ Every `Mm*` component is stateless, accepts `modifier: Modifier = Modifier` as i
 | Component | File | Purpose & Key Guarantees |
 | :--- | :--- | :--- |
 | **`MmPrimaryButton` / `MmSecondaryButton` / `MmTertiaryButton`** | `MmButton.kt` | Pill-shaped (`FndShapes.pill`) filled, tonal, and text buttons with `heightIn(min = 48.dp).minimumInteractiveComponentSize()`, spring-animated Roboto Flex weight on press, and explicit `MeteoMartoTheme.colors.*`. |
+| **`MmAtmosphericBackdrop`** | `MmAtmosphericBackdrop.kt` | Stateless dual-radial atmospheric glow (`drawWithCache`) consuming active `MeteoMartoTheme.colors` tokens with light (`0.85f`/`0.65f`), nocturnal (`primaryContainer @ 0.95f` + `secondary @ 0.22f`), and `ExtremeAlert` (`surfaceContainerHigh @ 0.85f` + `secondaryContainer @ 0.85f`) polarity calibration. |
 | **`MmCard`** | `MmCard.kt` | Non-clickable and clickable (`onClick`) surface container using `FndShapes.card` (`20.dp`), `surface`/`onSurface`, `1.dp` `outlineVariant` border, and `minimumInteractiveComponentSize()` on the clickable overload. |
 | **`MmDialog`** | `MmDialog.kt` | Modal dialog (`FndShapes.dialog = 28.dp`, optional `icon` and `properties`) backed by `surface`/`onSurface`; paired with `internal MmDialogPreviewLayout` (`FlowRow` action bar for 200% font scaling) for window-free Roborazzi capture. |
 | **`MmErrorState`** | `MmErrorState.kt` | Centered error state bounded by `maxContentWidth` (`600.dp`), defaulting to `R.drawable.ic_error_forecast` (`errorIconSize = 120.dp`), optional `description`, and localized `R.string.retry_action` CTA (`MmPrimaryButton`). |
@@ -106,14 +107,14 @@ Every `Mm*` component is stateless, accepts `modifier: Modifier = Modifier` as i
 
 ## 5. Verification Workflow (Roborazzi & Dokka)
 
-Design System visual regression uses **Roborazzi** (`RoborazziPreviewTester` with `CompareOptions(changeThreshold = 0.01f)` for cross-OS font anti-aliasing stability) capturing **`60` deterministic golden PNGs** under `app/src/test/snapshots/`:
+Design System visual regression uses **Roborazzi** (`RoborazziPreviewTester` with `CompareOptions(changeThreshold = 0.01f)` for cross-OS font anti-aliasing stability) capturing **`67` deterministic golden PNGs** under `app/src/test/snapshots/`:
 
 - `@MmPreview` (`4` PNGs): `Light Mode` (`DayBaseline`), `Dark Mode` (`Night`), `RTL` (`ar`), `Large Font` (`2.0f`) — all with `showBackground = true`.
 - `@MmDevicePreview` (`2` PNGs): `Phone` (`411x891dp`), `Tablet` (`1280x800dp@240dpi`).
 - `@MmDynamicPalettesPreview` + `MmDynamicPalettesShowcase` (`1` vertical PNG per themed component; `heightDp = 1600` on `MmWeatherInfoPalettesPreview`): renders `SunnyPalette`, `RainPalette`, and `ExtremeAlertPalette` together without permutation explosion.
 
 ```bash
-# Verify 60/60 Design System Roborazzi snapshots (JDK 21)
+# Verify 67/67 Design System Roborazzi snapshots (JDK 21)
 ./gradlew :app:verifyRoborazziPreDebug --no-daemon
 
 # Regenerate golden PNGs after intentional token or Mm* component changes
