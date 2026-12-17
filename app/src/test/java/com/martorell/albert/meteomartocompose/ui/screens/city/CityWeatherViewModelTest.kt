@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.test
 import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
 import com.martorell.albert.meteomartocompose.domain.cityweather.CurrentLocationDomain
+import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.testutil.MainDispatcherRule
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeAppLogger
@@ -166,9 +167,40 @@ class CityWeatherViewModelTest {
             assertFalse(viewModel.state.value.showFab)
 
             permissionRepository.gpsEnabled = true
+            locationRepository.currentLocationResult = Result.Error(DomainError.Location.Unavailable)
+            viewModel.onRefresh()
+            assertEquals(
+                CityWeatherViewModel.CityContent.Error(DomainError.Location.Unavailable),
+                viewModel.state.value.content,
+            )
+            assertFalse(viewModel.state.value.showGPSDialog)
+            assertTrue(viewModel.state.value.permissionsGranted)
+            assertTrue(viewModel.state.value.locationChecked)
+            assertFalse(viewModel.state.value.showFab)
+            assertEquals(DayBaselinePalette, viewModel.state.value.palette)
+
+            locationRepository.currentLocationResult = Result.Error(DomainError.Location.Disabled)
+            viewModel.onRefresh()
+            assertEquals(CityWeatherViewModel.CityContent.NeedsLocation, viewModel.state.value.content)
+            assertTrue(viewModel.state.value.showGPSDialog)
+            assertTrue(viewModel.state.value.permissionsGranted)
+            assertTrue(viewModel.state.value.locationChecked)
+            assertFalse(viewModel.state.value.showFab)
+
+            locationRepository.currentLocationResult = Result.Error(DomainError.Location.PermissionDenied)
+            viewModel.onRefresh()
+            assertEquals(CityWeatherViewModel.CityContent.NeedsLocation, viewModel.state.value.content)
+            assertFalse(viewModel.state.value.showGPSDialog)
+            assertFalse(viewModel.state.value.permissionsGranted)
+            assertTrue(viewModel.state.value.locationChecked)
+            assertFalse(viewModel.state.value.showFab)
+
+            locationRepository.currentLocationResult = Result.Success(CurrentLocationDomain(41.38, 2.17))
             viewModel.onRefresh()
             assertTrue(viewModel.state.value.content is CityWeatherViewModel.CityContent.Success)
-            assertEquals(3, locationRepository.loadCurrentLocationCallCount)
+            assertFalse(viewModel.state.value.showGPSDialog)
+            assertTrue(viewModel.state.value.showFab)
+            assertEquals(6, locationRepository.loadCurrentLocationCallCount)
 
             viewModel.showLogOutDialog()
             assertTrue(viewModel.state.value.isLogoutDialogVisible)
@@ -176,7 +208,7 @@ class CityWeatherViewModelTest {
             val recreated = createViewModel(savedStateHandle)
             assertEquals(CityWeatherViewModel.CityContent.Initial, recreated.state.value.content)
             assertTrue(recreated.state.value.isLogoutDialogVisible)
-            assertEquals(3, locationRepository.loadCurrentLocationCallCount)
+            assertEquals(6, locationRepository.loadCurrentLocationCallCount)
 
             recreated.hideLogOutDialog()
             assertFalse(recreated.state.value.isLogoutDialogVisible)
