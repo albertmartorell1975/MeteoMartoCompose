@@ -34,9 +34,10 @@ interface CityDao {
     @Query(
         "UPDATE CityWeather SET weatherDescription = :weatherDescription, " +
             "weatherIcon = :weatherIcon, weatherConditionId = :weatherConditionId, " +
-            "isNight = :isNight, rain = :rain, pressure = :pressure, " +
-            "temperatureMax = :temperatureMax, temperatureMin = :temperatureMin, " +
-            "temperature = :temperature, justAdded = 1 WHERE name = :name",
+            "isNight = :isNight, rain = :rain, rainWindowHours = :rainWindowHours, " +
+            "pressure = :pressure, temperatureMax = :temperatureMax, " +
+            "temperatureMin = :temperatureMin, temperature = :temperature, " +
+            "justAdded = 1 WHERE name = :name",
     )
     suspend fun update(
         name: String,
@@ -45,6 +46,7 @@ interface CityDao {
         weatherConditionId: Int,
         isNight: Boolean,
         rain: Double?,
+        rainWindowHours: Int?,
         pressure: Int,
         temperatureMax: Double,
         temperatureMin: Double,
@@ -53,6 +55,9 @@ interface CityDao {
 
     @Query("UPDATE CityWeather SET favorite = false WHERE name =:name ")
     suspend fun removeCityAsFavorite(name: String)
+
+    @Query("UPDATE CityWeather SET favorite = :favorite WHERE name = :name")
+    suspend fun updateFavoriteStatus(name: String, favorite: Boolean)
 
     @Query("UPDATE CityWeather SET isAlertNotified = :isNotified WHERE name = :name")
     suspend fun updateAlertStatus(name: String, isNotified: Boolean)

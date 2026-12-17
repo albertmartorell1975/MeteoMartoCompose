@@ -32,7 +32,9 @@
     <string name="city_min_temperature">Min: %s</string>
     <string name="city_max_temperature">Max: %s</string>
     <string name="city_pressure">Pressure: %s</string>
-    <string name="city_rain">Rain: %s</string>
+    <string name="city_rain_last_hour">Rain last hour: %s</string>
+    <string name="city_rain_last_3_hours">Rain last 3 hours: %s</string>
+    <string name="city_rain_none">No recent rain</string>
     <string name="add_to_favorites">Add to favorites</string>
     <string name="remove_from_favorites">Remove from favorites</string>
     <string name="forecast_error_title">Failed to find out the city forecast</string>

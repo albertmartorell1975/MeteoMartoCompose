@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.LocalAsyncImagePreviewHandler
 import com.martorell.albert.meteomartocompose.R
+import com.martorell.albert.meteomartocompose.domain.cityweather.RainWindow
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevicePreview
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmErrorState
@@ -175,6 +176,7 @@ private fun FavoritesScreenSuccessPreview() {
                 temperatureMin = "19.0",
                 pressure = "1015",
                 rain = "0.0",
+                rainWindow = null,
                 isFavorite = true,
                 isHighTempAlertActive = false,
                 palette = SunnyPalette,
@@ -191,6 +193,7 @@ private fun FavoritesScreenSuccessPreview() {
                 temperatureMin = "11.0",
                 pressure = "1008",
                 rain = "2.4",
+                rainWindow = RainWindow.LAST_HOUR,
                 isFavorite = true,
                 isHighTempAlertActive = false,
                 palette = RainPalette,
@@ -207,6 +210,7 @@ private fun FavoritesScreenSuccessPreview() {
                 temperatureMin = "15.0",
                 pressure = "1014",
                 rain = "0.0",
+                rainWindow = null,
                 isFavorite = true,
                 isHighTempAlertActive = false,
                 palette = NightPalette,

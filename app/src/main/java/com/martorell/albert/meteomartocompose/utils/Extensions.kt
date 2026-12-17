@@ -13,19 +13,12 @@ import coil3.ColorImage
 import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImagePreviewHandler
 import com.martorell.albert.meteomartocompose.MeteoMartoApp
-import java.math.RoundingMode
 
 val Context.MeteoMartoApp: MeteoMartoApp
     get() = applicationContext as MeteoMartoApp
 
 fun Double.fahrenheitToCelsius(): Double {
     return (this - 32) * 5 / 9
-}
-
-fun Double.openWeatherConverter(): Double {
-    return (this.div(10).toBigDecimal().setScale(
-        1, RoundingMode.HALF_UP
-    )).toDouble()
 }
 
 @Composable

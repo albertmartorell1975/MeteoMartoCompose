@@ -30,6 +30,7 @@ class CityForecastUiMapper @Inject constructor() {
             temperatureMin = formatDecimal(city.temperatureMin, locale),
             pressure = city.pressure.toString(),
             rain = formatDecimal(city.rain ?: DEFAULT_RAIN_VALUE, locale),
+            rainWindow = city.rainWindow,
             isFavorite = city.favorite,
             isHighTempAlertActive = isExtremeAlert,
             palette = resolveWeatherPalette(

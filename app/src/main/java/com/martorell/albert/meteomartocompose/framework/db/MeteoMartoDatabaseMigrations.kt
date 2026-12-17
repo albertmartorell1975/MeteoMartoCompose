@@ -19,3 +19,25 @@ val MIGRATION_2_3: Migration = object : Migration(2, 3) {
         )
     }
 }
+
+/**
+ * Non-destructive Room migration from schema version 3 to version 4.
+ *
+ * Appends nullable `rainWindowHours` (`INTEGER DEFAULT NULL`) to the `CityWeather` table
+ * and converts legacy v3 `Kelvin / 10` temperatures in the `18.0..35.0` band to real Celsius
+ * while preserving all existing city, user, and location rows.
+ */
+val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE CityWeather ADD COLUMN rainWindowHours INTEGER DEFAULT NULL",
+        )
+        db.execSQL(
+            "UPDATE CityWeather " +
+                "SET temperature = ROUND((temperature * 10.0) - 273.15, 1), " +
+                "temperatureMin = ROUND((temperatureMin * 10.0) - 273.15, 1), " +
+                "temperatureMax = ROUND((temperatureMax * 10.0) - 273.15, 1) " +
+                "WHERE temperature BETWEEN 18.0 AND 35.0",
+        )
+    }
+}

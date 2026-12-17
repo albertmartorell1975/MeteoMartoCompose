@@ -1,7 +1,7 @@
 package com.martorell.albert.meteomartocompose.data.city.sources
 
+import com.martorell.albert.meteomartocompose.data.city.response.CityWeatherResponse
 import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.CityWeatherResponse
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +18,7 @@ interface CityWeatherLocalDataSource {
         weatherConditionId: Int,
         isNight: Boolean,
         rain: Double?,
+        rainWindowHours: Int?,
         pressure: Int,
         temperatureMax: Double,
         temperatureMin: Double,

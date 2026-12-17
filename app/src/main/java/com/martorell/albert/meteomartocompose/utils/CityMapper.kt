@@ -1,8 +1,9 @@
 package com.martorell.albert.meteomartocompose.utils
 
 import com.martorell.albert.meteomartocompose.BuildConfig
+import com.martorell.albert.meteomartocompose.data.city.response.CityWeatherResponse
 import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.CityWeatherResponse
+import com.martorell.albert.meteomartocompose.domain.cityweather.RainWindow
 import com.martorell.albert.meteomartocompose.framework.db.model.CityWeather
 
 private const val NIGHT_ICON_SUFFIX = "n"
@@ -49,11 +50,19 @@ private fun isOutsideDaylightWindow(
 /**
  * Maps an OpenWeather [CityWeatherResponse] network DTO into a Room [CityWeather] entity.
  *
- * Extracts `weatherConditionId` and derives `isNight` via [resolveIsNight] from the primary
- * weather entry before constructing the icon URL, defaulting safely when `weather` is empty.
+ * Persists metric Celsius temperatures verbatim, resolves rainfall volume and measurement window
+ * by presence precedence (`1h` -> `3h` -> `null`), and extracts `weatherConditionId` and `isNight`
+ * via [resolveIsNight] from the primary weather entry before constructing the icon URL.
  */
 fun CityWeatherResponse.toRoom(): CityWeather {
     val primaryWeather = weather.firstOrNull()
+    val oneHourRain = rain?.oneHour
+    val threeHoursRain = rain?.threeHours
+    val (rainVolume, rainWindowHours) = when {
+        oneHourRain != null -> oneHourRain to RainWindow.LAST_HOUR.hours
+        threeHoursRain != null -> threeHoursRain to RainWindow.LAST_3_HOURS.hours
+        else -> 0.0 to null
+    }
     return CityWeather(
         name = name,
         justAdded = true,
@@ -69,13 +78,14 @@ fun CityWeatherResponse.toRoom(): CityWeather {
             sunrise = sys.sunrise,
             sunset = sys.sunset,
         ),
-        temperature = main.temp.openWeatherConverter(),
-        temperatureMin = main.temp_min.openWeatherConverter(),
-        temperatureMax = main.temp_max.openWeatherConverter(),
-        rain = rain?.quantity ?: 0.0,
+        temperature = main.temp,
+        temperatureMin = main.tempMin,
+        temperatureMax = main.tempMax,
+        rain = rainVolume,
+        rainWindowHours = rainWindowHours,
         pressure = main.pressure,
-        latitude = coord.lat,
-        longitude = coord.lon,
+        latitude = coordinates.lat,
+        longitude = coordinates.lon,
         isAlertNotified = false,
     )
 }
@@ -98,6 +108,7 @@ fun CityWeather?.toDomain(): CityWeatherDomain =
             temperatureMin = city.temperatureMin,
             temperatureMax = city.temperatureMax,
             rain = city.rain,
+            rainWindow = RainWindow.fromHours(city.rainWindowHours),
             pressure = city.pressure,
             favorite = city.favorite,
             latitude = city.latitude,
@@ -105,28 +116,6 @@ fun CityWeather?.toDomain(): CityWeatherDomain =
             isAlertNotified = city.isAlertNotified,
         )
     } ?: CityWeatherDomain.EMPTY
-
-/**
- * Maps a [CityWeatherDomain] model back into a Room [CityWeather] entity for persistence.
- */
-fun CityWeatherDomain.toRoom(): CityWeather =
-    CityWeather(
-        name = name,
-        justAdded = justAdded,
-        weatherDescription = weatherDescription,
-        weatherIcon = weatherIcon,
-        weatherConditionId = weatherConditionId,
-        isNight = isNight,
-        temperature = temperature,
-        temperatureMin = temperatureMin,
-        temperatureMax = temperatureMax,
-        rain = rain,
-        pressure = pressure,
-        favorite = favorite,
-        latitude = latitude,
-        longitude = longitude,
-        isAlertNotified = isAlertNotified,
-    )
 
 /**
  * Maps a list of Room [CityWeather] entities to their corresponding [CityWeatherDomain] models.

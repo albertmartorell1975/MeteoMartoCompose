@@ -134,6 +134,7 @@ private fun PreviewFavoritesDetailSuccess(
                 temperatureMin = "20.0",
                 pressure = "1012",
                 rain = "0.0",
+                rainWindow = null,
                 isFavorite = true,
                 isHighTempAlertActive = false,
                 palette = palette,

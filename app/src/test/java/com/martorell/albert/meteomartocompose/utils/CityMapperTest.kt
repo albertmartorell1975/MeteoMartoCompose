@@ -1,19 +1,21 @@
 package com.martorell.albert.meteomartocompose.utils
 
 import com.martorell.albert.meteomartocompose.BuildConfig
+import com.martorell.albert.meteomartocompose.data.city.response.CityWeatherResponse
+import com.martorell.albert.meteomartocompose.data.city.response.Clouds
+import com.martorell.albert.meteomartocompose.data.city.response.Coordinates
+import com.martorell.albert.meteomartocompose.data.city.response.Main
+import com.martorell.albert.meteomartocompose.data.city.response.Rain
+import com.martorell.albert.meteomartocompose.data.city.response.Sys
+import com.martorell.albert.meteomartocompose.data.city.response.Weather
+import com.martorell.albert.meteomartocompose.data.city.response.Wind
 import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
+import com.martorell.albert.meteomartocompose.domain.cityweather.RainWindow
 import com.martorell.albert.meteomartocompose.domain.cityweather.WeatherCondition
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.CityWeatherResponse
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.Clouds
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.Coord
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.Main
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.Rain
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.Sys
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.Weather
-import com.martorell.albert.meteomartocompose.domain.cityweather.response.Wind
 import com.martorell.albert.meteomartocompose.framework.db.model.CityWeather
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -53,7 +55,7 @@ class CityMapperTest {
             dt = 1_700_040_000,
             sunrise = 1_700_020_000,
             sunset = 1_700_060_000,
-            rain = Rain(quantity = 3.5),
+            rain = Rain(oneHour = 3.5, threeHours = null),
         )
 
         val entity = rainResponse.toRoom()
@@ -62,22 +64,23 @@ class CityMapperTest {
         assertEquals("light rain", entity.weatherDescription)
         assertEquals("${BuildConfig.OPEN_WEATHER_ICON_URL}10n@2x.png", entity.weatherIcon)
         assertEquals(3.5, entity.rain)
+        assertEquals(1, entity.rainWindowHours)
+        assertEquals(41.39, entity.latitude, 0.0)
+        assertEquals(2.17, entity.longitude, 0.0)
 
         val domain = entity.toDomain()
         assertEquals(500, domain.weatherConditionId)
         assertTrue(domain.isNight)
         assertEquals(WeatherCondition.RAIN, domain.weatherCondition)
-
-        val favoriteRoundTrip = domain.copy(favorite = true, isAlertNotified = true).toRoom()
-        assertEquals(500, favoriteRoundTrip.weatherConditionId)
-        assertTrue(favoriteRoundTrip.isNight)
-        assertTrue(favoriteRoundTrip.favorite)
-        assertTrue(favoriteRoundTrip.isAlertNotified)
+        assertEquals(RainWindow.LAST_HOUR, domain.rainWindow)
+        assertEquals(41.39, domain.latitude, 0.0)
+        assertEquals(2.17, domain.longitude, 0.0)
 
         val listed = listOf(entity).listToDomain()
         assertEquals(1, listed.size)
         assertEquals(500, listed.first().weatherConditionId)
         assertTrue(listed.first().isNight)
+        assertEquals(RainWindow.LAST_HOUR, listed.first().rainWindow)
 
         val emptyWeatherResponse = buildResponse(
             weather = emptyList(),
@@ -92,6 +95,8 @@ class CityMapperTest {
         assertEquals("", fallbackEntity.weatherIcon)
         assertTrue(fallbackEntity.isNight)
         assertEquals(0.0, fallbackEntity.rain)
+        assertNull(fallbackEntity.rainWindowHours)
+        assertNull(fallbackEntity.toDomain().rainWindow)
         assertEquals(WeatherCondition.BASELINE, fallbackEntity.toDomain().weatherCondition)
 
         val nullEntity: CityWeather? = null
@@ -99,7 +104,80 @@ class CityMapperTest {
         assertEquals(CityWeatherDomain.EMPTY, emptyDomain)
         assertEquals(0, emptyDomain.weatherConditionId)
         assertFalse(emptyDomain.isNight)
+        assertNull(emptyDomain.rainWindow)
         assertEquals(WeatherCondition.BASELINE, emptyDomain.weatherCondition)
+    }
+
+    @Test
+    fun `toRoom preserves metric Celsius temperatures without scaling and resolves rain 1h 3h none windows`() {
+        val weather = listOf(Weather(description = "rain", icon = "10d", id = 500, main = "Rain"))
+
+        val negativeAndOneHourEntity = buildResponse(
+            weather = weather,
+            dt = 1_700_040_000,
+            sunrise = 1_700_020_000,
+            sunset = 1_700_060_000,
+            rain = Rain(oneHour = 2.75, threeHours = 5.0),
+            temp = -4.6,
+            tempMin = 0.0,
+            tempMax = 12.34,
+        ).toRoom()
+        assertEquals(-4.6, negativeAndOneHourEntity.temperature, 0.0)
+        assertEquals(0.0, negativeAndOneHourEntity.temperatureMin, 0.0)
+        assertEquals(12.34, negativeAndOneHourEntity.temperatureMax, 0.0)
+        assertEquals(2.75, negativeAndOneHourEntity.rain)
+        assertEquals(1, negativeAndOneHourEntity.rainWindowHours)
+        assertEquals(RainWindow.LAST_HOUR, negativeAndOneHourEntity.toDomain().rainWindow)
+
+        val explicitZeroOneHourEntity = buildResponse(
+            weather = weather,
+            dt = 1_700_040_000,
+            sunrise = 1_700_020_000,
+            sunset = 1_700_060_000,
+            rain = Rain(oneHour = 0.0, threeHours = 3.6),
+            temp = 36.8,
+            tempMin = 24.5,
+            tempMax = 38.2,
+        ).toRoom()
+        assertEquals(36.8, explicitZeroOneHourEntity.temperature, 0.0)
+        assertEquals(24.5, explicitZeroOneHourEntity.temperatureMin, 0.0)
+        assertEquals(38.2, explicitZeroOneHourEntity.temperatureMax, 0.0)
+        assertEquals(0.0, explicitZeroOneHourEntity.rain)
+        assertEquals(1, explicitZeroOneHourEntity.rainWindowHours)
+        assertEquals(RainWindow.LAST_HOUR, explicitZeroOneHourEntity.toDomain().rainWindow)
+
+        val threeHoursEntity = buildResponse(
+            weather = weather,
+            dt = 1_700_040_000,
+            sunrise = 1_700_020_000,
+            sunset = 1_700_060_000,
+            rain = Rain(oneHour = null, threeHours = 4.2),
+        ).toRoom()
+        assertEquals(4.2, threeHoursEntity.rain)
+        assertEquals(3, threeHoursEntity.rainWindowHours)
+        assertEquals(RainWindow.LAST_3_HOURS, threeHoursEntity.toDomain().rainWindow)
+
+        val emptyRainEntity = buildResponse(
+            weather = weather,
+            dt = 1_700_040_000,
+            sunrise = 1_700_020_000,
+            sunset = 1_700_060_000,
+            rain = Rain(oneHour = null, threeHours = null),
+        ).toRoom()
+        assertEquals(0.0, emptyRainEntity.rain)
+        assertNull(emptyRainEntity.rainWindowHours)
+        assertNull(emptyRainEntity.toDomain().rainWindow)
+
+        val missingRainEntity = buildResponse(
+            weather = weather,
+            dt = 1_700_040_000,
+            sunrise = 1_700_020_000,
+            sunset = 1_700_060_000,
+            rain = null,
+        ).toRoom()
+        assertEquals(0.0, missingRainEntity.rain)
+        assertNull(missingRainEntity.rainWindowHours)
+        assertNull(missingRainEntity.toDomain().rainWindow)
     }
 
     private fun buildResponse(
@@ -108,22 +186,25 @@ class CityMapperTest {
         sunrise: Int,
         sunset: Int,
         rain: Rain?,
+        temp: Double = 21.5,
+        tempMin: Double = 18.0,
+        tempMax: Double = 24.0,
     ): CityWeatherResponse = CityWeatherResponse(
         base = "stations",
         clouds = Clouds(all = 40),
         cod = 200,
-        coord = Coord(lat = 41.39, lon = 2.17),
+        coordinates = Coordinates(lat = 41.39, lon = 2.17),
         dt = dt,
         id = 3128760,
         main = Main(
-            feels_like = 210.0,
-            grnd_level = 1010,
+            feelsLike = 21.0,
+            groundLevel = 1010,
             humidity = 70,
             pressure = 1015,
-            sea_level = 1015,
-            temp = 215.0,
-            temp_max = 240.0,
-            temp_min = 180.0,
+            seaLevel = 1015,
+            temp = temp,
+            tempMax = tempMax,
+            tempMin = tempMin,
         ),
         name = "Barcelona",
         rain = rain,

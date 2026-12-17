@@ -1,10 +1,13 @@
-package com.martorell.albert.meteomartocompose.domain.cityweather.response
+package com.martorell.albert.meteomartocompose.data.city.response
+
+import com.google.gson.annotations.SerializedName
 
 data class CityWeatherResponse(
     val base: String,
     val clouds: Clouds,
     val cod: Int,
-    val coord: Coord,
+    @SerializedName("coord")
+    val coordinates: Coordinates,
     val dt: Int,
     val id: Int,
     val main: Main,
@@ -14,5 +17,5 @@ data class CityWeatherResponse(
     val timezone: Int,
     val visibility: Int,
     val weather: List<Weather>,
-    val wind: Wind
+    val wind: Wind,
 )
