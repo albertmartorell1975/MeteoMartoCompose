@@ -5,15 +5,15 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `openweather-units-and-rain-parsing` (`not_started`, `complexity: low`, awaiting Planner checkpoint on `feature/openweather-units-and-rain-parsing`)
+- Active / next ready feature: `openweather-units-and-rain-parsing` (`not_started`, `complexity: medium`, awaiting Planner checkpoint for Option B on `feature/openweather-units-and-rain-parsing`)
 - Open PRs / blockers: None (`PR #45` merged into `feature/MM-02-design-system` @ `e789abf`)
 - Last verified: `2026-12-17 @ e789abf`
 
 ## Active Handoff
 
-- Goal: Review and approve `docs/features/openweather-units-and-rain-parsing/spec.md`, then execute Stages 2–5 (`workflow-implementer` -> Fast-Path `workflow-validator` -> Consolidation -> PR vs `feature/MM-02-design-system`).
-- In-flight notes / pending decisions: Planner checkpoint paused (`require_review_after: "planner"`); `complexity: low`, `UI Involved: no`, Fast Path eligible (`3` new pure-JVM `@Test` total, `:domain` DTOs relocated to `:data`, `units=metric`, `@SerializedName("1h")`/`"3h"`, dead `openWeatherConverter()` removed).
-- Next step: Developer approves `spec.md` (optionally switching model per Execution Model Guidance), then orchestrator creates `.worktrees/impl-openweather-units-and-rain-parsing`.
+- Goal: Review and approve Option B `docs/features/openweather-units-and-rain-parsing/spec.md`, then execute Stages 2–5 (`workflow-implementer` -> full `workflow-validator` with Roborazzi `67/67` & Level 4 API 37 probes -> Consolidation -> PR vs `feature/MM-02-design-system`).
+- In-flight notes / pending decisions: Planner checkpoint paused (`require_review_after: "planner"`); `complexity: medium`, `UI Involved: yes`, Fast Path `no` (`units=metric`, `:data` DTOs, `RainWindow`, Room `v3 -> v4` `MIGRATION_3_4` + `4.json`, `MmWeatherInfo` 3 rain labels + `7/67` Roborazzi PNGs, `5` new pure-JVM `@Test`).
+- Next step: Developer approves Option B `spec.md`, then orchestrator creates `.worktrees/impl-openweather-units-and-rain-parsing`.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
