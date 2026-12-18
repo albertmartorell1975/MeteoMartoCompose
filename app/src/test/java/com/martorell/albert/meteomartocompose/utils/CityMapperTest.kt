@@ -67,6 +67,7 @@ class CityMapperTest {
         assertEquals(1, entity.rainWindowHours)
         assertEquals(41.39, entity.latitude, 0.0)
         assertEquals(2.17, entity.longitude, 0.0)
+        assertEquals(1_700_040_000_000L, entity.lastUpdatedEpochMillis)
 
         val domain = entity.toDomain()
         assertEquals(500, domain.weatherConditionId)
@@ -75,12 +76,14 @@ class CityMapperTest {
         assertEquals(RainWindow.LAST_HOUR, domain.rainWindow)
         assertEquals(41.39, domain.latitude, 0.0)
         assertEquals(2.17, domain.longitude, 0.0)
+        assertEquals(1_700_040_000_000L, domain.lastUpdatedEpochMillis)
 
         val listed = listOf(entity).listToDomain()
         assertEquals(1, listed.size)
         assertEquals(500, listed.first().weatherConditionId)
         assertTrue(listed.first().isNight)
         assertEquals(RainWindow.LAST_HOUR, listed.first().rainWindow)
+        assertEquals(1_700_040_000_000L, listed.first().lastUpdatedEpochMillis)
 
         val emptyWeatherResponse = buildResponse(
             weather = emptyList(),
@@ -99,12 +102,23 @@ class CityMapperTest {
         assertNull(fallbackEntity.toDomain().rainWindow)
         assertEquals(WeatherCondition.BASELINE, fallbackEntity.toDomain().weatherCondition)
 
+        val zeroTimestampEntity = buildResponse(
+            weather = emptyList(),
+            dt = 0,
+            sunrise = 1_700_020_000,
+            sunset = 1_700_060_000,
+            rain = null,
+        ).toRoom()
+        assertEquals(0L, zeroTimestampEntity.lastUpdatedEpochMillis)
+        assertEquals(0L, zeroTimestampEntity.toDomain().lastUpdatedEpochMillis)
+
         val nullEntity: CityWeather? = null
         val emptyDomain = nullEntity.toDomain()
         assertEquals(CityWeatherDomain.EMPTY, emptyDomain)
         assertEquals(0, emptyDomain.weatherConditionId)
         assertFalse(emptyDomain.isNight)
         assertNull(emptyDomain.rainWindow)
+        assertEquals(0L, emptyDomain.lastUpdatedEpochMillis)
         assertEquals(WeatherCondition.BASELINE, emptyDomain.weatherCondition)
     }
 

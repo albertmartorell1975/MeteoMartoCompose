@@ -11,6 +11,7 @@ import com.martorell.albert.meteomartocompose.testutil.fakes.FakeAppLogger
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeAuthRepository
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeCityWeatherRepository
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeLocationRepository
+import com.martorell.albert.meteomartocompose.testutil.fakes.FakeNetworkMonitor
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakePermissionRepository
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeRemoteConfigRepository
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeSystemService
@@ -30,6 +31,7 @@ import com.martorell.albert.meteomartocompose.usecases.cityweather.IsGPSEnableUs
 import com.martorell.albert.meteomartocompose.usecases.cityweather.LoadCityWeatherByCoordinatesUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.LogOutUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.MarkCityAlertNotifiedUseCase
+import com.martorell.albert.meteomartocompose.usecases.cityweather.ObserveNetworkConnectivityUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.OpenAppSettingsUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.OpenLocationSettingsUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.SaveLocationUseCase
@@ -54,6 +56,7 @@ class CityWeatherViewModelTest {
     private val permissionRepository = FakePermissionRepository()
     private val remoteConfigRepository = FakeRemoteConfigRepository(initialThreshold = 30.0)
     private val systemService = FakeSystemService()
+    private val networkMonitor = FakeNetworkMonitor(initialOnline = true)
     private val appLogger = FakeAppLogger()
     private val cityForecastUiMapper = CityForecastUiMapper()
 
@@ -80,6 +83,7 @@ class CityWeatherViewModelTest {
             getWeatherPermissionsUseCase = GetWeatherPermissionsUseCase(permissionRepository),
             openAppSettingsUseCase = OpenAppSettingsUseCase(systemService),
             openLocationSettingsUseCase = OpenLocationSettingsUseCase(systemService),
+            observeNetworkConnectivityUseCase = ObserveNetworkConnectivityUseCase(networkMonitor),
         ),
         appLogger = appLogger,
         cityForecastUiMapper = cityForecastUiMapper,

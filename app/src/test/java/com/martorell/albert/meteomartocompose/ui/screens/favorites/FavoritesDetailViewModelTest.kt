@@ -6,13 +6,16 @@ import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.testutil.MainDispatcherRule
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeCityWeatherRepository
+import com.martorell.albert.meteomartocompose.testutil.fakes.FakeNetworkMonitor
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
 import com.martorell.albert.meteomartocompose.ui.mappers.CityForecastUiMapper
 import com.martorell.albert.meteomartocompose.usecases.cityweather.LoadCityWeatherByNameUseCase
+import com.martorell.albert.meteomartocompose.usecases.cityweather.ObserveNetworkConnectivityUseCase
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -24,6 +27,7 @@ class FavoritesDetailViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val cityWeatherRepository = FakeCityWeatherRepository()
+    private val networkMonitor = FakeNetworkMonitor(initialOnline = true)
     private val cityForecastUiMapper = CityForecastUiMapper()
 
     private fun createViewModel(
@@ -31,6 +35,7 @@ class FavoritesDetailViewModelTest {
     ): FavoritesDetailViewModel = FavoritesDetailViewModel(
         savedStateHandle = savedStateHandle,
         loadCityWeatherByNameUseCase = LoadCityWeatherByNameUseCase(cityWeatherRepository),
+        observeNetworkConnectivityUseCase = ObserveNetworkConnectivityUseCase(networkMonitor),
         cityForecastUiMapper = cityForecastUiMapper,
     )
 
@@ -107,5 +112,49 @@ class FavoritesDetailViewModelTest {
             assertEquals(DayBaselinePalette, missingViewModel.state.value.palette)
             assertFalse(missingViewModel.state.value.isLoading)
             assertEquals(listOf("Madrid"), cityWeatherRepository.loadCityByNameCalls)
+        }
+
+    @Test
+    fun `favorites detail observes connectivity passively toggles offline staleness state and restores across recreation`() =
+        runTest {
+            val savedStateHandle = SavedStateHandle(mapOf("cityName" to "Barcelona"))
+            val cachedFavorite = CityWeatherDomain(
+                name = "Barcelona",
+                weatherConditionId = 800,
+                isNight = false,
+                temperature = 23.0,
+                temperatureMin = 18.0,
+                temperatureMax = 26.0,
+                pressure = 1014,
+                favorite = true,
+                lastUpdatedEpochMillis = 1_700_040_000_000L,
+            )
+            cityWeatherRepository.loadCityByNameResult = Result.Success(cachedFavorite)
+
+            val viewModel = createViewModel(savedStateHandle)
+            assertEquals(0, networkMonitor.observeAccessCount)
+            assertFalse(viewModel.state.value.isOffline)
+
+            viewModel.onStart()
+            assertEquals(1, networkMonitor.observeAccessCount)
+            val success = viewModel.state.value.content as FavoritesDetailViewModel.DetailContent.Success
+            assertNotNull(success.forecast.lastUpdatedTimestamp)
+            assertFalse(viewModel.state.value.isOffline)
+
+            networkMonitor.isOnlineFlow.value = false
+            assertTrue(viewModel.state.value.isOffline)
+
+            networkMonitor.isOnlineFlow.value = true
+            assertFalse(viewModel.state.value.isOffline)
+
+            networkMonitor.isOnlineFlow.value = false
+            val restored = createViewModel(savedStateHandle)
+            assertEquals(1, networkMonitor.observeAccessCount)
+            restored.onStart()
+            assertEquals(2, networkMonitor.observeAccessCount)
+            val restoredSuccess = restored.state.value.content as FavoritesDetailViewModel.DetailContent.Success
+            assertEquals("Barcelona", restoredSuccess.forecast.cityName)
+            assertNotNull(restoredSuccess.forecast.lastUpdatedTimestamp)
+            assertTrue(restored.state.value.isOffline)
         }
 }

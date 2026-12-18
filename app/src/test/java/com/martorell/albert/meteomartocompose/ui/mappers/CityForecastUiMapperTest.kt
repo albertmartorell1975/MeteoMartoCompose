@@ -9,9 +9,14 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.RainPal
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 class CityForecastUiMapperTest {
@@ -203,6 +208,57 @@ class CityForecastUiMapperTest {
         )
         assertEquals(DayBaselinePalette, favoriteBaselineWithAlertFlag.palette)
         assertFalse(favoriteBaselineWithAlertFlag.isHighTempAlertActive)
+    }
+
+    @Test
+    fun `map formats positive lastUpdatedEpochMillis with locale and timezone and returns null for non-positive timestamps`() {
+        val epochMillis = 1_700_040_000_000L
+        val utcZone = ZoneId.of("UTC")
+        val madridZone = ZoneId.of("Europe/Madrid")
+
+        val expectedUsUtc = Instant.ofEpochMilli(epochMillis)
+            .atZone(utcZone)
+            .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT, FormatStyle.SHORT).withLocale(Locale.US))
+        val expectedEsMadrid = Instant.ofEpochMilli(epochMillis)
+            .atZone(madridZone)
+            .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT, FormatStyle.SHORT).withLocale(spanishLocale))
+
+        val usUtcModel = mapper.map(
+            city = sampleCity(weatherConditionId = 800, isNight = false).copy(lastUpdatedEpochMillis = epochMillis),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = Locale.US,
+            zoneId = utcZone,
+        )
+        val esMadridModel = mapper.map(
+            city = sampleCity(weatherConditionId = 800, isNight = false).copy(lastUpdatedEpochMillis = epochMillis),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = spanishLocale,
+            zoneId = madridZone,
+        )
+
+        assertEquals(expectedUsUtc, usUtcModel.lastUpdatedTimestamp)
+        assertEquals(expectedEsMadrid, esMadridModel.lastUpdatedTimestamp)
+        assertNotEquals(usUtcModel.lastUpdatedTimestamp, esMadridModel.lastUpdatedTimestamp)
+
+        val zeroTimestampModel = mapper.map(
+            city = sampleCity(weatherConditionId = 800, isNight = false).copy(lastUpdatedEpochMillis = 0L),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = Locale.US,
+            zoneId = utcZone,
+        )
+        val negativeTimestampModel = mapper.map(
+            city = sampleCity(weatherConditionId = 800, isNight = false).copy(lastUpdatedEpochMillis = -1L),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = Locale.US,
+            zoneId = utcZone,
+        )
+
+        assertNull(zeroTimestampModel.lastUpdatedTimestamp)
+        assertNull(negativeTimestampModel.lastUpdatedTimestamp)
     }
 
     private fun sampleCity(
