@@ -315,7 +315,7 @@
     "depends_on": [
       "gps-recovery-fresh-location"
     ],
-    "status": "in_progress",
+    "status": "passing",
     "require_review_after": [
       "planner",
       "implementer"

@@ -5,15 +5,15 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `offline-cached-forecast-staleness` (`in_progress` — Stage 2 `workflow-implementer` in `.worktrees/impl-offline-cached-forecast-staleness`, 3-block mode)
+- Active / next ready feature: `offline-cached-forecast-staleness` (`passing @ 07e6a31` — awaiting `"implementer"` checkpoint before Stage 3 Validator on `High`)
 - Open PRs / blockers: none (`chore/harden-validator-blind-first` PR #47 merged into `feature/MM-02-design-system @ 60c3d15`)
 - Last verified: `2026-12-18 @ 60c3d15`
 
 ## Active Handoff
 
-- Goal: Implement `offline-cached-forecast-staleness` in `.worktrees/impl-offline-cached-forecast-staleness` (3-block mode: pause after `"implementer"` so developer switches to `High` before `"validator"`).
-- In-flight notes / pending decisions: `spec.md` approved (`complexity: medium`, `UI Involved: yes`, Room `v4 -> v5` `MIGRATION_4_5` + `5.json`, `NetworkMonitor`, `MmOfflineBanner` `+5` Roborazzi PNGs -> `72/72`, `5` pure-JVM `@Test` methods).
-- Next step: Complete `workflow-implementer` in `.worktrees/impl-offline-cached-forecast-staleness`, mark `status: "passing"`, and pause at the `"implementer"` checkpoint before launching `workflow-validator`.
+- Goal: Switch active chat model to `High`, then run Stage 3 read-only Blind-First `workflow-validator` inside `.worktrees/impl-offline-cached-forecast-staleness @ 07e6a31`.
+- In-flight notes / pending decisions: `workflow-implementer` passed `static-audit.mjs` (`0` blockers), `assemblePreDebug` (`5.json` generated), `72/72` Roborazzi (`+5` `MmOfflineBanner` PNGs), `121` `:app` + `10` JVM module tests, `lintPreDebug`, and `:domain:pitest`. Paused at `require_review_after: ["planner", "implementer"]`.
+- Next step: Switch to `High` and approve `[Approve & Proceed]` to launch `workflow-validator` (with Enforcement Manifest, Roborazzi PNG visual audit, PITest, and Level 4 emulator probes).
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
