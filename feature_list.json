@@ -347,7 +347,7 @@
     "status": "accepted",
     "require_review_after": "planner",
     "complexity": "low",
-    "pr": null,
+    "pr": 50,
     "last_verified_sha": "bd0bcce"
   },
   {
