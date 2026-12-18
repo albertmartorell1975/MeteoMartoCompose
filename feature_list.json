@@ -330,11 +330,11 @@
     "depends_on": [
       "openweather-units-and-rain-parsing"
     ],
-    "status": "not_started",
+    "status": "accepted",
     "require_review_after": "planner",
-    "complexity": null,
-    "pr": null,
-    "last_verified_sha": null
+    "complexity": "low",
+    "pr": 49,
+    "last_verified_sha": "f2dd81a"
   },
   {
     "id": "catalan-i18n-localization",
