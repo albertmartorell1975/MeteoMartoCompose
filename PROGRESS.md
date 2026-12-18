@@ -5,15 +5,15 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `catalan-i18n-localization` (`not_started`; blocked until `offline-cached-forecast-staleness` PR merges into `feature/MM-02-design-system`)
-- Open PRs / blockers: PR #48 (`feature/offline-cached-forecast-staleness` -> `feature/MM-02-design-system`, accepted @ `1f22ee4`, awaiting human merge)
+- Active / next ready feature: `offline-cached-forecast-staleness` (`in_progress` — `review-fix` Round #1 on PR #48)
+- Open PRs / blockers: PR #48 (`feature/offline-cached-forecast-staleness` -> `feature/MM-02-design-system`, `review-fix` Round #1 active)
 - Last verified: `2026-12-18 @ 1f22ee4`
 
 ## Active Handoff
 
-- Goal: Review and merge the `offline-cached-forecast-staleness` PR into `feature/MM-02-design-system`, then start `catalan-i18n-localization`.
-- In-flight notes / pending decisions: `offline-cached-forecast-staleness` passed Foundation v3.3.0 Blind-First Validator (`ACCEPT` @ `07e6a31` -> `1f22ee4`): Room `v4 -> v5` (`MIGRATION_4_5` + `5.json`), `NetworkMonitor`/`AndroidNetworkMonitor`, `MmOfflineBanner` (`72/72` Roborazzi + 5/5 PNG visual audit), 3/3 PITest targets, `@compiler`, and live API 37 Airplane Mode Probes 4A/4B.
-- Next step: Human reviews and merges PR for `offline-cached-forecast-staleness` (or leaves PR comments for `review-fix`), then run `@workflow-orchestrator` on `catalan-i18n-localization`.
+- Goal: Apply PR #48 Review Round #1 fixes (`AndroidNetworkMonitor` `onAvailable`/callback-registration failure + `CityWeatherViewModel` `permissionsGranted = true` on empty-cache fallback), validate via Fast Path, and push delta.
+- In-flight notes / pending decisions: Round #1 brief persisted at `docs/features/offline-cached-forecast-staleness/validator/pr-review.md` (`3` developer-selected inline findings; zero `spec.md` contract changes).
+- Next step: Run `workflow-implementer` -> read-only `workflow-validator` (Fast Path) in `.worktrees/impl-offline-cached-forecast-staleness`, consolidate delta, and push to PR #48.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
