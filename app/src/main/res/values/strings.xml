@@ -91,4 +91,6 @@
     <string name="error_invalid_password">Password is too short</string>
     <string name="retry_action">Try again</string>
     <string name="loading_content_description">Loading</string>
+    <string name="offline_cached_last_updated">Offline · Last updated: %1$s</string>
+    <string name="offline_cached_banner">Offline · Showing cached forecast</string>
 </resources>

@@ -23,6 +23,7 @@ interface CityWeatherLocalDataSource {
         temperatureMax: Double,
         temperatureMin: Double,
         temperature: Double,
+        lastUpdatedEpochMillis: Long,
     )
 
     suspend fun loadCity(name: String): Result<CityWeatherDomain, DomainError>

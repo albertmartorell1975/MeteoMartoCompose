@@ -25,4 +25,6 @@ data class CityWeather(
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
     val isAlertNotified: Boolean = false,
+    @ColumnInfo(defaultValue = "0")
+    val lastUpdatedEpochMillis: Long,
 )

@@ -17,6 +17,7 @@ Core weather aggregate persisted in Room (SSOT) and refreshed from OpenWeather A
   - `weatherCondition: WeatherCondition` (`BASELINE`, `SUNNY`, `RAIN` derived from `weatherConditionId`).
   - `isNight: Boolean` (derived from `weatherIcon?.endsWith("n")` with `dt < sunrise || dt > sunset` fallback).
 - User & alert flags: `favorite`, `justAdded`, `isAlertNotified`.
+- Freshness metadata: `lastUpdatedEpochMillis: Long` (OpenWeather observation `dt` converted to epoch milliseconds; `0L` for legacy pre-v5 rows).
 
 ### Weather Condition (`WeatherCondition`)
 Pure domain enum mapped deterministically from OpenWeather `weather[0].id`:
@@ -68,7 +69,7 @@ When `Success` is rendered on `CityForecastScreen`, theme palette resolves with 
 
 ## Important Scenarios
 
-1. **Offline / Cached Viewing**: If the device loses network connectivity after a successful sync, Room SSOT still provides `CityWeatherDomain` including `weatherConditionId` and `isNight` so `CityForecastScreen` renders the last known dynamic palette without crashing.
+1. **Offline / Cached Viewing**: If the device is offline or experiences connectivity errors (`NoInternet`/`Timeout`), Room SSOT provides the cached `CityWeatherDomain` (including `weatherConditionId`, `isNight`, and `lastUpdatedEpochMillis`) so `CityWeatherScreen` and `FavoritesDetailScreen` render the stored forecast and dynamic palette alongside a discreet `"Offline · Last updated: <date/time>"` staleness banner (`"Offline · Showing cached forecast"` for legacy `0L` rows); `ErrorForecastScreen` is shown only when no cached current city exists.
 2. **Mixed-Weather Favorites List**: A user has sunny, rainy, and nighttime cities in `FavoritesScreen`. The list always remains neutral (`DayBaselinePalette`); tapping any city opens `CityForecastScreen` with that city's dynamic palette.
 3. **Permission Denied / GPS Disabled**: Missing location permission or disabled GPS produces a typed `DomainError` and routes actions through `SystemService` use cases (`OpenAppSettingsUseCase`, `OpenLocationSettingsUseCase`) without leaking Android APIs into Compose.
 

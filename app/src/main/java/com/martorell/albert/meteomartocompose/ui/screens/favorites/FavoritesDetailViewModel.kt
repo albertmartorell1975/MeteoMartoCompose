@@ -10,6 +10,7 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleW
 import com.martorell.albert.meteomartocompose.ui.mappers.CityForecastUiMapper
 import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.usecases.cityweather.LoadCityWeatherByNameUseCase
+import com.martorell.albert.meteomartocompose.usecases.cityweather.ObserveNetworkConnectivityUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,13 +20,15 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * ViewModel for the Favorite City Detail screen, passively loading the city named in `SavedStateHandle("cityName")`.
+ * ViewModel for the Favorite City Detail screen, passively loading the city named in `SavedStateHandle("cityName")`
+ * and observing connectivity passively after `onStart()` for offline staleness state.
  * Guards single-flight reloads via `loadJob` and resolves non-`ExtremeAlert` dynamic weather palettes.
  */
 @HiltViewModel
 class FavoritesDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val loadCityWeatherByNameUseCase: LoadCityWeatherByNameUseCase,
+    private val observeNetworkConnectivityUseCase: ObserveNetworkConnectivityUseCase,
     private val cityForecastUiMapper: CityForecastUiMapper,
 ) : ViewModel() {
 
@@ -36,11 +39,13 @@ class FavoritesDetailViewModel @Inject constructor(
     val state = _state.asStateFlow()
 
     private var loadJob: Job? = null
+    private var connectivityJob: Job? = null
 
-    /** Favorite detail UI state exposing [palette] derived from [DetailContent.Success] or [DayBaselinePalette]. */
+    /** Favorite detail UI state exposing offline staleness and [palette] derived from [DetailContent.Success] or [DayBaselinePalette]. */
     data class UiState(
         val content: DetailContent = DetailContent.Initial,
         val isLoading: Boolean = false,
+        val isOffline: Boolean = false,
     ) {
         val palette: SimpleWeatherPalette
             get() = (content as? DetailContent.Success)?.forecast?.palette ?: DayBaselinePalette
@@ -53,8 +58,9 @@ class FavoritesDetailViewModel @Inject constructor(
         data class Error(val error: DomainError) : DetailContent
     }
 
-    /** Triggers initial favorite city loading idempotently once from [DetailContent.Initial]. */
+    /** Triggers initial favorite city loading and passive connectivity observation idempotently once from [DetailContent.Initial]. */
     fun onStart() {
+        observeConnectivity()
         if (loadJob?.isActive == true || _state.value.content !is DetailContent.Initial) return
         loadCityWeather()
     }
@@ -63,6 +69,16 @@ class FavoritesDetailViewModel @Inject constructor(
     fun onRefresh() {
         if (loadJob?.isActive == true) return
         loadCityWeather()
+    }
+
+    private fun observeConnectivity() {
+        if (connectivityJob?.isActive == true) return
+
+        connectivityJob = viewModelScope.launch {
+            observeNetworkConnectivityUseCase().collect { isOnline ->
+                _state.update { it.copy(isOffline = !isOnline) }
+            }
+        }
     }
 
     private fun loadCityWeather() {

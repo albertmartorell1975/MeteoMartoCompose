@@ -21,7 +21,7 @@ FndColors (semantic surface, container, outline, error, thermal hot/cold tokens 
 MeteoMartoTheme -> FndColors.toMaterialColorScheme() + FndTypography + FndShapes
         │
         ▼
-Stateless Mm* Components (12 reusable Material 3 wrappers under ui.designsystem.components)
+Stateless Mm* Components (13 reusable Material 3 wrappers under ui.designsystem.components)
 ```
 
 Access active tokens inside any `@Composable` exclusively via `MeteoMartoTheme`:
@@ -87,6 +87,7 @@ Every `Mm*` component is stateless, accepts `modifier: Modifier = Modifier` as i
 | **`MmErrorState`** | `MmErrorState.kt` | Centered error state bounded by `maxContentWidth` (`600.dp`), defaulting to `R.drawable.ic_error_forecast` (`errorIconSize = 120.dp`), optional `description`, and localized `R.string.retry_action` CTA (`MmPrimaryButton`). |
 | **`MmLoadingOverlay`** | `MmLoadingOverlay.kt` | Full-surface modal scrim (`SCRIM_ALPHA = 0.5f`) consuming pointer input, displaying `CircularProgressIndicator`, and exposing localized TalkBack `R.string.loading_content_description` semantics. |
 | **`MmNavigation`** | `MmNavigation.kt` | Adaptive navigation shell (`NavigationSuiteScaffold`: bottom bar `< 600dp`, leading rail `>= 600dp`) with `@Immutable MmNavigationItem`, decoupled `isItemSelected` predicate (zero `NavDestination` coupling), optional `containerColor` (defaulting to `MeteoMartoTheme.colors.background`), optional `applyContentPadding: Boolean = true` (default `true` applies `.padding(innerPadding).consumeWindowInsets(innerPadding)`; `false` lets full-bleed screens without top bar, bottom navigation, or FAB manage `safeDrawingPadding()`), explicit palette colors, and `maxLines = 1`/`Ellipsis` labels. |
+| **`MmOfflineBanner`** | `MmOfflineBanner.kt` | Discreet, palette-adaptive offline staleness pill (`FndShapes.card`, `surfaceContainerHigh`, `onSurfaceVariant`, `outlineVariant` border, `Icons.Rounded.CloudOff`, `MmText.LabelMedium >= 12.sp`, `semantics(mergeDescendants = true)`) wrapping cleanly at 200% font scale and RTL. |
 | **`MmScaffold`** | `MmScaffold.kt` | Root themed `Surface` defaulting to `MeteoMartoTheme.colors.background` / `onSurface` with caller-owned sizing. |
 | **`MmSnackbar` / `MmSnackbarHost` / `showMmSnackbar`** | `MmSnackbar.kt` | `rememberUpdatedState`-safe snackbar trigger helper plus themed `MmSnackbarHost` (`FndShapes.input`, inverted `onSurface`/`background` + `primaryContainer` action accent). |
 | **`MmText`** | `MmText.kt` | Exclusive typographic boundary exposing all **15/15** Material 3 scales (`DisplayLarge`..`LabelSmall`) backed by `FndTypography` (`Roboto Flex >= 12.sp`). |
@@ -107,14 +108,14 @@ Every `Mm*` component is stateless, accepts `modifier: Modifier = Modifier` as i
 
 ## 5. Verification Workflow (Roborazzi & Dokka)
 
-Design System visual regression uses **Roborazzi** (`RoborazziPreviewTester` with `CompareOptions(changeThreshold = 0.01f)` for cross-OS font anti-aliasing stability) capturing **`67` deterministic golden PNGs** under `app/src/test/snapshots/`:
+Design System visual regression uses **Roborazzi** (`RoborazziPreviewTester` with `CompareOptions(changeThreshold = 0.01f)` for cross-OS font anti-aliasing stability) capturing **`72` deterministic golden PNGs** under `app/src/test/snapshots/`:
 
 - `@MmPreview` (`4` PNGs): `Light Mode` (`DayBaseline`), `Dark Mode` (`Night`), `RTL` (`ar`), `Large Font` (`2.0f`) — all with `showBackground = true`.
 - `@MmDevicePreview` (`2` PNGs): `Phone` (`411x891dp`), `Tablet` (`1280x800dp@240dpi`).
 - `@MmDynamicPalettesPreview` + `MmDynamicPalettesShowcase` (`1` vertical PNG per themed component; `heightDp = 1600` on `MmWeatherInfoPalettesPreview`): renders `SunnyPalette`, `RainPalette`, and `ExtremeAlertPalette` together without permutation explosion.
 
 ```bash
-# Verify 67/67 Design System Roborazzi snapshots (JDK 21)
+# Verify 72/72 Design System Roborazzi snapshots (JDK 21)
 ./gradlew :app:verifyRoborazziPreDebug --no-daemon
 
 # Regenerate golden PNGs after intentional token or Mm* component changes

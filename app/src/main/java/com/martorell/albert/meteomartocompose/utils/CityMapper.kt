@@ -9,6 +9,8 @@ import com.martorell.albert.meteomartocompose.framework.db.model.CityWeather
 private const val NIGHT_ICON_SUFFIX = "n"
 private const val DAY_ICON_SUFFIX = "d"
 private const val UNKNOWN_CONDITION_ID = 0
+private const val MILLIS_PER_SECOND = 1_000L
+private const val UNKNOWN_LAST_UPDATED_MILLIS = 0L
 
 /**
  * Deterministically derives whether weather telemetry represents nocturnal conditions.
@@ -51,8 +53,9 @@ private fun isOutsideDaylightWindow(
  * Maps an OpenWeather [CityWeatherResponse] network DTO into a Room [CityWeather] entity.
  *
  * Persists metric Celsius temperatures verbatim, resolves rainfall volume and measurement window
- * by presence precedence (`1h` -> `3h` -> `null`), and extracts `weatherConditionId` and `isNight`
- * via [resolveIsNight] from the primary weather entry before constructing the icon URL.
+ * by presence precedence (`1h` -> `3h` -> `null`), converts OpenWeather `dt` seconds into
+ * `lastUpdatedEpochMillis` (`0L` when non-positive), and extracts `weatherConditionId` and
+ * `isNight` via [resolveIsNight] from the primary weather entry before constructing the icon URL.
  */
 fun CityWeatherResponse.toRoom(): CityWeather {
     val primaryWeather = weather.firstOrNull()
@@ -87,6 +90,7 @@ fun CityWeatherResponse.toRoom(): CityWeather {
         latitude = coordinates.lat,
         longitude = coordinates.lon,
         isAlertNotified = false,
+        lastUpdatedEpochMillis = if (dt > 0) dt.toLong() * MILLIS_PER_SECOND else UNKNOWN_LAST_UPDATED_MILLIS,
     )
 }
 
@@ -114,6 +118,7 @@ fun CityWeather?.toDomain(): CityWeatherDomain =
             latitude = city.latitude,
             longitude = city.longitude,
             isAlertNotified = city.isAlertNotified,
+            lastUpdatedEpochMillis = city.lastUpdatedEpochMillis,
         )
     } ?: CityWeatherDomain.EMPTY
 

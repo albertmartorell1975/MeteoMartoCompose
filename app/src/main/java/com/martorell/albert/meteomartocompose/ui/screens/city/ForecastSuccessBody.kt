@@ -12,16 +12,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.martorell.albert.meteomartocompose.R
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmOfflineBanner
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmWeatherInfo
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 
-/** Renders the scrollable centered [MmWeatherInfo] forecast layout with optional bottom action button and FAB clearance. */
+/** Renders the scrollable centered [MmWeatherInfo] forecast layout with optional offline banner, bottom action button, and FAB clearance. */
 @Composable
 internal fun ForecastSuccessBody(
     forecast: CityForecastUiModel,
     modifier: Modifier = Modifier,
+    isOffline: Boolean = false,
     titleFontWeight: FontWeight = FontWeight.Normal,
     showBottomFabClearance: Boolean = false,
     actionButton: (@Composable () -> Unit)? = null,
@@ -42,6 +46,14 @@ internal fun ForecastSuccessBody(
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            if (isOffline) {
+                val offlineMessage = forecast.lastUpdatedTimestamp?.let { timestamp ->
+                    stringResource(R.string.offline_cached_last_updated, timestamp)
+                } ?: stringResource(R.string.offline_cached_banner)
+                MmOfflineBanner(message = offlineMessage)
+                Spacer(Modifier.height(MeteoMartoTheme.spacing.medium))
+            }
+
             MmWeatherInfo(
                 forecast = forecast,
                 titleFontWeight = titleFontWeight,

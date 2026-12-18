@@ -18,4 +18,5 @@ data class CityWeatherInteractors @Inject constructor(
     val getWeatherPermissionsUseCase: GetWeatherPermissionsUseCase,
     val openAppSettingsUseCase: OpenAppSettingsUseCase,
     val openLocationSettingsUseCase: OpenLocationSettingsUseCase,
+    val observeNetworkConnectivityUseCase: ObserveNetworkConnectivityUseCase,
 )

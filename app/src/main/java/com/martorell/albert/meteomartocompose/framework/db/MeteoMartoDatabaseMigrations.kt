@@ -41,3 +41,17 @@ val MIGRATION_3_4: Migration = object : Migration(3, 4) {
         )
     }
 }
+
+/**
+ * Non-destructive Room migration from schema version 4 to version 5.
+ *
+ * Appends `lastUpdatedEpochMillis` (`INTEGER NOT NULL DEFAULT 0`) to the `CityWeather` table
+ * while preserving all existing city, user, and location rows.
+ */
+val MIGRATION_4_5: Migration = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "ALTER TABLE CityWeather ADD COLUMN lastUpdatedEpochMillis INTEGER NOT NULL DEFAULT 0",
+        )
+    }
+}

@@ -37,6 +37,7 @@ interface CityDao {
             "isNight = :isNight, rain = :rain, rainWindowHours = :rainWindowHours, " +
             "pressure = :pressure, temperatureMax = :temperatureMax, " +
             "temperatureMin = :temperatureMin, temperature = :temperature, " +
+            "lastUpdatedEpochMillis = :lastUpdatedEpochMillis, " +
             "justAdded = 1 WHERE name = :name",
     )
     suspend fun update(
@@ -51,6 +52,7 @@ interface CityDao {
         temperatureMax: Double,
         temperatureMin: Double,
         temperature: Double,
+        lastUpdatedEpochMillis: Long,
     )
 
     @Query("UPDATE CityWeather SET favorite = false WHERE name =:name ")

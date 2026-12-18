@@ -180,6 +180,7 @@ private fun FavoritesScreenSuccessPreview() {
                 isFavorite = true,
                 isHighTempAlertActive = false,
                 palette = SunnyPalette,
+                lastUpdatedTimestamp = null,
             ),
         ),
         FavoritesViewModel.FavoriteCityItem(
@@ -197,6 +198,7 @@ private fun FavoritesScreenSuccessPreview() {
                 isFavorite = true,
                 isHighTempAlertActive = false,
                 palette = RainPalette,
+                lastUpdatedTimestamp = null,
             ),
         ),
         FavoritesViewModel.FavoriteCityItem(
@@ -214,6 +216,7 @@ private fun FavoritesScreenSuccessPreview() {
                 isFavorite = true,
                 isHighTempAlertActive = false,
                 palette = NightPalette,
+                lastUpdatedTimestamp = null,
             ),
         ),
     )

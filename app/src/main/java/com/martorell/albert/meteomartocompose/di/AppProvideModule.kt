@@ -10,6 +10,7 @@ import com.martorell.albert.meteomartocompose.data.city.CityWeatherServerDataSou
 import com.martorell.albert.meteomartocompose.data.server.APIKeyInterceptor
 import com.martorell.albert.meteomartocompose.framework.db.MIGRATION_2_3
 import com.martorell.albert.meteomartocompose.framework.db.MIGRATION_3_4
+import com.martorell.albert.meteomartocompose.framework.db.MIGRATION_4_5
 import com.martorell.albert.meteomartocompose.framework.db.MeteoMartoDatabase
 import dagger.Module
 import dagger.Provides
@@ -42,7 +43,7 @@ object AppProvideModule {
         app,
         MeteoMartoDatabase::class.java,
         ROOM_DATABASE,
-    ).addMigrations(MIGRATION_2_3, MIGRATION_3_4)
+    ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
         .build()
 
     @Provides

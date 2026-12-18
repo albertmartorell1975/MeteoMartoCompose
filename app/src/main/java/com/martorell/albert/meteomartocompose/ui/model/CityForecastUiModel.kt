@@ -6,8 +6,9 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleW
 
 /**
  * Immutable UI contract representing a city's formatted weather forecast and resolved [SimpleWeatherPalette].
- * All telemetry fields are default-free, non-nullable, and unit-free (with nullable [rainWindow]
- * capturing the reported rainfall measurement window) so localized formatting stays at the UI boundary.
+ * Telemetry fields are default-free, non-nullable, and unit-free (with nullable [rainWindow] capturing the
+ * reported rainfall measurement window and nullable [lastUpdatedTimestamp] holding the locale-formatted
+ * observation date/time when known) so localized formatting stays at the UI boundary.
  */
 @Immutable
 data class CityForecastUiModel(
@@ -23,4 +24,5 @@ data class CityForecastUiModel(
     val isFavorite: Boolean,
     val isHighTempAlertActive: Boolean,
     val palette: SimpleWeatherPalette,
+    val lastUpdatedTimestamp: String?,
 )

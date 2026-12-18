@@ -15,12 +15,14 @@ import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.usecases.cityweather.CityWeatherInteractors
 import com.martorell.albert.meteomartocompose.utils.AppLogger
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -29,8 +31,9 @@ import javax.inject.Inject
 /**
  * ViewModel for the Current Location weather forecast screen.
  * Follows the Passive Initialization Mandate (zero coroutines in `init`), persists logout dialog visibility in
- * [SavedStateHandle], and uses Main-Thread `Job`/UDF concurrency guards (`loadJob`, `citiesObservationJob`,
- * `monitoringJob`, `favoriteToggleJob`) to isolate loads, Room observation, alert monitoring, and favorite toggles.
+ * [SavedStateHandle], falls back to the cached Room city on offline startup or connectivity errors, and uses
+ * Main-Thread `Job`/UDF concurrency guards (`loadJob`, `citiesObservationJob`, `monitoringJob`, `connectivityJob`,
+ * `favoriteToggleJob`) to isolate loads, Room observation, alert monitoring, connectivity, and favorite toggles.
  */
 @HiltViewModel
 class CityWeatherViewModel @Inject constructor(
@@ -49,10 +52,13 @@ class CityWeatherViewModel @Inject constructor(
     private var loadJob: Job? = null
     private var citiesObservationJob: Job? = null
     private var monitoringJob: Job? = null
+    private var connectivityJob: Job? = null
     private var favoriteToggleJob: Job? = null
     private var currentCityDomain: CityWeatherDomain? = null
+    private var isNetworkOffline: Boolean = false
+    private var hasOfflineFallback: Boolean = false
 
-    /** Current Location forecast UI state exposing [palette] derived from [CityContent.Success] or [DayBaselinePalette]. */
+    /** Current Location forecast UI state exposing offline staleness and [palette] derived from [CityContent.Success] or [DayBaselinePalette]. */
     data class UiState(
         val content: CityContent = CityContent.Initial,
         val isLoading: Boolean = false,
@@ -64,6 +70,7 @@ class CityWeatherViewModel @Inject constructor(
         val isLogoutDialogVisible: Boolean = false,
         val showFab: Boolean = false,
         val isHighTempAlertActive: Boolean = false,
+        val isOffline: Boolean = false,
     ) {
         val palette: SimpleWeatherPalette
             get() = (content as? CityContent.Success)?.forecast?.palette ?: DayBaselinePalette
@@ -274,8 +281,16 @@ class CityWeatherViewModel @Inject constructor(
                         permissionsGranted = false,
                         locationChecked = true,
                         showFab = false,
+                        isOffline = false,
                     )
                 }
+                return
+            }
+
+            val isOnline = readCurrentConnectivity()
+            isNetworkOffline = !isOnline
+            if (!isOnline) {
+                fallbackToCachedCity(DomainError.Network.NoInternet)
                 return
             }
 
@@ -288,6 +303,7 @@ class CityWeatherViewModel @Inject constructor(
                         locationChecked = true,
                         showGPSDialog = true,
                         showFab = false,
+                        isOffline = false,
                     )
                 }
                 return
@@ -305,6 +321,7 @@ class CityWeatherViewModel @Inject constructor(
                                     locationChecked = true,
                                     permissionsGranted = false,
                                     showFab = false,
+                                    isOffline = false,
                                 )
                             }
                         }
@@ -317,6 +334,7 @@ class CityWeatherViewModel @Inject constructor(
                                     locationChecked = true,
                                     permissionsGranted = true,
                                     showFab = false,
+                                    isOffline = false,
                                 )
                             }
                         }
@@ -329,6 +347,7 @@ class CityWeatherViewModel @Inject constructor(
                                     locationChecked = true,
                                     permissionsGranted = true,
                                     showFab = false,
+                                    isOffline = false,
                                 )
                             }
                         }
@@ -367,20 +386,94 @@ class CityWeatherViewModel @Inject constructor(
 
         when (loadResult) {
             is Result.Error -> {
-                clearCurrentCityObservation()
-                _state.update { stateUpdated ->
-                    stateUpdated.copy(
-                        content = CityContent.Error(error = loadResult.error),
-                        locationChecked = true,
-                        showFab = false,
-                    )
+                if (loadResult.error == DomainError.Network.NoInternet ||
+                    loadResult.error == DomainError.Network.Timeout
+                ) {
+                    fallbackToCachedCity(loadResult.error)
+                } else {
+                    clearCurrentCityObservation()
+                    _state.update { stateUpdated ->
+                        stateUpdated.copy(
+                            content = CityContent.Error(error = loadResult.error),
+                            locationChecked = true,
+                            showFab = false,
+                            isOffline = false,
+                        )
+                    }
                 }
             }
 
             is Result.Success -> {
+                hasOfflineFallback = false
+                _state.update { it.copy(isOffline = isNetworkOffline) }
                 observeCurrentCity()
                 startMonitoring()
+                observeConnectivity()
             }
+        }
+    }
+
+    private suspend fun readCurrentConnectivity(): Boolean = try {
+        cityWeatherInteractors.observeNetworkConnectivityUseCase().firstOrNull() ?: false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        false
+    }
+
+    private suspend fun fallbackToCachedCity(fallbackError: DomainError) {
+        val cachedCities = try {
+            cityWeatherInteractors.getAllCitiesUseCase().firstOrNull()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        }
+        val cachedCity = cachedCities?.find { it.justAdded }
+        if (cachedCity != null) {
+            hasOfflineFallback = true
+            currentCityDomain = cachedCity
+            val forecast = cityForecastUiMapper.map(
+                city = cachedCity,
+                isCurrentLocation = true,
+                isHighTempAlertActive = _state.value.isHighTempAlertActive,
+            )
+            _state.update { stateUpdated ->
+                stateUpdated.copy(
+                    content = CityContent.Success(forecast),
+                    isOffline = true,
+                    showFab = true,
+                    locationChecked = true,
+                    permissionsGranted = true,
+                    showGPSDialog = false,
+                )
+            }
+            observeCurrentCity()
+            startMonitoring()
+            observeConnectivity()
+        } else {
+            clearCurrentCityObservation()
+            _state.update { stateUpdated ->
+                stateUpdated.copy(
+                    content = CityContent.Error(error = fallbackError),
+                    isOffline = false,
+                    locationChecked = true,
+                    permissionsGranted = true,
+                    showFab = false,
+                )
+            }
+        }
+    }
+
+    private fun observeConnectivity() {
+        if (connectivityJob?.isActive == true) return
+
+        connectivityJob = viewModelScope.launch {
+            cityWeatherInteractors.observeNetworkConnectivityUseCase()
+                .collect { isOnline ->
+                    isNetworkOffline = !isOnline
+                    _state.update { it.copy(isOffline = isNetworkOffline || hasOfflineFallback) }
+                }
         }
     }
 
@@ -429,6 +522,10 @@ class CityWeatherViewModel @Inject constructor(
         favoriteToggleJob = null
         citiesObservationJob?.cancel()
         citiesObservationJob = null
+        connectivityJob?.cancel()
+        connectivityJob = null
+        hasOfflineFallback = false
+        isNetworkOffline = false
         currentCityDomain = null
     }
 

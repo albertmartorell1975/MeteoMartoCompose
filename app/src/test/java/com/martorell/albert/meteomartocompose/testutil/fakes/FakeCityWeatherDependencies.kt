@@ -4,6 +4,7 @@ import com.martorell.albert.meteomartocompose.data.city.repositories.CityWeather
 import com.martorell.albert.meteomartocompose.data.city.repositories.LocationRepository
 import com.martorell.albert.meteomartocompose.data.city.repositories.PermissionChecker
 import com.martorell.albert.meteomartocompose.data.city.repositories.PermissionRepository
+import com.martorell.albert.meteomartocompose.data.city.sources.NetworkMonitor
 import com.martorell.albert.meteomartocompose.data.city.sources.SystemService
 import com.martorell.albert.meteomartocompose.data.notification.NotificationService
 import com.martorell.albert.meteomartocompose.data.remoteconfig.RemoteConfigRepository
@@ -182,6 +183,20 @@ class FakeSystemService : SystemService {
 
     override fun openLocationSettings() {
         openLocationSettingsCallCount++
+    }
+}
+
+class FakeNetworkMonitor(
+    initialOnline: Boolean = true,
+) : NetworkMonitor {
+
+    val isOnlineFlow = MutableStateFlow(initialOnline)
+    var observeAccessCount: Int = 0
+        private set
+
+    override fun observeIsOnline(): Flow<Boolean> {
+        observeAccessCount++
+        return isOnlineFlow
     }
 }
 
