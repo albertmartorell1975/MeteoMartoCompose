@@ -317,7 +317,7 @@
     ],
     "status": "not_started",
     "require_review_after": "planner",
-    "complexity": null,
+    "complexity": "medium",
     "pr": null,
     "last_verified_sha": null
   },

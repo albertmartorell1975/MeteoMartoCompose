@@ -5,15 +5,15 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `offline-cached-forecast-staleness` (`not_started`; harness sync PR `chore/harden-validator-blind-first` open)
-- Open PRs / blockers: `chore/harden-validator-blind-first` -> `feature/MM-02-design-system` (Foundation v3.3.0 Blind-First Validator sync)
-- Last verified: `2026-12-17 @ 5f7fe19`
+- Active / next ready feature: `offline-cached-forecast-staleness` (`not_started` — awaiting `"planner"` checkpoint approval on `feature/offline-cached-forecast-staleness`)
+- Open PRs / blockers: none (`chore/harden-validator-blind-first` PR #47 merged into `feature/MM-02-design-system @ 60c3d15`)
+- Last verified: `2026-12-18 @ 60c3d15`
 
 ## Active Handoff
 
-- Goal: Merge `chore/harden-validator-blind-first` (and Foundation PR #3) to activate Foundation `v3.3.0` Blind-First Validator, then start `offline-cached-forecast-staleness`.
-- In-flight notes / pending decisions: PR #46 (`openweather-units-and-rain-parsing`) merged into `feature/MM-02-design-system @ 5f7fe19`. Foundation `v3.3.0` Blind-First Validator hardening (deterministic Enforcement Manifest, mandatory PITest, PNG visual audit, mechanical `ACCEPT` gate, Policy 4B model guidance) passed `32/32` Foundation tests.
-- Next step: Merge Foundation PR #3 and MeteoMartoCompose harness PR, then run `@workflow-orchestrator` on `offline-cached-forecast-staleness`.
+- Goal: Approve `docs/features/offline-cached-forecast-staleness/spec.md` (`complexity: medium`), then execute Block 2 (`workflow-implementer` ⇄ `workflow-validator` → Consolidation & PR).
+- In-flight notes / pending decisions: Planner completed `spec.md` (`UI Involved: yes`, Room `v4 -> v5` `MIGRATION_4_5` + `5.json`, `NetworkMonitor` / `ObserveNetworkConnectivityUseCase`, `MmOfflineBanner` `+5` Roborazzi PNGs -> `72/72`, `5` pure-JVM `@Test` methods). Paused at `require_review_after: "planner"`.
+- Next step: Approve `spec.md` (or provide guidance) to launch `workflow-implementer` in `.worktrees/impl-offline-cached-forecast-staleness`.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
