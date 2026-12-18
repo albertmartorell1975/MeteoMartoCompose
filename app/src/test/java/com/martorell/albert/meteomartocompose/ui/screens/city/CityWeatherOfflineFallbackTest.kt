@@ -161,9 +161,13 @@ class CityWeatherOfflineFallbackTest {
                 CityWeatherViewModel.CityContent.Error(DomainError.Network.NoInternet),
                 viewModel.state.value.content,
             )
+            assertTrue(viewModel.state.value.locationChecked)
+            assertTrue(viewModel.state.value.permissionsGranted)
             assertFalse(viewModel.state.value.showFab)
             assertFalse(viewModel.state.value.isOffline)
             assertEquals(DayBaselinePalette, viewModel.state.value.palette)
+            assertEquals(1, cityWeatherRepository.listOfCitiesAccessCount)
+            assertTrue(cityWeatherRepository.loadCurrentWeatherCalls.isEmpty())
 
             networkMonitor.isOnlineFlow.value = true
             cityWeatherRepository.loadCurrentWeatherResult = Result.Error(DomainError.Network.Timeout)
@@ -172,8 +176,12 @@ class CityWeatherOfflineFallbackTest {
                 CityWeatherViewModel.CityContent.Error(DomainError.Network.Timeout),
                 viewModel.state.value.content,
             )
+            assertTrue(viewModel.state.value.locationChecked)
+            assertTrue(viewModel.state.value.permissionsGranted)
             assertFalse(viewModel.state.value.showFab)
             assertFalse(viewModel.state.value.isOffline)
+            assertEquals(2, cityWeatherRepository.listOfCitiesAccessCount)
+            assertEquals(1, cityWeatherRepository.loadCurrentWeatherCalls.size)
 
             val cachedCity = CityWeatherDomain(
                 name = "Barcelona",
@@ -194,5 +202,7 @@ class CityWeatherOfflineFallbackTest {
             )
             assertFalse(viewModel.state.value.showFab)
             assertFalse(viewModel.state.value.isOffline)
+            assertEquals(2, cityWeatherRepository.listOfCitiesAccessCount)
+            assertEquals(2, cityWeatherRepository.loadCurrentWeatherCalls.size)
         }
 }
