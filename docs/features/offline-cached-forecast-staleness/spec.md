@@ -6,7 +6,7 @@
 * **`id`:** `offline-cached-forecast-staleness`
 * **`area`:** `Room v5 Persistence, Connectivity Observation, Offline Forecast Fallback & Staleness Banner (:domain, :data, :usecases, :app)`
 * **`depends_on`:** `["gps-recovery-fresh-location"]` *(accepted & merged into `feature/MM-02-design-system` via PR `#45` @ `005a642`; PR `#46` `openweather-units-and-rain-parsing` also merged @ `5f7fe19`, placing Room at `v4`)*
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Cohesive cross-layer vertical slice (`:domain`, `:data`, `:usecases`, `:app`) following established repository patterns: persists OpenWeather observation timestamp `lastUpdatedEpochMillis` via non-destructive Room `v4 -> v5` migration (`MIGRATION_4_5` + exported `5.json`), propagates formatted locale/timezone-aware `lastUpdatedTimestamp` through `CityWeatherDomain -> CityForecastUiModel`, introduces a minimal `NetworkMonitor` / `ObserveNetworkConnectivityUseCase` (`ConnectivityManager` + `ACCESS_NETWORK_STATE`), enables cached-city fallback on `CityWeatherViewModel` (showing `ErrorForecastScreen` only when cache is empty) and passive connectivity staleness state on `FavoritesDetailViewModel`, adds stateless Design System `MmOfflineBanner` (`+5` Roborazzi PNGs -> `72/72`, zero churn on existing `67` PNGs) wired into shared `ForecastSuccessBody`, and adds `5` pure-JVM `@Test` methods (`UI Involved: yes`; **NOT eligible for Fast Path**).
 * **Execution Model Guidance (Stages 2–5):** Because this slice includes a Room `v4 -> v5` migration, reactive connectivity observation across two ViewModels, and a new `MmOfflineBanner` Design System component with Roborazzi snapshots, keep **`High`** throughout Block 2 (`Implementer ⇄ Validator`), or enable optional 3-Block mode (`require_review_after: ["planner", "implementer"]`) to run Implementer on `Medium` and switch back to **`High`** before Validator. (`complexity == medium` and `UI Involved: yes` — Stage 3 `workflow-validator` MUST run `:app:verifyRoborazziPreDebug` (`72/72`), opt-in diff-scoped PITest on touched pure JVM modules, and Level 4 emulator verification `Probes 4A/4B` + live offline/Airplane Mode & Room `v5` check.)
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -197,10 +197,10 @@ No API changes required. `CityWeatherResponse.dt: Int` (Unix epoch seconds) is a
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `room-schema-governance`, `viewmodel-architecture-governance`, `design-system-governance`, `module-architecture-governance`, and `testing-setup`. Confirm JDK 21 is active (`java -version`). Confirm zero edits to historical `3.json`/`4.json`, `Fnd*` tokens, `MmWeatherInfo` layout, or navigation routes.
-- [ ] **Domain (`:domain` — Pure Kotlin, ZERO Android/framework imports):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `room-schema-governance`, `viewmodel-architecture-governance`, `design-system-governance`, `module-architecture-governance`, and `testing-setup`. Confirm JDK 21 is active (`java -version`). Confirm zero edits to historical `3.json`/`4.json`, `Fnd*` tokens, `MmWeatherInfo` layout, or navigation routes.
+- [x] **Domain (`:domain` — Pure Kotlin, ZERO Android/framework imports):**
   - Update `domain/src/main/java/com/martorell/albert/meteomartocompose/domain/cityweather/CityWeatherDomain.kt`: add `val lastUpdatedEpochMillis: Long = 0L` right after `isAlertNotified` and document `@property lastUpdatedEpochMillis` in KDoc.
-- [ ] **Data (`:data` — Pure JVM):**
+- [x] **Data (`:data` — Pure JVM):**
   - Create `data/src/main/java/com/martorell/albert/meteomartocompose/data/city/sources/NetworkMonitor.kt`:
     ```kotlin
     interface NetworkMonitor {
@@ -209,7 +209,7 @@ No API changes required. `CityWeatherResponse.dt: Int` (Unix epoch seconds) is a
     ```
     with concise English KDoc.
   - Update `data/src/main/java/com/martorell/albert/meteomartocompose/data/city/sources/CityWeatherLocalDataSource.kt`: add `lastUpdatedEpochMillis: Long` to `updateCity(...)`.
-- [ ] **UseCase (`:usecases` — Pure JVM):**
+- [x] **UseCase (`:usecases` — Pure JVM):**
   - Create `usecases/src/main/java/com/martorell/albert/meteomartocompose/usecases/cityweather/ObserveNetworkConnectivityUseCase.kt`:
     ```kotlin
     class ObserveNetworkConnectivityUseCase @Inject constructor(
@@ -219,7 +219,7 @@ No API changes required. `CityWeatherResponse.dt: Int` (Unix epoch seconds) is a
     }
     ```
   - Update `usecases/src/main/java/com/martorell/albert/meteomartocompose/usecases/cityweather/CityWeatherInteractors.kt`: add `val observeNetworkConnectivityUseCase: ObserveNetworkConnectivityUseCase`.
-- [ ] **Android Connectivity, Room `v4 -> v5` Migration, DI & Mappers (`:app`):**
+- [x] **Android Connectivity, Room `v4 -> v5` Migration, DI & Mappers (`:app`):**
   - Update `app/src/main/AndroidManifest.xml`: add `<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />` alongside `<uses-permission android:name="android.permission.INTERNET" />`.
   - Create `app/src/main/java/com/martorell/albert/meteomartocompose/framework/system/AndroidNetworkMonitor.kt` implementing `NetworkMonitor` using `ConnectivityManager` (`context.applicationContext`), `callbackFlow`, `registerDefaultNetworkCallback`, `NET_CAPABILITY_INTERNET && NET_CAPABILITY_VALIDATED` (guarding `onLost` against stale `activeNetwork == lostNetwork`), rethrowing `CancellationException`, unregistering via `awaitClose`, and `.distinctUntilChanged()`. Zero `@Suppress` / `@SuppressLint`.
   - Update `app/src/main/java/com/martorell/albert/meteomartocompose/di/AppBindingModule.kt`: add `@Binds @Singleton abstract fun bindNetworkMonitor(impl: AndroidNetworkMonitor): NetworkMonitor`.
@@ -234,7 +234,7 @@ No API changes required. `CityWeatherResponse.dt: Int` (Unix epoch seconds) is a
     - In `CityWeatherResponse.toRoom()`, persist `lastUpdatedEpochMillis = if (dt > 0) dt.toLong() * MILLIS_PER_SECOND else UNKNOWN_LAST_UPDATED_MILLIS`.
     - In `CityWeather?.toDomain()`, map `lastUpdatedEpochMillis = city.lastUpdatedEpochMillis`.
     - Update `toRoom()` KDoc concisely.
-- [ ] **UI Model, Mapper, ViewModels, Design System Banner, Screens & Strings (`:app`):**
+- [x] **UI Model, Mapper, ViewModels, Design System Banner, Screens & Strings (`:app`):**
   - Update `app/src/main/res/values/strings.xml`: add:
     ```xml
     <string name="offline_cached_last_updated">Offline · Last updated: %1$s</string>
@@ -267,7 +267,7 @@ No API changes required. `CityWeatherResponse.dt: Int` (Unix epoch seconds) is a
   - Update preview fixtures for default-free `lastUpdatedTimestamp = null` in `MmWeatherInfo.kt`, `FavoriteItem.kt`, and `FavoritesScreen.kt`.
   - Run `./gradlew assemblePreDebug --no-daemon` to generate `app/schemas/com.martorell.albert.meteomartocompose.framework.db.MeteoMartoDatabase/5.json` (confirm `3.json` and `4.json` are untouched and `5.json` is tracked in Git).
   - Run `./gradlew :app:recordRoborazziPreDebug --no-daemon` to record ONLY the `5` new `MmOfflineBannerKt.*.png` golden snapshots (confirm `git status` shows zero diffs on all `67` existing PNGs), then confirm `./gradlew :app:verifyRoborazziPreDebug --no-daemon` passes `72/72`.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: `1` new test class + `5` modified test files (`FakeCityWeatherDependencies` + `4` test classes), **`5` added `@Test` methods total** (every class `<= 3 @Test`, total `5 <= 6`; pure JVM only, `0` MockK, `0` RobolectricTestRunner, `0` new dependencies, `0` KDoc in `*Test.kt`, Single-Layer Assertion Rule obeyed).
   - *Planned `*Test.kt` files*:
     1. `app/src/test/java/com/martorell/albert/meteomartocompose/testutil/fakes/FakeCityWeatherDependencies.kt` (**modify**): add `FakeNetworkMonitor(initialOnline: Boolean = true) : NetworkMonitor` with `val isOnlineFlow = MutableStateFlow(initialOnline)` and `var observeAccessCount: Int`.
@@ -286,7 +286,7 @@ No API changes required. `CityWeatherResponse.dt: Int` (Unix epoch seconds) is a
        - Wire `ObserveNetworkConnectivityUseCase(networkMonitor)` in `createViewModel()`.
        - `@Test` #3: `` `favorites detail observes connectivity passively toggles offline staleness state and restores across recreation` `` — verifies `observeAccessCount == 0` before `onStart()`, `isOffline == false` when online, live toggle `true -> false -> true` updates `isOffline`, `lastUpdatedTimestamp` propagates to `Success.forecast`, and cold `SavedStateHandle("cityName" to "Barcelona")` restoration while offline emits `Success` with `isOffline == true`.
     - `0` new tests for 1:1 pass-through `ObserveNetworkConnectivityUseCase`, `CityWeatherInteractors`, `NetworkMonitor` interface, `CityRoomDataSource`, and `MmOfflineBanner` (obeying `testing-setup` Rule 3 Zero Trivial Tests; `MmOfflineBanner` verified by Roborazzi).
-- [ ] **Static Audit, PITest & Compiler Self-Verification (MANDATORY — JDK 21):**
+- [x] **Static Audit, PITest & Compiler Self-Verification (MANDATORY — JDK 21):**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/offline-cached-forecast-staleness` (zero blockers; inspect Enforcement Manifest for PITest targets and `TEST_BUDGET_CLASS`/`TEST_BUDGET_FEATURE`).
   - Run `./gradlew assemblePreDebug --no-daemon`
   - Run `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`
@@ -297,9 +297,9 @@ No API changes required. `CityWeatherResponse.dt: Int` (Unix epoch seconds) is a
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `offline-cached-forecast-staleness` scope (`WIP=1`, exact files in Section 3, zero edits to historical `3.json`/`4.json`, `Fnd*` tokens, `MmWeatherInfo` layout, or navigation routes, `67/67` existing Roborazzi PNGs untouched) and respects `CONSTRAINTS.md`.
-- [ ] All 5 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (`MIGRATION_4_5` + `5.json`, `dt -> lastUpdatedEpochMillis`, locale/timezone formatting + `0L -> null`, `CityWeatherViewModel` offline cached fallback + empty-cache `ErrorForecastScreen` + online recovery, `FavoritesDetailViewModel` passive connectivity staleness state, and `MmOfflineBanner` rendering on both screens).
-- [ ] `static-audit.mjs` passes with zero blockers; `:domain` and `:usecases` remain free of Android/framework imports; `room-schema-governance` (`version = 5`, `exportSchema = true`, trailing commas, zero `.fallbackToDestructiveMigration`, `@ColumnInfo(defaultValue = "0")` with zero Kotlin default on `CityWeather.lastUpdatedEpochMillis`) passes; `AndroidNetworkMonitor` unregisters its `ConnectivityManager.NetworkCallback` in `awaitClose` with zero `@Suppress` annotations; KDoc accuracy/anti-bloat rules pass.
-- [ ] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, `:domain:test`, `:usecases:test`, `:data:test`), diff-scoped PITest on touched pure JVM targets, and uncached `:app:verifyRoborazziPreDebug` (`72/72`) pass on JDK 21; pure JVM test budget strictly respected (`5` added `@Test` total, every class `<= 3 @Test`: `MeteoMartoDatabaseMigrationTest` `3/3`, `CityMapperTest` `3/3`, `CityForecastUiMapperTest` `3/3`, `CityWeatherViewModelTest` `3/3`, `CityWeatherOfflineFallbackTest` `2/3`, `FavoritesDetailViewModelTest` `3/3`).
-- [ ] On an active emulator, Level 4 Runtime Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) pass across `CityWeatherScreen` and `FavoritesDetailScreen` (including live Airplane Mode offline verification showing `"Offline · Last updated: <date/time>"` on both screens with cached forecast intact, online `"Update forecast"` recovery clearing the banner, and live SQLite inspection verifying `PRAGMA user_version == 5` and `lastUpdatedEpochMillis` column on `CityWeather` with zero Room migration crashes in `logcat`), or Level 4 is recorded as `SKIPPED (headless)` if no emulator is running (NOT Fast Path).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/offline-cached-forecast-staleness/validator/validation-report.md`.
+- [x] Implementation stays strictly within `offline-cached-forecast-staleness` scope (`WIP=1`, exact files in Section 3, zero edits to historical `3.json`/`4.json`, `Fnd*` tokens, `MmWeatherInfo` layout, or navigation routes, `67/67` existing Roborazzi PNGs untouched) and respects `CONSTRAINTS.md`.
+- [x] All 5 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (`MIGRATION_4_5` + `5.json`, `dt -> lastUpdatedEpochMillis`, locale/timezone formatting + `0L -> null`, `CityWeatherViewModel` offline cached fallback + empty-cache `ErrorForecastScreen` + online recovery, `FavoritesDetailViewModel` passive connectivity staleness state, and `MmOfflineBanner` rendering on both screens).
+- [x] `static-audit.mjs` passes with zero blockers; `:domain` and `:usecases` remain free of Android/framework imports; `room-schema-governance` (`version = 5`, `exportSchema = true`, trailing commas, zero `.fallbackToDestructiveMigration`, `@ColumnInfo(defaultValue = "0")` with zero Kotlin default on `CityWeather.lastUpdatedEpochMillis`) passes; `AndroidNetworkMonitor` unregisters its `ConnectivityManager.NetworkCallback` in `awaitClose` with zero `@Suppress` annotations; KDoc accuracy/anti-bloat rules pass.
+- [x] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, `:domain:test`, `:usecases:test`, `:data:test`), diff-scoped PITest on touched pure JVM targets, and uncached `:app:verifyRoborazziPreDebug` (`72/72`) pass on JDK 21; pure JVM test budget strictly respected (`5` added `@Test` total, every class `<= 3 @Test`: `MeteoMartoDatabaseMigrationTest` `3/3`, `CityMapperTest` `3/3`, `CityForecastUiMapperTest` `3/3`, `CityWeatherViewModelTest` `3/3`, `CityWeatherOfflineFallbackTest` `2/3`, `FavoritesDetailViewModelTest` `3/3`).
+- [x] On an active emulator, Level 4 Runtime Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) pass across `CityWeatherScreen` and `FavoritesDetailScreen` (including live Airplane Mode offline verification showing `"Offline · Last updated: <date/time>"` on both screens with cached forecast intact, online `"Update forecast"` recovery clearing the banner, and live SQLite inspection verifying `PRAGMA user_version == 5` and `lastUpdatedEpochMillis` column on `CityWeather` with zero Room migration crashes in `logcat`), or Level 4 is recorded as `SKIPPED (headless)` if no emulator is running (NOT Fast Path).
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/offline-cached-forecast-staleness/validator/validation-report.md`.
