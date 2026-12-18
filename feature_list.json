@@ -325,11 +325,24 @@
     "last_verified_sha": "5567a88"
   },
   {
+    "id": "weather-metric-units-display",
+    "title": "Display metric units (°C, hPa, mm) for weather telemetry across screens",
+    "depends_on": [
+      "openweather-units-and-rain-parsing"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
     "id": "catalan-i18n-localization",
     "title": "Add Catalan (values-ca) localization across all app screens",
     "depends_on": [
       "favorites-title-and-background-polish",
-      "offline-cached-forecast-staleness"
+      "offline-cached-forecast-staleness",
+      "weather-metric-units-display"
     ],
     "status": "not_started",
     "require_review_after": "planner",
