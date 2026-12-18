@@ -52,6 +52,7 @@ class CityRoomDataSource @Inject constructor(
                         temperatureMax = mappedCity.temperatureMax,
                         temperatureMin = mappedCity.temperatureMin,
                         temperature = mappedCity.temperature,
+                        lastUpdatedEpochMillis = mappedCity.lastUpdatedEpochMillis,
                     )
                 }
             }
@@ -70,6 +71,7 @@ class CityRoomDataSource @Inject constructor(
         temperatureMax: Double,
         temperatureMin: Double,
         temperature: Double,
+        lastUpdatedEpochMillis: Long,
     ) {
         cityDao.update(
             name = cityName,
@@ -83,6 +85,7 @@ class CityRoomDataSource @Inject constructor(
             temperatureMax = temperatureMax,
             temperatureMin = temperatureMin,
             temperature = temperature,
+            lastUpdatedEpochMillis = lastUpdatedEpochMillis,
         )
     }
 

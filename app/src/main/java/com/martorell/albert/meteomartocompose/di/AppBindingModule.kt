@@ -2,12 +2,14 @@ package com.martorell.albert.meteomartocompose.di
 
 import com.martorell.albert.meteomartocompose.data.city.repositories.PermissionChecker
 import com.martorell.albert.meteomartocompose.data.city.repositories.PermissionRepository
+import com.martorell.albert.meteomartocompose.data.city.sources.NetworkMonitor
 import com.martorell.albert.meteomartocompose.data.city.sources.SystemService
 import com.martorell.albert.meteomartocompose.data.cityweather.PermissionRepositoryImpl
 import com.martorell.albert.meteomartocompose.data.error.AndroidErrorMapper
 import com.martorell.albert.meteomartocompose.data.preferences.UserPreferences
 import com.martorell.albert.meteomartocompose.data.util.ErrorMapper
 import com.martorell.albert.meteomartocompose.framework.preferences.UserPreferencesImpl
+import com.martorell.albert.meteomartocompose.framework.system.AndroidNetworkMonitor
 import com.martorell.albert.meteomartocompose.framework.system.AndroidSystemService
 import com.martorell.albert.meteomartocompose.utils.AndroidAppLogger
 import com.martorell.albert.meteomartocompose.utils.AndroidPermissionChecker
@@ -53,6 +55,12 @@ abstract class AppBindingModule {
     abstract fun bindSystemService(
         impl: AndroidSystemService,
     ): SystemService
+
+    @Binds
+    @Singleton
+    abstract fun bindNetworkMonitor(
+        impl: AndroidNetworkMonitor,
+    ): NetworkMonitor
 
     @Binds
     @Singleton
