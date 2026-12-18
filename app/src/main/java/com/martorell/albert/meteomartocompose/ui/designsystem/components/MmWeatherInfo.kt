@@ -187,6 +187,7 @@ private val PreviewCityForecast = CityForecastUiModel(
     isFavorite = false,
     isHighTempAlertActive = true,
     palette = ExtremeAlertPalette,
+    lastUpdatedTimestamp = null,
 )
 
 @OptIn(ExperimentalCoilApi::class)

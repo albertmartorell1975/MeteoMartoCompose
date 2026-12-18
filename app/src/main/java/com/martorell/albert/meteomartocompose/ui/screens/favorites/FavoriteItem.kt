@@ -183,6 +183,7 @@ private fun FavoriteItemPreview() {
                         isFavorite = true,
                         isHighTempAlertActive = false,
                         palette = SunnyPalette,
+                        lastUpdatedTimestamp = null,
                     ),
                     onClick = {},
                     onDeleteClick = {},

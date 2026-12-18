@@ -103,6 +103,7 @@ fun FavoritesDetailContent(
 
                         ForecastSuccessBody(
                             forecast = content.forecast,
+                            isOffline = state.isOffline,
                             titleFontWeight = FontWeight.Bold,
                             modifier = Modifier.fillMaxSize(),
                         )
@@ -122,6 +123,8 @@ fun FavoritesDetailContent(
 private fun PreviewFavoritesDetailSuccess(
     palette: SimpleWeatherPalette,
     description: String,
+    isOffline: Boolean = false,
+    lastUpdatedTimestamp: String? = null,
 ) {
     val dummyState = FavoritesDetailViewModel.UiState(
         content = FavoritesDetailViewModel.DetailContent.Success(
@@ -138,8 +141,10 @@ private fun PreviewFavoritesDetailSuccess(
                 isFavorite = true,
                 isHighTempAlertActive = false,
                 palette = palette,
+                lastUpdatedTimestamp = lastUpdatedTimestamp,
             ),
         ),
+        isOffline = isOffline,
     )
 
     MeteoMartoTheme(palette = palette) {
@@ -172,6 +177,17 @@ private fun FavoritesDetailNightPreview() {
     PreviewFavoritesDetailSuccess(
         palette = NightPalette,
         description = "clear night",
+    )
+}
+
+@MmPreview
+@Composable
+private fun FavoritesDetailOfflinePreview() {
+    PreviewFavoritesDetailSuccess(
+        palette = SunnyPalette,
+        description = "clear sky",
+        isOffline = true,
+        lastUpdatedTimestamp = "11/14/23, 10:13 AM",
     )
 }
 

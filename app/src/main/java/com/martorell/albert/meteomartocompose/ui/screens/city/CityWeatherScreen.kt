@@ -188,6 +188,7 @@ fun CityWeatherContent(
 
                         ForecastSuccessBody(
                             forecast = content.forecast,
+                            isOffline = state.isOffline,
                             modifier = Modifier.fillMaxSize(),
                             showBottomFabClearance = true,
                             actionButton = {
@@ -302,6 +303,7 @@ private fun previewForecast(
     palette: SimpleWeatherPalette,
     description: String = "broken clouds",
     isHighTempAlertActive: Boolean = false,
+    lastUpdatedTimestamp: String? = null,
 ): CityForecastUiModel = CityForecastUiModel(
     cityName = "Mountain View",
     weatherDescription = description,
@@ -315,6 +317,7 @@ private fun previewForecast(
     isFavorite = false,
     isHighTempAlertActive = isHighTempAlertActive,
     palette = palette,
+    lastUpdatedTimestamp = lastUpdatedTimestamp,
 )
 
 @OptIn(ExperimentalCoilApi::class)
@@ -323,6 +326,8 @@ private fun PreviewCityWeatherSuccess(
     palette: SimpleWeatherPalette,
     description: String = "broken clouds",
     isHighTempAlertActive: Boolean = false,
+    isOffline: Boolean = false,
+    lastUpdatedTimestamp: String? = null,
 ) {
     val state = CityWeatherViewModel.UiState(
         content = CityWeatherViewModel.CityContent.Success(
@@ -330,9 +335,11 @@ private fun PreviewCityWeatherSuccess(
                 palette = palette,
                 description = description,
                 isHighTempAlertActive = isHighTempAlertActive,
+                lastUpdatedTimestamp = lastUpdatedTimestamp,
             ),
         ),
         isHighTempAlertActive = isHighTempAlertActive,
+        isOffline = isOffline,
     )
 
     MeteoMartoTheme(palette = palette) {
@@ -398,6 +405,17 @@ private fun CityWeatherExtremeAlertPreview() {
         palette = ExtremeAlertPalette,
         description = "clear sky",
         isHighTempAlertActive = true,
+    )
+}
+
+@MmPreview
+@Composable
+private fun CityWeatherOfflinePreview() {
+    PreviewCityWeatherSuccess(
+        palette = SunnyPalette,
+        description = "clear sky",
+        isOffline = true,
+        lastUpdatedTimestamp = "11/14/23, 10:13 AM",
     )
 }
 
