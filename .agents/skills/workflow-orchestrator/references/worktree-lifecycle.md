@@ -76,6 +76,7 @@ git -C .worktrees/impl-<feature-id> status --porcelain
 
 # Capture the deterministic Enforcement Manifest to pass into workflow-validator
 node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/<feature-id> --cwd .worktrees/impl-<feature-id>
+# Fail-closed: if static-audit.mjs exits non-zero or omits the Enforcement Manifest, HALT and escalate — never invoke workflow-validator or evaluate ACCEPT without a complete manifest.
 ```
 
 ### 2. Compatible Emulator Auto-Start & Pre-Install (`UI Involved: yes` and NOT Fast Path)
@@ -174,9 +175,10 @@ When the developer conducts code review on an open PR (across 1 or $N$ review ro
    Hydrate local files (`local.properties`, `.env`, `keystore.properties`, `app/google-services.json`).
 3. **Subagent Execution Chain**:
    - 🟡 **Implementer**: Applies fixes from `pr-review.md` (`PR Review Round #N`), keeps KDoc synchronized, runs `static-audit.mjs` + `@compiler`, and commits to `wt/impl-<feature-id>`.
-   - 🟢 **Validator**: Audits read-only inside the same `.worktrees/impl-<feature-id>` (with pre/post `git status` + `HEAD SHA` integrity guard; **Fast Path** applies only when the Round `#N` delta touches no navigation/routes, persistable state, Room migrations, or visual UI layout **and** prior Level 4 runtime verification was actually `Executed` and `PASS` — never carry forward a prior `SKIPPED` result). Bounded repair loop applies (`MAX_REPAIR_ATTEMPTS = 2`).
+   - 🟢 **Validator**: Capture the deterministic Enforcement Manifest via `static-audit.mjs` (fail-closed if missing/non-zero), audit read-only inside the same `.worktrees/impl-<feature-id>` (with pre/post `git status` + `HEAD SHA` integrity guard and the Step C **Mechanical `ACCEPT` Completeness Gate**; **Fast Path** applies only when the Round `#N` delta touches no navigation/routes, persistable state, Room migrations, or visual UI layout **and** prior Level 4 runtime verification was actually `Executed` and `PASS` — never carry forward a prior `SKIPPED` result). Bounded repair loop applies (`MAX_REPAIR_ATTEMPTS = 2`).
 4. **Incremental Consolidation & PR Update**:
    - Run the mandatory **Protected-Path Consolidation Diff Guard** from Step D (`git diff --name-only feature/<feature-id>..wt/impl-<feature-id>`).
    - Merge `wt/impl-<feature-id>` into `feature/<feature-id>` applying **only the Round `#N` delta** via atomic layer commits (`refactor(domain)`, `refactor(data)`, `fix(ui)`, `docs`), update compact `PROGRESS.md` and `feature_list.json` (`status: "accepted"`, `last_verified_sha`).
    - Push delta to remote: `git push origin feature/<feature-id>` (`BypassSandbox: true`).
+   - If `.coderabbit.yaml` exists at the repository root, trigger incremental CodeRabbit review on the updated PR: `gh pr comment <pr> --body "@coderabbitai review"` (`BypassSandbox: true`).
    - Remove `.worktrees/impl-<feature-id>` and delete `wt/impl-<feature-id>`, **staying on `feature/<feature-id>`** in sequential mode (only Parallel Wave mode returns root to `<base_branch>`).
