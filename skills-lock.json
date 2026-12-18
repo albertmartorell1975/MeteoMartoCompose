@@ -225,29 +225,29 @@
       "sourceType": "github"
     },
     "workflow-initializer": {
-      "commit": "8877da792643269088f336a04924e2003adb1e42",
-      "computedHash": "c511cb9aff416cb1b238665d89bd7de224d5564d22bc78b9f4106ea5b815ec4a",
+      "commit": "37d54a9ecd5a324cb890379b28ea32778a9879c7",
+      "computedHash": "c686d1aa73b6a4a7638c323556e6067fc548cdeeda945438b7040a797101d291",
       "skillPath": ".agents/skills/workflow-initializer/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "workflow-orchestrator": {
-      "commit": "8877da792643269088f336a04924e2003adb1e42",
-      "computedHash": "4027ea8b9399baf09669fb127f26fb1ec16d6a8bc7e333a8b42cde99263a71da",
+      "commit": "ec3e9225036aee88d368a3e288a7c74baf43d123",
+      "computedHash": "86c31c00cf956659aabae24c69de0bb9dff961946185665ad7c296138abbb3fc",
       "skillPath": ".agents/skills/workflow-orchestrator/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "workflow-planner": {
-      "commit": "8877da792643269088f336a04924e2003adb1e42",
-      "computedHash": "141b7d6a8a0f3c0230ca02c55eb57fbd84e1f6de35835ddcad445295f7aed16b",
+      "commit": "37d54a9ecd5a324cb890379b28ea32778a9879c7",
+      "computedHash": "17968d4e88d91da6d5f404bebf0203d3efc30f820281ab2a2a645235b55239f0",
       "skillPath": ".agents/skills/workflow-planner/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
     },
     "workflow-validator": {
-      "commit": "2e01bde395cdcacb63c1170172ab826813db7de7",
-      "computedHash": "3bb70ddaf648fe7b4de3a712da961fb5513ed158738f40d658f342f3c06a4ec4",
+      "commit": "ec3e9225036aee88d368a3e288a7c74baf43d123",
+      "computedHash": "e170b64f4834aacc2ffb306a8a94abfbd6f5c7fa6a6275b7c48e13c15d720e99",
       "skillPath": ".agents/skills/workflow-validator/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
