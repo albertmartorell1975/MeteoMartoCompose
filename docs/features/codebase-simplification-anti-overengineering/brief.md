@@ -12,6 +12,11 @@ Execute a dedicated, behavior-preserving codebase simplification pass applying F
 - Preserve all Clean Architecture and `CONSTRAINTS.md` invariants (pure `:domain`/`:usecases`, Hilt `@Binds` DIP, `DomainError`/`Result`, passive ViewModel `stateIn`, Process Death `SavedStateHandle`, and zero functional/visual regressions).
 - During planning, `workflow-planner` MUST audit the codebase for concrete removable targets and, if independent cleanup areas would create an overly broad PR, slice them into sequential sub-features chained via `depends_on`.
 
+## Captured Audit Candidates (From Prior Feature Reviews)
+- **`CityWeatherViewModel` responsibility & size audit (`PR #48` review):** Currently ~536 lines coordinating 6 responsibilities (permissions/GPS dialogs, weather load + offline fallback, connectivity observation, Room/favorites observation, high-temp alert monitoring, logout dialog); evaluate safe simplification or cohesive delegation without risking behavior regressions.
+- **`ForecastSuccessBody` / `CityWeatherScreen` unnecessary scroll on Pixel 7a (`PR #48` review):** Audit `showBottomFabClearance` (`72.dp` spacer) + `24.dp` vertical padding so forecast content that fits comfortably on Pixel 7a portrait does not trigger unnecessary vertical scroll, while preserving scrollability for small screens, landscape, and `200%` font scale.
+- **Dead code & unused resources spotted in prior validations:** Unused `CityWeatherLocalDataSource.updateCity(...)` / `CityRoomDataSource.updateCity(...)` (zero production callers) and pre-existing unused string resources (`weather_warnings_tab`, `location_rationale_action`, `train_again`).
+
 ## Key Verification Expectations
 - `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/codebase-simplification-anti-overengineering`
 - `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache`
