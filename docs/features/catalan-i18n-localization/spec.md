@@ -218,22 +218,22 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md` (especially #1, #3, #16, #18, #23), and verify zero Kotlin source files or Roborazzi snapshots need edits.
-- [ ] **Database / Models (`:data` / `:app`):** `N/A` — no DTO, Entity, DAO, or Room migration changes.
-- [ ] **Domain (`:domain`):** `N/A` — no domain model or repository interface changes.
-- [ ] **UseCase (`:usecases`):** `N/A` — no use-case changes.
-- [ ] **Data (`:data`):** `N/A` — no network, OpenWeather `lang`, or repository implementation changes.
-- [ ] **UI / Presentation Resources & Manifest (`:app`):**
-  - [ ] Edit `app/src/main/res/values/config.xml` to add `translatable="false"` on all `5` numeric `<string>` entries (`default_temp_threshold`, `min_temp_limit`, `max_temp_limit`, `default_weather_check_interval`, `min_weather_check_interval`).
-  - [ ] Edit `app/src/main/res/values/strings.xml` to add `translatable="false"` strictly on `app_name` and `city_top_bar_title` (leave all `89` English text values unchanged).
-  - [ ] Create `app/src/main/res/values-ca/strings.xml` (UTF-8, `<?xml version="1.0" encoding="utf-8"?>`) containing exact 1:1 Catalan translations for all `87` translatable keys per Section 4, preserving all `11` format specifiers (`%s`, `%1$s`, `%.1f`), Unicode symbols (`°` `U+00B0`, `·` `U+00B7`), and backslash-escaped apostrophes (`\'`), with zero `"TODO: "` placeholders and zero missing/extra keys.
-  - [ ] Create `app/src/main/res/xml/locales_config.xml` declaring `<locale android:name="en" />` and `<locale android:name="ca" />`.
-  - [ ] Edit `app/src/main/AndroidManifest.xml` to add `android:localeConfig="@xml/locales_config"` on `<application>` and update `tools:targetApi="31"` to `tools:targetApi="33"`.
-- [ ] **UI Design Assets & Folders:** `N/A` — zero visual asset conversions.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md` (especially #1, #3, #16, #18, #23), and verify zero Kotlin source files or Roborazzi snapshots need edits.
+- [x] **Database / Models (`:data` / `:app`):** `N/A` — no DTO, Entity, DAO, or Room migration changes.
+- [x] **Domain (`:domain`):** `N/A` — no domain model or repository interface changes.
+- [x] **UseCase (`:usecases`):** `N/A` — no use-case changes.
+- [x] **Data (`:data`):** `N/A` — no network, OpenWeather `lang`, or repository implementation changes.
+- [x] **UI / Presentation Resources & Manifest (`:app`):**
+  - [x] Edit `app/src/main/res/values/config.xml` to add `translatable="false"` on all `5` numeric `<string>` entries (`default_temp_threshold`, `min_temp_limit`, `max_temp_limit`, `default_weather_check_interval`, `min_weather_check_interval`).
+  - [x] Edit `app/src/main/res/values/strings.xml` to add `translatable="false"` strictly on `app_name` and `city_top_bar_title` (leave all `89` English text values unchanged).
+  - [x] Create `app/src/main/res/values-ca/strings.xml` (UTF-8, `<?xml version="1.0" encoding="utf-8"?>`) containing exact 1:1 Catalan translations for all `87` translatable keys per Section 4, preserving all `11` format specifiers (`%s`, `%1$s`, `%.1f`), Unicode symbols (`°` `U+00B0`, `·` `U+00B7`), and backslash-escaped apostrophes (`\'`), with zero `"TODO: "` placeholders and zero missing/extra keys.
+  - [x] Create `app/src/main/res/xml/locales_config.xml` declaring `<locale android:name="en" />` and `<locale android:name="ca" />`.
+  - [x] Edit `app/src/main/AndroidManifest.xml` to add `android:localeConfig="@xml/locales_config"` on `<application>` and update `tools:targetApi="31"` to `tools:targetApi="33"`.
+- [x] **UI Design Assets & Folders:** `N/A` — zero visual asset conversions.
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget:* **`0` new `@Test` methods** (`testing-setup` §2 & §3.2: static string tables MUST NOT have trivial unit tests; Android Lint enforces `MissingTranslation`, `ExtraTranslation`, and `StringFormatMatches` deterministically, and existing `CityForecastUiMapperTest` already verifies locale-aware decimals and timestamps).
   - *Planned `*Test.kt` files:* `None (0 tests added)`.
-- [ ] **Static Audit & Compiler Self-Verification:**
+- [x] **Static Audit & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/catalan-i18n-localization` (zero blockers).
   - Run `./gradlew assemblePreDebug` (confirms AAPT2 XML compilation, apostrophe escaping, and Hilt/Manifest merge on JDK 21).
   - Run `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (confirms zero `MissingTranslation` / `ExtraTranslation` / `StringFormatInvalid` / `StringFormatMatches` / `UnusedAttribute` Lint issues and all existing JVM unit tests pass).
@@ -242,9 +242,9 @@ No persistence changes required.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `catalan-i18n-localization` scope (`WIP=1`, strictly the `5` XML/manifest files, zero Kotlin/Gradle/snapshot churn) and respects `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (`Given/When/Then`) are satisfied with complete, natural Catalan translations (`favorite_top_bar_title` = `"Ciutats Favorites"`, `app_name` & `city_top_bar_title` & `config.xml` marked `translatable="false"`, zero `"TODO: "` placeholders, all `11` format specifiers identical to English, all apostrophes escaped).
-- [ ] `static-audit.mjs` passes with zero blockers; deterministic key-parity verification confirms exact 1:1 parity between all `87` translatable keys in `res/values/strings.xml` and `res/values-ca/strings.xml` (zero missing, zero extra).
-- [ ] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug` with zero `MissingTranslation`/`ExtraTranslation`/`StringFormat*`/`UnusedAttribute` issues) and `:app:verifyRoborazziPreDebug` (`72/72` unchanged) pass on JDK 21.
-- [ ] On an active emulator (`UI Involved: yes`), switch per-app locale to Catalan via `adb shell cmd locale set-app-locales com.martorell.albert.meteomartocompose --locales ca`, verify Catalan UI rendering (including `"Ciutats Favorites"`, telemetry metrics with `°C`/`hPa`/`mm`, offline banner if applicable, and no clipping/truncation) + Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) across stateful screens (`CityWeatherScreen`, `FavoritesScreen`, `FavoritesDetailScreen`, and Auth if signed out), then restore default locale (`--locales ""`) and verify English fallback — or record Level 4 as `SKIPPED (headless)` if no emulator is attached.
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/catalan-i18n-localization/validator/validation-report.md`.
+- [x] Implementation stays strictly within `catalan-i18n-localization` scope (`WIP=1`, strictly the `5` XML/manifest files, zero Kotlin/Gradle/snapshot churn) and respects `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (`Given/When/Then`) are satisfied with complete, natural Catalan translations (`favorite_top_bar_title` = `"Ciutats Favorites"`, `app_name` & `city_top_bar_title` & `config.xml` marked `translatable="false"`, zero `"TODO: "` placeholders, all `11` format specifiers identical to English, all apostrophes escaped).
+- [x] `static-audit.mjs` passes with zero blockers; deterministic key-parity verification confirms exact 1:1 parity between all `87` translatable keys in `res/values/strings.xml` and `res/values-ca/strings.xml` (zero missing, zero extra).
+- [x] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug` with zero `MissingTranslation`/`ExtraTranslation`/`StringFormat*`/`UnusedAttribute` issues) and `:app:verifyRoborazziPreDebug` (`72/72` unchanged) pass on JDK 21.
+- [x] On an active emulator (`UI Involved: yes`), switch per-app locale to Catalan via `adb shell cmd locale set-app-locales com.martorell.albert.meteomartocompose --locales ca`, verify Catalan UI rendering (including `"Ciutats Favorites"`, telemetry metrics with `°C`/`hPa`/`mm`, offline banner if applicable, and no clipping/truncation) + Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) across stateful screens (`CityWeatherScreen`, `FavoritesScreen`, `FavoritesDetailScreen`, and Auth if signed out), then restore default locale (`--locales ""`) and verify English fallback — or record Level 4 as `SKIPPED (headless)` if no emulator is attached.
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/catalan-i18n-localization/validator/validation-report.md`.
