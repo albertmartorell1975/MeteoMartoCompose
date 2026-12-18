@@ -96,7 +96,8 @@ export function parseUnifiedDiff(diffText) {
         file: parseDiffHeaderTarget(rawLine),
         status: "M",
         addedLines: [],
-        hunkRanges: []
+        hunkRanges: [],
+        deletionLines: []
       };
       entries.push(current);
       newLineNum = 0;
@@ -128,6 +129,8 @@ export function parseUnifiedDiff(diffText) {
         newLineNum = start;
         if (count > 0) {
           current.hunkRanges.push({ start, end: start + count - 1 });
+        } else {
+          current.deletionLines.push(Math.max(1, start));
         }
       }
       continue;
@@ -397,8 +400,11 @@ function isPureJvmPitestModule(repoDir, moduleRoot) {
     try {
       const code = stripGradleComments(fs.readFileSync(buildFile, "utf8"));
       const isAndroid = /com\.android\.|android\.application|android\.library/i.test(code);
-      const hasPitest = /pitest/i.test(code);
-      return !isAndroid && hasPitest;
+      const hasAppliedPitestPlugin =
+        /\b(?:alias\s*\([^)]*pitest[^)]*\)|id\s*\(\s*["'][^"']*pitest[^"']*["']\s*\)|apply\s*\(\s*plugin\s*=\s*["'][^"']*pitest[^"']*["']\s*\)|apply\s+plugin\s*:\s*["'][^"']*pitest[^"']*["'])/i.test(
+          code
+        );
+      return !isAndroid && hasAppliedPitestPlugin;
     } catch {
       return false;
     }
@@ -533,11 +539,18 @@ export function auditDiff({
     let flaggedGsonNullRiskInFile = false;
     let flaggedMigrationSemanticInFile = false;
 
-    if (migrationRanges.length > 0 && entry.hunkRanges.some((h) => migrationRanges.some((m) => rangesOverlap(h, m)))) {
+    const deletionLines = Array.isArray(entry.deletionLines) ? entry.deletionLines : [];
+    const migrationTouchedByHunk =
+      migrationRanges.length > 0 &&
+      (entry.hunkRanges.some((h) => migrationRanges.some((m) => rangesOverlap(h, m))) ||
+        deletionLines.some((dl) => migrationRanges.some((m) => dl >= m.start && dl <= m.end)));
+
+    if (migrationTouchedByHunk) {
       flaggedMigrationSemanticInFile = true;
       roomMigrationChanged = true;
       const hitLine =
         entry.addedLines.find((al) => migrationRanges.some((m) => al.line >= m.start && al.line <= m.end))?.line ||
+        deletionLines.find((dl) => migrationRanges.some((m) => dl >= m.start && dl <= m.end)) ||
         entry.hunkRanges.find((h) => migrationRanges.some((m) => rangesOverlap(h, m)))?.start ||
         migrationRanges[0].start;
       warnings.push({
@@ -1062,8 +1075,8 @@ function runCli() {
   const baseRef = args.base || "HEAD~1";
   let diffText = "";
   try {
-    // Compare baseRef against working tree (disable git path quoting so non-ASCII snapshot paths stay intact)
-    diffText = git(["-c", "core.quotepath=false", "diff", "--unified=0", "--no-color", baseRef]);
+    // Compare baseRef against working tree (force canonical a/b prefixes and unquoted UTF-8 paths)
+    diffText = git(["-c", "core.quotepath=false", "-c", "diff.noprefix=false", "diff", "--unified=0", "--no-color", baseRef]);
   } catch (err) {
     process.stderr.write(`static-audit.mjs error: failed to compute git diff against '${baseRef}': ${err.message}\n`);
     process.exit(2);
