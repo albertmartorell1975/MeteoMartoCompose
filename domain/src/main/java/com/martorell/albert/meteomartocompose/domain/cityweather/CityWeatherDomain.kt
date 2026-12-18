@@ -19,6 +19,7 @@ package com.martorell.albert.meteomartocompose.domain.cityweather
  * @property longitude Geographic longitude of the city.
  * @property favorite Whether the user has marked this city as a favorite.
  * @property isAlertNotified Whether a high-temperature alert has already been notified.
+ * @property lastUpdatedEpochMillis OpenWeather observation timestamp in epoch milliseconds (`0L` when unknown).
  */
 data class CityWeatherDomain(
     val name: String = "",
@@ -37,6 +38,7 @@ data class CityWeatherDomain(
     val longitude: Double = 0.0,
     val favorite: Boolean = false,
     val isAlertNotified: Boolean = false,
+    val lastUpdatedEpochMillis: Long = 0L,
 ) {
     /**
      * Semantic [WeatherCondition] derived deterministically from [weatherConditionId]
