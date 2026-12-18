@@ -315,14 +315,14 @@
     "depends_on": [
       "gps-recovery-fresh-location"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": [
       "planner",
       "implementer"
     ],
     "complexity": "medium",
     "pr": 48,
-    "last_verified_sha": "1f22ee4"
+    "last_verified_sha": "5567a88"
   },
   {
     "id": "catalan-i18n-localization",

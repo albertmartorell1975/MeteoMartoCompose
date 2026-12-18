@@ -94,3 +94,24 @@ None — diff is minimal and proportionate.
 
 ## 4. Implementation Repair Brief
 N/A — Verdict is `accept` (zero blocking findings).
+
+
+---
+
+## PR Review Round #1 Validation (`review-fix` — Fast Path)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `ACCEPT`
+> **Origin Validated SHA (`wt/impl-offline-cached-forecast-staleness`)**: `cb5df65` (`cb5df65a5c7a9114cc68eca2a4d9a4610ac45573`)
+> **Published Consolidated Code SHA (`feature/offline-cached-forecast-staleness`)**: `5567a88` *(verified byte-for-byte code-tree parity against `cb5df65`)*
+> **Delta Base**: `f153528`
+> **Mode**: `Fast Path` (`3` files, `+15/-6` lines, `+0` new `@Test` — Roborazzi `72/72` & Level 4 emulator Probes 4A/4B carried forward from `1f22ee4` / origin `07e6a31`)
+
+| Check / Pass-1 Adversarial Hypothesis | Verification Type | Result | Concise Evidence |
+| :--- | :---: | :---: | :--- |
+| `static-audit.mjs --base feature/offline-cached-forecast-staleness` | `Executed` | `PASS` | `FILES_AUDITED=3`, `ADDED_LINES=15`, `ADDED_TESTS=0`, `BLOCKERS=0`, `WARNINGS=0`, `PITEST_REQUIRED=false`, `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`, `ROOM_MIGRATION_CHANGED=false` @ `cb5df65`. |
+| Scoped unit tests (`City*` + `Favorites*` `--rerun`) | `Executed` | `PASS` | `11/11` passing (`CityWeatherOfflineFallbackTest` `2/2`, `CityWeatherViewModelTest` `3/3`, `FavoritesDetailViewModelTest` `3/3`, `FavoritesViewModelTest` `3/3`); `lint-results-preDebug.xml` `0` warnings/errors on touched files. |
+| `[Pass-1 Hypothesis 1]` `AndroidNetworkMonitor` `onAvailable` removal & `close(); return@callbackFlow` on `RuntimeException` | `Inspected` | `PASS` | Initial snapshot emitted before registration; `close()` closes send channel before returning (zero `IllegalStateException`, zero sticky `isOffline = true`); `onCapabilitiesChanged` guaranteed on `minSdk = 30`. |
+| `[Pass-1 Hypothesis 2]` `CityWeatherViewModel` `permissionsGranted = true` on empty-cache offline fallback | `Inspected` | `PASS` | Unreachable unless `allPermissionsGranted == true`; prevents `CityWeatherScreen` `LaunchedEffect` redundant `onRefresh()` loop; revocation re-enters `performCurrentLocationLoad()` and resets flag. |
+| `[Pass-1 Hypothesis 3]` Falsifiability of strengthened `CityWeatherOfflineFallbackTest` `@Test` #2 | `Executed` | `PASS` | Fails immediately if `permissionsGranted = true` or error filter is removed; asserts exact `listOfCitiesAccessCount` (`1 -> 2 -> 2`) and `loadCurrentWeatherCalls` (`0 -> 1 -> 2`) with `+0` new `@Test`. |
+| Roborazzi (`72/72`) & Level 4 Probes 4A/4B | `Inspected` | `FAST-PATH` | Carried forward from `1f22ee4` (origin `07e6a31`) — zero UI, navigation, Room, or `SavedStateHandle` changes in delta. |
