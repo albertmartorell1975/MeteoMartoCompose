@@ -5,15 +5,15 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `offline-cached-forecast-staleness` (`not_started` — awaiting `"planner"` checkpoint approval on `feature/offline-cached-forecast-staleness`)
+- Active / next ready feature: `offline-cached-forecast-staleness` (`in_progress` — Stage 2 `workflow-implementer` in `.worktrees/impl-offline-cached-forecast-staleness`, 3-block mode)
 - Open PRs / blockers: none (`chore/harden-validator-blind-first` PR #47 merged into `feature/MM-02-design-system @ 60c3d15`)
 - Last verified: `2026-12-18 @ 60c3d15`
 
 ## Active Handoff
 
-- Goal: Approve `docs/features/offline-cached-forecast-staleness/spec.md` (`complexity: medium`), then execute Block 2 (`workflow-implementer` ⇄ `workflow-validator` → Consolidation & PR).
-- In-flight notes / pending decisions: Planner completed `spec.md` (`UI Involved: yes`, Room `v4 -> v5` `MIGRATION_4_5` + `5.json`, `NetworkMonitor` / `ObserveNetworkConnectivityUseCase`, `MmOfflineBanner` `+5` Roborazzi PNGs -> `72/72`, `5` pure-JVM `@Test` methods). Paused at `require_review_after: "planner"`.
-- Next step: Approve `spec.md` (or provide guidance) to launch `workflow-implementer` in `.worktrees/impl-offline-cached-forecast-staleness`.
+- Goal: Implement `offline-cached-forecast-staleness` in `.worktrees/impl-offline-cached-forecast-staleness` (3-block mode: pause after `"implementer"` so developer switches to `High` before `"validator"`).
+- In-flight notes / pending decisions: `spec.md` approved (`complexity: medium`, `UI Involved: yes`, Room `v4 -> v5` `MIGRATION_4_5` + `5.json`, `NetworkMonitor`, `MmOfflineBanner` `+5` Roborazzi PNGs -> `72/72`, `5` pure-JVM `@Test` methods).
+- Next step: Complete `workflow-implementer` in `.worktrees/impl-offline-cached-forecast-staleness`, mark `status: "passing"`, and pause at the `"implementer"` checkpoint before launching `workflow-validator`.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
