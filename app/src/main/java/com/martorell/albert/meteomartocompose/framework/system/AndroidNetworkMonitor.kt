@@ -15,7 +15,8 @@ import javax.inject.Inject
 
 /**
  * Android implementation of [NetworkMonitor] observing validated internet connectivity
- * via `ConnectivityManager.registerDefaultNetworkCallback` with `awaitClose` cleanup.
+ * via `ConnectivityManager.registerDefaultNetworkCallback` (`onCapabilitiesChanged` / `onLost`)
+ * with `awaitClose` cleanup and clean termination on callback registration failure.
  */
 class AndroidNetworkMonitor @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -31,10 +32,6 @@ class AndroidNetworkMonitor @Inject constructor(
         }
 
         val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                trySend(isNetworkValidated(connectivityManager, network))
-            }
-
             override fun onCapabilitiesChanged(
                 network: Network,
                 networkCapabilities: NetworkCapabilities,
@@ -64,7 +61,8 @@ class AndroidNetworkMonitor @Inject constructor(
         } catch (e: CancellationException) {
             throw e
         } catch (_: RuntimeException) {
-            trySend(false)
+            close()
+            return@callbackFlow
         }
 
         awaitClose {
