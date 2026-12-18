@@ -39,54 +39,64 @@ class FavoritesDetailViewModelTest {
         cityForecastUiMapper = cityForecastUiMapper,
     )
 
-    private fun formatDefault(value: Double): String = String.format(Locale.getDefault(), "%.1f", value)
-
     @Test
-    fun `favorites detail is passive trims SavedStateHandle cityName resolves dynamic palette without ExtremeAlert and restores cold`() =
+    fun `favorites detail is passive trims SavedStateHandle cityName resolves dynamic palette without ExtremeAlert re-formats on locale change and restores cold`() =
         runTest {
-            val savedStateHandle = SavedStateHandle(mapOf("cityName" to "  Barcelona  "))
-            val hotFavorite = CityWeatherDomain(
-                name = "Barcelona",
-                weatherConditionId = 800,
-                isNight = false,
-                temperature = 40.0,
-                temperatureMin = 30.0,
-                temperatureMax = 42.0,
-                pressure = 1015,
-                favorite = true,
-            )
-            cityWeatherRepository.loadCityByNameResult = Result.Success(hotFavorite)
+            val previousLocale = Locale.getDefault()
+            Locale.setDefault(Locale.US)
+            try {
+                val savedStateHandle = SavedStateHandle(mapOf("cityName" to "  Barcelona  "))
+                val hotFavorite = CityWeatherDomain(
+                    name = "Barcelona",
+                    weatherConditionId = 800,
+                    isNight = false,
+                    temperature = 40.0,
+                    temperatureMin = 30.0,
+                    temperatureMax = 42.0,
+                    pressure = 1015,
+                    favorite = true,
+                )
+                cityWeatherRepository.loadCityByNameResult = Result.Success(hotFavorite)
 
-            val viewModel = createViewModel(savedStateHandle)
-            assertEquals(FavoritesDetailViewModel.DetailContent.Initial, viewModel.state.value.content)
-            assertFalse(viewModel.state.value.isLoading)
-            assertEquals(DayBaselinePalette, viewModel.state.value.palette)
-            assertTrue(cityWeatherRepository.loadCityByNameCalls.isEmpty())
+                val viewModel = createViewModel(savedStateHandle)
+                assertEquals(FavoritesDetailViewModel.DetailContent.Initial, viewModel.state.value.content)
+                assertFalse(viewModel.state.value.isLoading)
+                assertEquals(DayBaselinePalette, viewModel.state.value.palette)
+                assertTrue(cityWeatherRepository.loadCityByNameCalls.isEmpty())
 
-            viewModel.onStart()
-            val success = viewModel.state.value.content as FavoritesDetailViewModel.DetailContent.Success
-            assertFalse(viewModel.state.value.isLoading)
-            assertEquals(listOf("Barcelona"), cityWeatherRepository.loadCityByNameCalls)
-            assertEquals("Barcelona", success.forecast.cityName)
-            assertEquals(formatDefault(40.0), success.forecast.temperature)
-            assertFalse(success.forecast.isHighTempAlertActive)
-            assertEquals(SunnyPalette, success.forecast.palette)
-            assertEquals(SunnyPalette, viewModel.state.value.palette)
+                viewModel.onStart()
+                val success = viewModel.state.value.content as FavoritesDetailViewModel.DetailContent.Success
+                assertFalse(viewModel.state.value.isLoading)
+                assertEquals(listOf("Barcelona"), cityWeatherRepository.loadCityByNameCalls)
+                assertEquals("Barcelona", success.forecast.cityName)
+                assertEquals("40.0", success.forecast.temperature)
+                assertFalse(success.forecast.isHighTempAlertActive)
+                assertEquals(SunnyPalette, success.forecast.palette)
+                assertEquals(SunnyPalette, viewModel.state.value.palette)
 
-            viewModel.onStart()
-            assertEquals(1, cityWeatherRepository.loadCityByNameCalls.size)
+                viewModel.onStart()
+                assertEquals(1, cityWeatherRepository.loadCityByNameCalls.size)
 
-            viewModel.onRefresh()
-            assertEquals(listOf("Barcelona", "Barcelona"), cityWeatherRepository.loadCityByNameCalls)
+                Locale.setDefault(Locale.forLanguageTag("ca-ES"))
+                viewModel.onStart()
+                val remapped = viewModel.state.value.content as FavoritesDetailViewModel.DetailContent.Success
+                assertEquals("40,0", remapped.forecast.temperature)
+                assertEquals(1, cityWeatherRepository.loadCityByNameCalls.size)
 
-            val restored = createViewModel(savedStateHandle)
-            assertEquals(FavoritesDetailViewModel.DetailContent.Initial, restored.state.value.content)
-            restored.onStart()
-            val restoredSuccess = restored.state.value.content as FavoritesDetailViewModel.DetailContent.Success
-            assertEquals("Barcelona", restoredSuccess.forecast.cityName)
-            assertEquals(SunnyPalette, restoredSuccess.forecast.palette)
-            assertFalse(restoredSuccess.forecast.isHighTempAlertActive)
-            assertEquals(3, cityWeatherRepository.loadCityByNameCalls.size)
+                viewModel.onRefresh()
+                assertEquals(listOf("Barcelona", "Barcelona"), cityWeatherRepository.loadCityByNameCalls)
+
+                val restored = createViewModel(savedStateHandle)
+                assertEquals(FavoritesDetailViewModel.DetailContent.Initial, restored.state.value.content)
+                restored.onStart()
+                val restoredSuccess = restored.state.value.content as FavoritesDetailViewModel.DetailContent.Success
+                assertEquals("Barcelona", restoredSuccess.forecast.cityName)
+                assertEquals(SunnyPalette, restoredSuccess.forecast.palette)
+                assertFalse(restoredSuccess.forecast.isHighTempAlertActive)
+                assertEquals(3, cityWeatherRepository.loadCityByNameCalls.size)
+            } finally {
+                Locale.setDefault(previousLocale)
+            }
         }
 
     @Test
