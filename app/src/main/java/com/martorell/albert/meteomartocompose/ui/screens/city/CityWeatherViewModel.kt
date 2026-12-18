@@ -458,6 +458,7 @@ class CityWeatherViewModel @Inject constructor(
                     content = CityContent.Error(error = fallbackError),
                     isOffline = false,
                     locationChecked = true,
+                    permissionsGranted = true,
                     showFab = false,
                 )
             }
