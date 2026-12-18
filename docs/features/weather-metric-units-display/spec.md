@@ -134,9 +134,9 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `DESIGN.md`. Confirm zero edits to Kotlin source files, `CityForecastUiModel`, `CityForecastUiMapper`, or `high_temp_notif_content`.
-- [ ] **Database / Models / Domain / UseCase / Data:** No changes required.
-- [ ] **UI / Resources (`:app` — `app/src/main/res/values/strings.xml`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `DESIGN.md`. Confirm zero edits to Kotlin source files, `CityForecastUiModel`, `CityForecastUiMapper`, or `high_temp_notif_content`.
+- [x] **Database / Models / Domain / UseCase / Data:** No changes required.
+- [x] **UI / Resources (`:app` — `app/src/main/res/values/strings.xml`):**
   - Update lines 31–36 and line 43 using Unicode degree sign `°` (`U+00B0`, never `º`):
     ```xml
     <string name="city_current_temperature">Temperature: %s°C</string>
@@ -152,24 +152,24 @@ No persistence changes required.
     <string name="favorite_item_temperature">%s°C</string>
     ```
   - Leave `city_rain_none` (`No recent rain`) and `high_temp_notif_content` (`Current temperature is %.1f°C, exceeding the threshold.`) strictly untouched.
-- [ ] **UI Design Assets & Folders:** None required (`N/A` — do NOT add drawables or visual assets).
-- [ ] **Roborazzi Design System Golden Snapshots (JDK 21):**
+- [x] **UI Design Assets & Folders:** None required (`N/A` — do NOT add drawables or visual assets).
+- [x] **Roborazzi Design System Golden Snapshots (JDK 21):**
   - Run `./gradlew :app:recordRoborazziPreDebug --no-daemon` to regenerate the `7` affected `MmWeatherInfoKt.*.png` snapshots.
   - Inspect `git status --short` and confirm **strictly 7** PNG files under `app/src/test/snapshots/` changed (`MmWeatherInfoKt.*.png` only; total PNG count remains `72`, remaining `65/72` untouched).
   - Run `./gradlew :app:verifyRoborazziPreDebug --no-daemon` and confirm `72/72` pass.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: `0` new test classes, `0` new `@Test` methods (strictly within the 0–6 `@Test` cap; zero trivial tests for static XML string literals per `testing-setup` §3.2).
   - *Existing Tests Preserved*: `CityForecastUiMapperTest` (still asserting unit-free mapper output) and all existing unit tests across `:domain`, `:usecases`, `:data`, and `:app` must pass untouched.
-- [ ] **Static Audit & Compiler Self-Verification:**
+- [x] **Static Audit & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/weather-metric-units-display` (zero blockers).
   - Run canonical verification gate `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` and `./gradlew assemblePreDebug` on JDK 21.
   - Commit strictly `app/src/main/res/values/strings.xml` and the `7` updated `MmWeatherInfoKt.*.png` snapshots to `wt/impl-weather-metric-units-display` and return exact SHA-tied evidence to `workflow-orchestrator` (never edit `PROGRESS.md` or `feature_list.json` inside the worktree).
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `weather-metric-units-display` scope (`WIP=1`: `app/src/main/res/values/strings.xml` + `7/72` `MmWeatherInfoKt.*.png` snapshots only; zero Kotlin edits, zero visual asset additions), minimizes accepted complexity, and respects `CONSTRAINTS.md`.
-- [ ] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (`°C` with U+00B0 and no space on temperatures & `FavoriteItem`, `hPa` on pressure, `mm` on 1h/3h rain, `No recent rain` unitless, and `high_temp_notif_content` parity).
-- [ ] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants, Security (`android-intent-security`), and `design-system-governance` checks pass.
-- [ ] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`) and `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`72/72` passing; visually inspect refreshed `MmWeatherInfo` `Light_Mode`, `Dark_Mode`, `Large_Font_Accessibility_FONT_2_0f`, `RTL_Layout_ar`, and `Dynamic_Palettes` snapshots for legibility and zero clipping) pass on JDK 21; pure JVM test budget respected (`0` new `@Test` methods; `CityForecastUiMapperTest` green).
-- [ ] On an active emulator (`UI Involved: yes`), visually verify rendered metric units (`°C`, `hPa`, `mm` / `No recent rain`) on `CityWeatherScreen`, `FavoritesScreen` (`FavoriteItem` showing `%s°C`), and `FavoritesDetailScreen`, and confirm Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) pass across all three screens (or record Level 4 as `SKIPPED (headless)` if no emulator is attached).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/weather-metric-units-display/validator/validation-report.md`.
+- [x] Implementation stays strictly within `weather-metric-units-display` scope (`WIP=1`: `app/src/main/res/values/strings.xml` + `7/72` `MmWeatherInfoKt.*.png` snapshots only; zero Kotlin edits, zero visual asset additions), minimizes accepted complexity, and respects `CONSTRAINTS.md`.
+- [x] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (`°C` with U+00B0 and no space on temperatures & `FavoriteItem`, `hPa` on pressure, `mm` on 1h/3h rain, `No recent rain` unitless, and `high_temp_notif_content` parity).
+- [x] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants, Security (`android-intent-security`), and `design-system-governance` checks pass.
+- [x] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`) and `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`72/72` passing; visually inspect refreshed `MmWeatherInfo` `Light_Mode`, `Dark_Mode`, `Large_Font_Accessibility_FONT_2_0f`, `RTL_Layout_ar`, and `Dynamic_Palettes` snapshots for legibility and zero clipping) pass on JDK 21; pure JVM test budget respected (`0` new `@Test` methods; `CityForecastUiMapperTest` green).
+- [x] On an active emulator (`UI Involved: yes`), visually verify rendered metric units (`°C`, `hPa`, `mm` / `No recent rain`) on `CityWeatherScreen`, `FavoritesScreen` (`FavoriteItem` showing `%s°C`), and `FavoritesDetailScreen`, and confirm Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) pass across all three screens (or record Level 4 as `SKIPPED (headless)` if no emulator is attached).
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/weather-metric-units-display/validator/validation-report.md`.
