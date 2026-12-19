@@ -65,3 +65,16 @@ N/A — 0 unit tests added/modified (`testing-setup` §2 & §3.2; translation pa
 | `FavoritesScreen` (`DashboardScreens.Favorites`, `"Ciutats Favorites"`, `"Girona"`, Catalan `ca`) | `PASS` | `PASS` | `0` crashes; 4A `PID 26324 -> 26324`; 4B `PID 26324 -> killed=true -> 26704`; restored `"Ciutats Favorites"`, `"Girona"`, `"10,3°C"`/`"10,9°C"`, `"Elimina Girona de favorites"`. |
 | `FavoritesDetailScreen` (`DashboardScreens.CityForecast("Girona")`, Catalan `ca`) | `PASS` | `PASS` | `0` crashes; 4A `PID 26704 -> 26704`; 4B `PID 26704 -> killed=true -> 26983`; restored `"Temps de la ciutat"`, `"Enrere"`, `"Girona"`, `"Temperatura: 10,9°C"`, `"Màx: 12,3°C"`, `"Mín: 9,3°C"`, `"Pressió: 1008 hPa"`, `"Sense pluja recent"`. |
 | Default English Fallback (`--locales ""` on `FavoritesDetailScreen`) | `N/A (Locale toggle)` | `N/A (Locale toggle)` | `android layout` confirmed immediate fallback to `"City weather"`, `"Back"`, `"Temperature: 10,9°C"`, `"Pressure: 1008 hPa"`, `"No recent rain"`. Hygiene reset verified: `always_finish_activities=0 | Night mode: no`. |
+
+---
+
+## PR Review Round #1 Validation (Fast Path — SHA `e8068e0`, consolidated @ `1b2c932`)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]` | **Verdict**: `accept` | **Mode**: `Fast Path`
+
+- **Finding Resolved (`pr-review.md` Round #1)**: `FavoritesDetailViewModel` now caches `lastLoadedCity` and `lastMappedLocale` in memory and re-maps `DetailContent.Success` inside `onStart()` whenever `Locale.getDefault() != lastMappedLocale`, without issuing a redundant `loadCityWeatherByNameUseCase` call.
+- **Verification**:
+  - `static-audit.mjs --base feature/catalan-i18n-localization`: `PASS` (`0` blockers, `2` files, `0` new `@Test` methods; `3` false-positive `MODEL_DEFAULT_PARAM` warnings on ViewModel properties/call site inspected and cleared).
+  - `:app:testPreDebugUnitTest --tests "...FavoritesDetailViewModelTest" --rerun-tasks` (`jbr-21.0.11`): `3/3` passed (`"40.0"` -> `"40,0"` on `Locale.US` -> `ca-ES` switch with `loadCityByNameCalls.size == 1`, `Locale.setDefault` restored in `finally`).
+  - `lint-results-preDebug.xml`: `0` issues on `FavoritesDetailViewModel.kt` / `FavoritesDetailViewModelTest.kt`.
+  - Roborazzi (`72/72`) & Level 4 Emulator Probes (4A/4B): carried forward from `d07ecdb` (`bd0bcce`).
