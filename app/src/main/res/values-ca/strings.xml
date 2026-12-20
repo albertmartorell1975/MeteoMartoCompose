@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="login">Inicia sessió</string>
+    <string name="login_call_to_action">Ja tens un compte? Inicia sessió</string>
+    <string name="label_email_text_field">Correu electrònic</string>
+    <string name="label_password_text_field">Contrasenya</string>
+    <string name="placeholder_email_text_field">Escriu el teu correu electrònic</string>
+    <string name="placeholder_password_text_field">Una contrasenya segura</string>
+    <string name="login_title">Benvingut a Meteo Marto</string>
+    <string name="visibility_password">Mostra o amaga la contrasenya</string>
+    <string name="sign_up_title">Crea un compte nou</string>
+    <string name="sign_up">Registra\'t</string>
+    <string name="sign_up_call_to_action">Crea un compte nou</string>
+    <string name="city_tab">Ciutat</string>
+    <string name="favorite_tab">Favorites</string>
+    <string name="weather_warnings_tab">Avisos meteorològics</string>
+    <string name="action_login_snack_bar">Accepta</string>
+    <string name="location_request_title">Cal activar el GPS</string>
+    <string name="location_request_explanation">Per conèixer la previsió de la ciutat, cal tenir el GPS activat</string>
+    <string name="location_request_action">Accepta</string>
+    <string name="location_request_cancel">Cancel·la</string>
+    <string name="location_rationale_title">Cal el permís d\'ubicació</string>
+    <string name="location_rationale_explanation">El permís d\'ubicació és necessari per oferir la previsió de la teva zona. Activa\'l a la configuració de l\'aplicació.</string>
+    <string name="notification_rationale_title">Cal el permís de notificacions</string>
+    <string name="notification_rationale_explanation">El permís de notificacions és necessari per avisar-te d\'altes temperatures. Activa\'l a la configuració de l\'aplicació.</string>
+    <string name="generic_rationale_title">Calen permisos</string>
+    <string name="generic_rationale_explanation">Els permisos d\'ubicació i notificacions són necessaris perquè l\'aplicació funcioni correctament. Activa\'ls a la configuració de l\'aplicació.</string>
+    <string name="permissions_rationale_action">Obre la configuració</string>
+    <string name="location_rationale_action">Accepta</string>
+    <string name="location_rationale_cancel">Cancel·la</string>
+    <string name="city_current_temperature">Temperatura: %s°C</string>
+    <string name="city_min_temperature">Mín: %s°C</string>
+    <string name="city_max_temperature">Màx: %s°C</string>
+    <string name="city_pressure">Pressió: %s hPa</string>
+    <string name="city_rain_last_hour">Pluja última hora: %s mm</string>
+    <string name="city_rain_last_3_hours">Pluja últimes 3 hores: %s mm</string>
+    <string name="city_rain_none">Sense pluja recent</string>
+    <string name="add_to_favorites">Afegeix a favorites</string>
+    <string name="remove_from_favorites">Elimina de favorites</string>
+    <string name="forecast_error_title">No s\'ha pogut obtenir la previsió de la ciutat</string>
+    <string name="no_favorites_cities">No hi ha cap ciutat afegida com a \'Favorita\'</string>
+    <string name="no_favorites_cities_description">Toca el botó del cor a la previsió d\'una ciutat per desar-la aquí.</string>
+    <string name="favorite_item_temperature">%s°C</string>
+    <string name="delete_favorite_city_content_description">Elimina %1$s de favorites</string>
+    <string name="weather_not_available">Informació meteorològica no disponible</string>
+    <string name="update_forecast">Actualitza la previsió</string>
+    <string name="delete_favority_city_title">Desmarca la ciutat com a favorita</string>
+    <string name="delete_favority_city_explanation">Segur que vols desmarcar %1$s com a favorita?</string>
+    <string name="delete_favority_city_action">Desmarca</string>
+    <string name="delete_favority_city_cancel">Cancel·la</string>
+    <string name="train_again">Torna-ho a provar</string>
+    <string name="logout_title">Tanca la sessió</string>
+    <string name="logout_explanation">Segur que vols tancar la sessió?</string>
+    <string name="logout_accept">Continua</string>
+    <string name="logout_cancel">Cancel·la</string>
+    <string name="city_weather_detail">Temps de la ciutat</string>
+    <string name="favorite_top_bar_title">Ciutats Favorites</string>
+    <string name="back">Enrere</string>
+
+    <!-- Error States -->
+    <string name="error_connectivity">Error de connexió</string>
+    <string name="error_timeout">S\'ha esgotat el temps de connexió. Torna-ho a provar.</string>
+    <string name="error_unauthorized">Sol·licitud no autoritzada. Revisa la teva sessió.</string>
+    <string name="error_serialization">Format de resposta inesperat del servidor.</string>
+    <string name="error_server">Error del servidor</string>
+    <string name="error_invalid_credentials">Correu electrònic o contrasenya incorrectes</string>
+    <string name="error_weak_password">La contrasenya és massa feble.</string>
+    <string name="error_email_already_in_use">Aquest correu electrònic ja està en ús.</string>
+    <string name="error_user_not_found">No s\'ha trobat cap compte amb aquestes credencials.</string>
+    <string name="error_session_expired">La teva sessió ha caducat. Torna a iniciar sessió.</string>
+    <string name="error_auth_unknown">Error d\'autenticació. Torna-ho a provar.</string>
+    <string name="error_location_permission_denied">Cal el permís d\'ubicació per obtenir la previsió.</string>
+    <string name="error_location_disabled">Els serveis d\'ubicació estan desactivats.</string>
+    <string name="error_location_unavailable">No s\'ha pogut determinar la teva ubicació actual.</string>
+    <string name="error_city_not_found">No s\'han trobat dades meteorològiques de la ciutat.</string>
+    <string name="error_database">Error d\'emmagatzematge local. Torna-ho a provar.</string>
+    <string name="error_unknown">Error desconegut</string>
+
+    <!-- High Temperature Notification -->
+    <string name="high_temp_notif_channel_name">Avisos de MeteoMarto</string>
+    <string name="high_temp_notif_channel_description">Notificacions d\'avisos per altes temperatures</string>
+    <string name="high_temp_notif_title">Alerta d\'alta temperatura!</string>
+    <string name="high_temp_notif_content">La temperatura actual és de %.1f°C i supera el llindar.</string>
+    <string name="accept_warning">Entesos</string>
+    <string name="close_high_temp_alert">Tanca l\'alerta</string>
+    <string name="high_temp_alert_icon_description">Icona d\'avís d\'alta temperatura</string>
+    <string name="weather_icon_description">Icona de les condicions meteorològiques</string>
+
+    <string name="error_invalid_email">Format de correu electrònic no vàlid</string>
+    <string name="error_invalid_password">La contrasenya és massa curta</string>
+    <string name="retry_action">Torna-ho a provar</string>
+    <string name="loading_content_description">Carregant</string>
+    <string name="offline_cached_last_updated">Sense connexió · Última actualització: %1$s</string>
+    <string name="offline_cached_banner">Sense connexió · Mostrant previsió en memòria cau</string>
+</resources>

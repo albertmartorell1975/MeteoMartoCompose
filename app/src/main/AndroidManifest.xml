@@ -15,10 +15,11 @@
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/meteo_marto"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:roundIcon="@mipmap/meteo_marto"
         android:supportsRtl="true"
         android:theme="@style/Theme.MeteoMartoCompose"
-        tools:targetApi="31">
+        tools:targetApi="33">
         <activity
             android:name=".MainActivity"
             android:exported="true"

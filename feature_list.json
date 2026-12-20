@@ -344,11 +344,11 @@
       "offline-cached-forecast-staleness",
       "weather-metric-units-display"
     ],
-    "status": "not_started",
+    "status": "accepted",
     "require_review_after": "planner",
-    "complexity": null,
-    "pr": null,
-    "last_verified_sha": null
+    "complexity": "low",
+    "pr": 50,
+    "last_verified_sha": "5d285f0"
   },
   {
     "id": "codebase-simplification-anti-overengineering",

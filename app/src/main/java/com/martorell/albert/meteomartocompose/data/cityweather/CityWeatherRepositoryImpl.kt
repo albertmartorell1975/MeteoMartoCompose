@@ -9,6 +9,7 @@ import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDoma
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import kotlinx.coroutines.flow.Flow
+import java.util.Locale
 import javax.inject.Inject
 
 class CityWeatherRepositoryImpl @Inject constructor(
@@ -24,9 +25,15 @@ class CityWeatherRepositoryImpl @Inject constructor(
         latitude: String,
         longitude: String
     ): Result<Unit, DomainError> = safeCall(mapper = errorMapper::map) {
+        val lang = if (Locale.getDefault().language.equals(CATALAN_LANG, ignoreCase = true)) {
+            CATALAN_LANG
+        } else {
+            DEFAULT_LANG
+        }
         val cityServer = cityWeatherServerDataSource.getWeather(
             lat = latitude,
-            lon = longitude
+            lon = longitude,
+            lang = lang,
         )
 
         cityWeatherLocalDataSource.refreshCity(cityServer)
@@ -49,5 +56,10 @@ class CityWeatherRepositoryImpl @Inject constructor(
 
     override suspend fun updateAlertStatus(name: String, isNotified: Boolean) {
         cityWeatherLocalDataSource.updateAlertStatus(name, isNotified)
+    }
+
+    private companion object {
+        const val CATALAN_LANG = "ca"
+        const val DEFAULT_LANG = "en"
     }
 }

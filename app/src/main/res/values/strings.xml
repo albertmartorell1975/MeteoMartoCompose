@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">MeteoMartoCompose</string>
+    <string name="app_name" translatable="false">MeteoMartoCompose</string>
     <string name="login">Login</string>
     <string name="login_call_to_action">Already have an account? Login</string>
     <string name="label_email_text_field">Email</string>
@@ -55,7 +55,7 @@
     <string name="logout_cancel">Cancel</string>
     <string name="city_weather_detail">City weather</string>
     <string name="favorite_top_bar_title">Favorite Cities</string>
-    <string name="city_top_bar_title">Meteo Marto</string>
+    <string name="city_top_bar_title" translatable="false">Meteo Marto</string>
     <string name="back">Back</string>
 
     <!-- Error States -->
