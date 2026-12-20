@@ -78,3 +78,17 @@ N/A — 0 unit tests added/modified (`testing-setup` §2 & §3.2; translation pa
   - `:app:testPreDebugUnitTest --tests "...FavoritesDetailViewModelTest" --rerun-tasks` (`jbr-21.0.11`): `3/3` passed (`"40.0"` -> `"40,0"` on `Locale.US` -> `ca-ES` switch with `loadCityByNameCalls.size == 1`, `Locale.setDefault` restored in `finally`).
   - `lint-results-preDebug.xml`: `0` issues on `FavoritesDetailViewModel.kt` / `FavoritesDetailViewModelTest.kt`.
   - Roborazzi (`72/72`) & Level 4 Emulator Probes (4A/4B): carried forward from `d07ecdb` (`bd0bcce`).
+
+---
+
+## PR Review Round #2 Validation (Fast Path + Mandatory PITest — SHA `e2f2b8f`, consolidated @ `5d285f0`)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]` | **Verdict**: `accept` | **Mode**: `Fast Path`
+
+- **Finding Resolved (`pr-review.md` Round #2)**: Added `@Query("lang") lang: String` to `CityWeatherServerDataSource.getWeather`, normalized `Locale.getDefault().language` to `"ca"` / `"en"` in `CityWeatherRepositoryImpl.loadCityCurrentWeather` (matching `locales_config.xml`), and updated `CityWeatherServerDataSourceTest` (`2/2` tests asserting `lang=ca` / `lang=en`).
+- **Verification**:
+  - `static-audit.mjs --base feature/catalan-i18n-localization`: `PASS` (`0` blockers, `0` warnings, `3` files, `0` new `@Test` methods).
+  - Mandatory `:data:pitest` (`-Ppitest.enabled=true`, `CityWeatherServerDataSource*`, `jbr-21.0.11`): `Executed` (`BUILD SUCCESSFUL`, `0` mutation units — Retrofit `interface`).
+  - `:data:test --rerun-tasks` (`jbr-21.0.11`): `BUILD SUCCESSFUL` (`10/10` tasks).
+  - `lint-results-preDebug.xml`: `0` issues on touched files.
+  - Roborazzi (`72/72`) & Level 4 Emulator Probes (4A/4B): carried forward from `d07ecdb` (`bd0bcce`).
