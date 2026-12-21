@@ -5,8 +5,8 @@
 - Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system` @ `c0fbe59`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `cleanup-dead-code-and-unused-resources` (`accepted` on `feature/cleanup-dead-code-and-unused-resources` @ `80be5a1`; awaiting PR review & merge into `feature/MM-02-design-system`)
-- Open PRs / blockers: `cleanup-dead-code-and-unused-resources` PR pending merge vs `feature/MM-02-design-system` (blocks Slice 2 `simplify-di-usecases-and-data-contracts` until merged)
+- Active / next ready feature: `cleanup-dead-code-and-unused-resources` (`accepted` on `feature/cleanup-dead-code-and-unused-resources` @ `80be5a1`; PR #51 open vs `feature/MM-02-design-system`)
+- Open PRs / blockers: `cleanup-dead-code-and-unused-resources` PR #51 open vs `feature/MM-02-design-system` (blocks Slice 2 `simplify-di-usecases-and-data-contracts` until merged)
 - Last verified: `2026-12-21 @ 80be5a1`
 
 ## Active Handoff
@@ -19,7 +19,7 @@
 
 | Date | Feature | Status / PR | SHA | Key Summary |
 | :--- | :--- | :--- | :--- | :--- |
-| `2026-12-21` | `cleanup-dead-code-and-unused-resources` | `accepted` | `80be5a1` | Deleted legacy `ui/theme/*`, 13 obsolete `ic_launcher*` assets, 3 dead `Extensions.kt` helpers, unused `MmSnackbar(...)`, 3 unused EN/CA strings, and 7 legacy colors; trimmed forbidden-zone KDocs (`+5/-442` lines, `72/72` Roborazzi unchanged, `0` blockers). |
+| `2026-12-21` | `cleanup-dead-code-and-unused-resources` | `accepted (PR #51)` | `80be5a1` | Deleted legacy `ui/theme/*`, 13 obsolete `ic_launcher*` assets, 3 dead `Extensions.kt` helpers, unused `MmSnackbar(...)`, 3 unused EN/CA strings, and 7 legacy colors; trimmed forbidden-zone KDocs (`+5/-442` lines, `72/72` Roborazzi unchanged, `0` blockers). |
 | `2026-12-20` | `catalan-i18n-localization` | `merged (PR #50)` | `c0fbe59` | Added `values-ca/strings.xml` (`87/87` Catalan keys incl. `"Ciutats Favorites"`), `translatable="false"` on brand/config strings, Android 13+ `locales_config.xml`, Round #1 `FavoritesDetailViewModel` locale re-format + `SKILL.md` CodeRabbit post-push rule, and Round #2 OpenWeather `@Query("lang")` (`ca`/`en`). |
 | `2026-12-18` | `weather-metric-units-display` | `merged (PR #49)` | `9be9ca5` | Appended metric units (`°C` with `U+00B0`, `hPa`, `mm`) to 7 telemetry strings in `strings.xml`, regenerated `7/72` `MmWeatherInfoKt.*.png` Roborazzi snapshots, and verified `72/72` Roborazzi, `@compiler`, and live API 37 Probes 4A/4B across `FavoritesScreen`, `FavoritesDetailScreen`, and `CityWeatherScreen`. |
 | `2026-12-18` | `offline-cached-forecast-staleness` | `merged (PR #48)` | `e4ff17b` | Persisted OpenWeather `dt` via Room `v4 -> v5` (`MIGRATION_4_5` + `5.json`), added `NetworkMonitor`/`ObserveNetworkConnectivityUseCase`, cached-city offline fallback on `CityWeatherViewModel`, passive connectivity staleness on `FavoritesDetailViewModel`, `MmOfflineBanner` (`72/72` Roborazzi, 3/3 PITest, live API 37 Probes 4A/4B), and PR #48 Round #1 fixes (`onCapabilitiesChanged`, `close()`, `permissionsGranted = true`). |
