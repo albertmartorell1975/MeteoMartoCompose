@@ -6,7 +6,7 @@
 * **`id`:** `cleanup-dead-code-and-unused-resources`
 * **`area`:** `codebase-simplification` (Slice 1 of 3 split from `codebase-simplification-anti-overengineering`)
 * **`depends_on`:** `["auth-textfield-error-stability", "forecast-atmospheric-backdrop-unification", "catalan-i18n-localization"]`
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `low` — Isolated dead-code, unused-resource, and forbidden-zone KDoc cleanup inside `:app` with zero DI graph, ViewModel, persistence, navigation, or visual behavior changes (`UI Involved: no`, Fast Path eligible).
 * **Execution Model Guidance (Stages 2–5):** Safe to switch the active chat model to a fast/`Medium` model before approving Stages 2–5 (Fast Path eligible; zero new reactive state, concurrency, Room schema, or UI layout logic).
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -122,25 +122,25 @@ No persistence changes required (Room database v5 schema, DAOs, entities, and mi
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md` and `CONSTRAINTS.md`; verify `UserPreferencesImpl.kt`, `res/drawable/ic_launcher_foreground.xml`, `res/mipmap-mdpi/meteo_marto.webp`, `values/colors.xml` `splash_background`, `previewAsyncImageCoil`, `MmSnackbarHost`, `showMmSnackbar`, and `TestMeteoMartoApp.kt` are preserved intact.
-- [ ] **Legacy Theme & Obsolete Resource Deletion (`:app`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md` and `CONSTRAINTS.md`; verify `UserPreferencesImpl.kt`, `res/drawable/ic_launcher_foreground.xml`, `res/mipmap-mdpi/meteo_marto.webp`, `values/colors.xml` `splash_background`, `previewAsyncImageCoil`, `MmSnackbarHost`, `showMmSnackbar`, and `TestMeteoMartoApp.kt` are preserved intact.
+- [x] **Legacy Theme & Obsolete Resource Deletion (`:app`):**
   - Delete `ui/theme/Color.kt`, `ui/theme/Theme.kt`, and `ui/theme/Type.kt`.
   - Delete `res/drawable/ic_launcher_background.xml`, `res/mipmap-anydpi/ic_launcher.xml`, `res/mipmap-anydpi/ic_launcher_round.xml`, and `res/mipmap-{hdpi,mdpi,xhdpi,xxhdpi,xxxhdpi}/ic_launcher*.webp`.
   - Remove `weather_warnings_tab`, `location_rationale_action`, and `train_again` from both `res/values/strings.xml` and `res/values-ca/strings.xml`.
   - Remove `purple_200`, `purple_500`, `purple_700`, `teal_200`, `teal_700`, `black`, and `white` from `res/values/colors.xml` (keeping `splash_background`).
-- [ ] **Dead Code & Unused Composable Removal (`:app`):**
+- [x] **Dead Code & Unused Composable Removal (`:app`):**
   - In `utils/Extensions.kt`: delete `Context.MeteoMartoApp`, `Double.fahrenheitToCelsius()`, `NavBackStackEntry.sharedViewModel`, and their unused imports; replace the 46-line KDoc on `previewAsyncImageCoil` with a concise `//` comment.
   - In `ui/designsystem/components/MmSnackbar.kt`: delete unused `fun MmSnackbar(...)` (L19–55) and newly unused imports (`LaunchedEffect`, `getValue`, `rememberUpdatedState`); keep `MmSnackbarHost`, `showMmSnackbar`, `MmSnackbarSample`, `MmSnackbarPreview`, and `MmSnackbarPalettesPreview` intact.
-- [ ] **Forbidden-Zone KDoc Cleanup (`:app`):**
+- [x] **Forbidden-Zone KDoc Cleanup (`:app`):**
   - `framework/worker/WorkScheduler.kt`: delete KDoc on `private fun observeIntervalAndSchedule()` and `private fun observeThresholdAndTrigger()`, and fix the stale `"Navigation 3 pattern"` inline comment on L88.
   - `utils/AndroidAppLogger.kt`: delete redundant `override` KDocs on `debug` and `error`.
   - `data/error/AndroidErrorMapper.kt`: delete redundant `override` KDoc on `map`.
   - `ui/MeteoMartoComposeLayout.kt`: trim verbose 12-line tutorial KDoc to concise 1–2 line contract KDoc.
   - `app/src/test/java/com/martorell/albert/meteomartocompose/TestMeteoMartoApp.kt`: convert KDoc (L5–8) to `//` comment(s).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: **0 new `@Test` methods** (`0 tests` across all layers — pure dead-code/resource/KDoc removal with zero new branching or transformation logic).
   - *Existing Verification Suites*: Confirm existing pure JVM unit tests (`testPreDebugUnitTest`, including `DesignSystemResourcesTest` and `WeatherThemePaletteTest`) and `72/72` Roborazzi Design System golden snapshots pass without modifying any snapshots.
-- [ ] **Static Audit & Compiler Self-Verification:**
+- [x] **Static Audit & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/cleanup-dead-code-and-unused-resources` (0 blockers).
   - Run `./gradlew assemblePreDebug` (full APK, resources, Manifest, and Hilt graph).
   - Run `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21; 0 failures, 0 Lint warnings on modified hunks).
@@ -149,9 +149,9 @@ No persistence changes required (Room database v5 schema, DAOs, entities, and mi
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `cleanup-dead-code-and-unused-resources` scope (`WIP=1`), touches zero `:domain`/`:usecases`/`:data` files and zero `UserPreferencesImpl.kt` / DI / ViewModel / Room files, and respects `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (Scenarios 1–3) are satisfied with verified preservation of `ic_launcher_foreground.xml`, `meteo_marto.webp`, `splash_background`, `previewAsyncImageCoil`, `MmSnackbarHost`/`showMmSnackbar`, and `TestMeteoMartoApp.kt`.
-- [ ] `static-audit.mjs` passes with zero blockers (`FORBIDDEN_KDOC_TEST`, Lint XML on modified hunks, etc.); KDoc accuracy/anti-bloat and scope discipline pass.
-- [ ] `@compiler` verification evidence (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`) and `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`72/72` snapshots unchanged) are verified against the reviewed commit SHA (`0` new `@Test`s added).
-- [ ] Level 4 Runtime Probes recorded as `N/A (Fast Path)` (`complexity == "low"` with `UI Involved: no`).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/cleanup-dead-code-and-unused-resources/validator/validation-report.md`.
+- [x] Implementation stays strictly within `cleanup-dead-code-and-unused-resources` scope (`WIP=1`), touches zero `:domain`/`:usecases`/`:data` files and zero `UserPreferencesImpl.kt` / DI / ViewModel / Room files, and respects `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (Scenarios 1–3) are satisfied with verified preservation of `ic_launcher_foreground.xml`, `meteo_marto.webp`, `splash_background`, `previewAsyncImageCoil`, `MmSnackbarHost`/`showMmSnackbar`, and `TestMeteoMartoApp.kt`.
+- [x] `static-audit.mjs` passes with zero blockers (`FORBIDDEN_KDOC_TEST`, Lint XML on modified hunks, etc.); KDoc accuracy/anti-bloat and scope discipline pass.
+- [x] `@compiler` verification evidence (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`) and `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`72/72` snapshots unchanged) are verified against the reviewed commit SHA (`0` new `@Test`s added).
+- [x] Level 4 Runtime Probes recorded as `N/A (Fast Path)` (`complexity == "low"` with `UI Involved: no`).
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/cleanup-dead-code-and-unused-resources/validator/validation-report.md`.
