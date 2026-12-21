@@ -29,9 +29,6 @@ import javax.inject.Inject
  */
 class AndroidErrorMapper @Inject constructor() : ErrorMapper {
 
-    /**
-     * Maps [throwable] to a typed [DomainError] by inspecting its cycle-guarded cause chain.
-     */
     override fun map(throwable: Throwable): DomainError {
         val chain = collectCauseChain(throwable)
 

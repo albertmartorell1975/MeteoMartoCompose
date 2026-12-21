@@ -13,7 +13,6 @@
     <string name="sign_up_call_to_action">Create a new user</string>
     <string name="city_tab">City</string>
     <string name="favorite_tab">Favorites</string>
-    <string name="weather_warnings_tab">Weather warnings</string>
     <string name="action_login_snack_bar">Accept</string>
     <string name="location_request_title">GPS is Required</string>
     <string name="location_request_explanation">To know the city forecast, GPS must be enabled</string>
@@ -26,7 +25,6 @@
     <string name="generic_rationale_title">Permissions Required</string>
     <string name="generic_rationale_explanation">Location and Notification permissions are required for the app to function correctly. Please enable them in app settings.</string>
     <string name="permissions_rationale_action">Open Settings</string>
-    <string name="location_rationale_action">Accept</string>
     <string name="location_rationale_cancel">Cancel</string>
     <string name="city_current_temperature">Temperature: %s°C</string>
     <string name="city_min_temperature">Min: %s°C</string>
@@ -48,7 +46,6 @@
     <string name="delete_favority_city_explanation">Are you sure you want to unmark %1$s as favorite?</string>
     <string name="delete_favority_city_action">Unmark</string>
     <string name="delete_favority_city_cancel">Cancel</string>
-    <string name="train_again">Try it again</string>
     <string name="logout_title">Log out</string>
     <string name="logout_explanation">Are you sure to want to log out?</string>
     <string name="logout_accept">Continue</string>

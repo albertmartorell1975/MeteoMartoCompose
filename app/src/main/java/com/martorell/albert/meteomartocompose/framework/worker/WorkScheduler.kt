@@ -65,10 +65,6 @@ class WorkScheduler @Inject constructor(
         }
     }
 
-    /**
-     * Subscribes to Remote Config updates for the weather check interval.
-     * When the interval changes in the cloud, the WorkManager task is automatically updated (Resiliency).
-     */
     private fun observeIntervalAndSchedule() {
         scope.launch {
             remoteConfigRepository.getWeatherCheckInterval()
@@ -85,7 +81,7 @@ class WorkScheduler @Inject constructor(
                     ).setConstraints(constraints)
                         .build()
 
-                    // UPDATE policy allows refreshing the interval without losing current progress (Navigation 3 pattern).
+                    // UPDATE policy refreshes the interval without losing scheduled work progress.
                     WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                         TemperatureCheckWorker.WORK_NAME,
                         ExistingPeriodicWorkPolicy.UPDATE,
@@ -95,10 +91,6 @@ class WorkScheduler @Inject constructor(
         }
     }
 
-    /**
-     * Observes the temperature threshold and triggers an immediate check when it changes on Firebase
-     * Ideal for testing reactive notifications from Firebase.
-     */
     private fun observeThresholdAndTrigger() {
         Log.d(TAG, "[WorkScheduler] Subscribing to Threshold changes...")
         scope.launch {

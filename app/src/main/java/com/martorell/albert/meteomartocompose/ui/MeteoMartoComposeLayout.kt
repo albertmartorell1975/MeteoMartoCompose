@@ -10,16 +10,8 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBase
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 
 /**
- * This is the entry point for our app's visual structure.
- *
- * Think of this as a "wrapper" or a "container" that sets the rules for how everything
- * inside it should look. It does two main things:
- * 1. It applies the **MeteoMartoTheme**, which contains our custom colors, spaces, and fonts.
- * 2. It handles **dynamic scaling** (like zoom), so if the user wants larger text,
- *    this layout ensures every component inside it grows correctly.
- *
- * @param fontScale The "zoom level" for the app (1.0 is normal size).
- * @param content The actual UI parts (like screens or buttons) that will be placed inside this wrapper.
+ * Root app layout wrapper applying MeteoMartoTheme with DayBaselinePalette and the requested
+ * fontScale over a full-screen background surface.
  */
 @Composable
 fun MeteoMartoComposeLayout(
