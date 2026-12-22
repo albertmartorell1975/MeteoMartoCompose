@@ -351,12 +351,51 @@
     "last_verified_sha": "5d285f0"
   },
   {
-    "id": "codebase-simplification-anti-overengineering",
-    "title": "Audit and simplify codebase to eliminate pre-existing over-engineering and dead code",
+    "id": "cleanup-dead-code-and-unused-resources",
+    "title": "Remove unreferenced legacy theme, dead helpers, unused resources, and forbidden-zone KDoc bloat",
     "depends_on": [
       "auth-textfield-error-stability",
       "forecast-atmospheric-backdrop-unification",
       "catalan-i18n-localization"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "low",
+    "pr": 51,
+    "last_verified_sha": "80be5a1"
+  },
+  {
+    "id": "simplify-di-usecases-and-data-contracts",
+    "title": "Eliminate dead UseCase/DAO/DataSource methods and collapse trivial Interactors, Hilt modules, and single-impl SavedState stores",
+    "depends_on": [
+      "cleanup-dead-code-and-unused-resources"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": "medium",
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "simplify-auth-ui-and-speculative-scaling",
+    "title": "Consolidate duplicated Login/SignUp form UI and remove unwired fontScale/UserPreferences/DataStore stack",
+    "depends_on": [
+      "simplify-di-usecases-and-data-contracts"
+    ],
+    "status": "not_started",
+    "require_review_after": "planner",
+    "complexity": "medium",
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "forecast-ux-and-screen-transitions",
+    "title": "Eliminate unnecessary forecast scroll, extend update-forecast loading overlay over top bar, and add screen transition animations",
+    "depends_on": [
+      "simplify-auth-ui-and-speculative-scaling"
     ],
     "status": "not_started",
     "require_review_after": "planner",

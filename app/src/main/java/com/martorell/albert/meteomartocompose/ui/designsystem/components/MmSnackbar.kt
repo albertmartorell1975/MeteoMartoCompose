@@ -10,49 +10,8 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
-
-/**
- * Declarative side-effect helper that displays a snackbar in [hostState] whenever [message],
- * [actionLabel], or [key] changes, and dispatches the resulting user interaction callback.
- *
- * @param hostState `SnackbarHostState` coordinating queued snackbars.
- * @param message Text message displayed inside the snackbar.
- * @param actionLabel Optional action button label.
- * @param duration Display duration before automatic dismissal.
- * @param onActionPerformed Callback invoked when the user taps the snackbar action.
- * @param onDismissed Callback invoked when the snackbar is dismissed without action.
- * @param key Additional effect keys that trigger re-displaying the snackbar when changed.
- */
-@Composable
-fun MmSnackbar(
-    hostState: SnackbarHostState,
-    message: String,
-    actionLabel: String? = null,
-    duration: SnackbarDuration = SnackbarDuration.Short,
-    onActionPerformed: () -> Unit = {},
-    onDismissed: () -> Unit = {},
-    vararg key: Any,
-) {
-    val currentOnActionPerformed by rememberUpdatedState(onActionPerformed)
-    val currentOnDismissed by rememberUpdatedState(onDismissed)
-
-    LaunchedEffect(message, actionLabel, *key) {
-        val result = hostState.showMmSnackbar(
-            message = message,
-            actionLabel = actionLabel,
-            duration = duration,
-        )
-        when (result) {
-            SnackbarResult.ActionPerformed -> currentOnActionPerformed()
-            SnackbarResult.Dismissed -> currentOnDismissed()
-        }
-    }
-}
 
 /**
  * Themed Material 3 `SnackbarHost` using high-contrast inverted surface tokens and
