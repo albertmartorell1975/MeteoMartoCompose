@@ -6,7 +6,7 @@
 * **`id`:** `simplify-auth-ui-and-speculative-scaling`
 * **`area`:** `ui-auth / design-system / di / dependencies`
 * **`depends_on`:** `["simplify-di-usecases-and-data-contracts"]` *(accepted & merged via PR #52 @ `e08834f`)*
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Bounded cross-module cleanup/deduplication touching `:data` + `:app` (13 human-reviewed code/build files: 4 deletions, 9 edits, net ~-280 LOC) across Auth Compose screens, root `Navigation`/`DesignSystem` theme plumbing, Hilt DI, and Gradle dependencies, requiring full `72/72` Roborazzi verification and Level 4 emulator probes (`UI Involved: yes`; **not** Fast Path eligible).
 * **Execution Model Guidance (Stages 2–5):** Keep **`High`** throughout Block 2 (`Implementer ⇄ Validator`), or enable optional 3-Block mode (`require_review_after: ["planner", "implementer"]`) to run Implementer on `Medium` and switch back to **`High`** for full Level 1–4 Validation.
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -164,30 +164,30 @@ No API changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `compose-modifier-and-layout-style`, `compose-state-hoisting`, `hilt`, and `dependency-manager`. Confirm zero edits to `LoginViewModel.kt`, `SignUpViewModel.kt`, `SavedStateAuthEmailDraftStore.kt`, `strings.xml`, `MeteoMartoDatabase`, `app/schemas/`, or `app/src/test/snapshots/`.
-- [ ] **Domain (`:domain`) & UseCase (`:usecases`):** No changes required.
-- [ ] **Data (`:data`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `compose-modifier-and-layout-style`, `compose-state-hoisting`, `hilt`, and `dependency-manager`. Confirm zero edits to `LoginViewModel.kt`, `SignUpViewModel.kt`, `SavedStateAuthEmailDraftStore.kt`, `strings.xml`, `MeteoMartoDatabase`, `app/schemas/`, or `app/src/test/snapshots/`.
+- [x] **Domain (`:domain`) & UseCase (`:usecases`):** No changes required.
+- [x] **Data (`:data`):**
   - Delete `data/src/main/java/com/martorell/albert/meteomartocompose/data/preferences/UserPreferences.kt` (and remove empty `preferences/` directory if left behind).
-- [ ] **Framework, DI & Build Dependencies (`:app` & `gradle/`):**
+- [x] **Framework, DI & Build Dependencies (`:app` & `gradle/`):**
   - Delete `app/src/main/java/com/martorell/albert/meteomartocompose/framework/preferences/UserPreferencesImpl.kt` (and remove empty `preferences/` directory if left behind).
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/di/AppBindingModule.kt`: remove `bindUserPreferences` and the `UserPreferences` / `UserPreferencesImpl` imports.
   - Edit `app/build.gradle.kts`: remove `implementation(libs.androidx.datastore.preferences)`.
   - Edit `gradle/libs.versions.toml`: remove `androidx-datastore = "1.2.1"` (plus its preceding comment) and `androidx-datastore-preferences = { ... }`.
-- [ ] **Design System & Root Navigation Plumbing (`:app`):**
+- [x] **Design System & Root Navigation Plumbing (`:app`):**
   - Delete `app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/foundation/FndDesignSystemViewModel.kt`.
   - Delete `app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/foundation/FndDensityProvider.kt`.
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/foundation/DesignSystem.kt`: remove `UserPreferences` import, `@param fontScale` KDoc, `fontScale` parameter, and `FndDensityProvider(userScale = fontScale)` wrapper inside `MeteoMartoTheme`.
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/MeteoMartoComposeLayout.kt`: remove `UserPreferences` import, `fontScale` parameter/forwarding, and stale KDoc mention.
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/navigation/Navigation.kt`: remove `FndDesignSystemViewModel` import, `designSystemViewModel` parameter, `fontScale` state collection, `fontScale = fontScale` argument, and stale KDoc mention.
-- [ ] **Auth Form Consolidation (`:app`):**
+- [x] **Auth Form Consolidation (`:app`):**
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/auth/AuthFormSupport.kt`: add `internal fun AuthFormContent(...)` with concise English KDoc, preserving the exact `MmScaffold` -> `MmAtmosphericBackdrop` -> scrollable centered `Column` (`safeDrawingPadding`, `maxContentWidth`) -> `MmText.HeadlineMedium` -> email `MmTextField` (`FocusBlurTracker`, `AuthFieldSupportingText`, `ImeAction.Next` -> `passwordFocusRequester`) -> password `MmTextField` (`FocusBlurTracker`, `IconToggleButton` visibility toggle, `AuthFieldSupportingText`, `ImeAction.Done` -> hide keyboard + `onSubmitClick`) -> `MmPrimaryButton` -> `MmTertiaryButton` -> conditional `MmLoadingOverlay` hierarchy.
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/auth/LoginScreen.kt`: delegate `LoginContent` directly to `AuthFormContent(...)` with `R.string.login_title`, `R.string.login`, and `R.string.sign_up_call_to_action`; keep public signatures and all 3 `@Preview`s intact; prune unused imports.
   - Edit `app/src/main/java/com/martorell/albert/meteomartocompose/ui/screens/auth/SignUpScreen.kt`: delegate `SignUpContent` directly to `AuthFormContent(...)` with `R.string.sign_up_title`, `R.string.sign_up`, and `R.string.login_call_to_action`; keep public signatures and all 3 `@Preview`s intact; prune unused imports.
-- [ ] **UI Design Assets & Folders:** No new graphic assets to convert (`N/A`).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** No new graphic assets to convert (`N/A`).
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: **0 new `@Test` methods** (`0` across all layers). No new branching, calculation, error mapping, or state transition is introduced; `AuthFormContent` is a pure stateless Compose layout (zero Robolectric `*ScreenTest`s per `testing-setup` / `CONSTRAINTS.md`), and existing `LoginViewModelTest` (3 `@Test`s), `SignUpViewModelTest` (3 `@Test`s), `MainViewModelTest`, `AppShellStateTest`, `WeatherThemePaletteTest`, and `DesignSystemResourcesTest` already cover all state/validation/process-death invariants.
   - *Planned `*Test.kt` files*: `0` new/modified test files; run the full existing pure-JVM suite (`131/131` tests expected green) plus `72/72` Design System Roborazzi snapshot verification (`verifyRoborazziPreDebug`).
-- [ ] **Static Audit & Compiler Self-Verification:**
+- [x] **Static Audit & Compiler Self-Verification:**
   - Verify zero remaining non-preview references to `UserPreferences`, `FndDesignSystemViewModel`, `FndDensityProvider`, or `datastore` in production/test code and Gradle files.
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/simplify-auth-ui-and-speculative-scaling` (zero blockers).
   - Run `./gradlew assemblePreDebug` (verifies full Hilt DI graph, resources, and APK build without `UserPreferences` / `DataStore`).
@@ -197,9 +197,9 @@ No API changes required.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `simplify-auth-ui-and-speculative-scaling` scope (`WIP=1`, exact 13 reviewable code/build files, zero ViewModel/Room/string/snapshot modifications), minimizes accepted complexity (anti-slop), and respects `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: `LoginContent` and `SignUpContent` share `AuthFormContent` cleanly with preserved public signatures, previews, and jump-free `AuthFieldSupportingText` error stability; zero references to `UserPreferences`, `FndDesignSystemViewModel`, `FndDensityProvider`, or `androidx-datastore-preferences` remain in code or Gradle build files.
-- [ ] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants (incl. `compose-modifier-and-layout-style`, `compose-state-hoisting`, Hilt DI graph integrity, Trigger #18 Process Death), KDoc accuracy/anti-bloat, and Security (`SavedStateAuthEmailDraftStore` never stores passwords) pass.
-- [ ] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`) and Design System Roborazzi verification (`:app:verifyRoborazziPreDebug`, `72/72` unchanged snapshots) are executed and pass on JDK 21 with zero new trivial/filler tests.
-- [ ] On an active emulator (`UI Involved: yes`; Fast Path NOT eligible), Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) pass across `LoginScreen`, `SignUpScreen` (inline error stability, password toggle, IME flow, and email draft preservation without password persistence), and authenticated `CityForecast` / `Favorites` / `FavoritesDetail` (verifying native font scaling and theme shell after `FndDesignSystemViewModel`/`FndDensityProvider` removal), or Level 4 is recorded as `SKIPPED (headless)` if no emulator is available.
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/simplify-auth-ui-and-speculative-scaling/validator/validation-report.md`.
+- [x] Implementation stays strictly within `simplify-auth-ui-and-speculative-scaling` scope (`WIP=1`, exact 13 reviewable code/build files, zero ViewModel/Room/string/snapshot modifications), minimizes accepted complexity (anti-slop), and respects `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: `LoginContent` and `SignUpContent` share `AuthFormContent` cleanly with preserved public signatures, previews, and jump-free `AuthFieldSupportingText` error stability; zero references to `UserPreferences`, `FndDesignSystemViewModel`, `FndDensityProvider`, or `androidx-datastore-preferences` remain in code or Gradle build files.
+- [x] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants (incl. `compose-modifier-and-layout-style`, `compose-state-hoisting`, Hilt DI graph integrity, Trigger #18 Process Death), KDoc accuracy/anti-bloat, and Security (`SavedStateAuthEmailDraftStore` never stores passwords) pass.
+- [x] `@compiler` verification (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`) and Design System Roborazzi verification (`:app:verifyRoborazziPreDebug`, `72/72` unchanged snapshots) are executed and pass on JDK 21 with zero new trivial/filler tests.
+- [x] On an active emulator (`UI Involved: yes`; Fast Path NOT eligible), Level 4 Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) pass across `LoginScreen`, `SignUpScreen` (inline error stability, password toggle, IME flow, and email draft preservation without password persistence), and authenticated `CityForecast` / `Favorites` / `FavoritesDetail` (verifying native font scaling and theme shell after `FndDesignSystemViewModel`/`FndDensityProvider` removal), or Level 4 is recorded as `SKIPPED (headless)` if no emulator is available.
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/simplify-auth-ui-and-speculative-scaling/validator/validation-report.md`.

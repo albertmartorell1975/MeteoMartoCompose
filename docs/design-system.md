@@ -69,7 +69,7 @@ ExtremeAlert  >  Night  >  Sunny  >  Rain  >  DayBaseline
   - `pill = CircleShape` (`MmPrimaryButton`, `MmSecondaryButton`, `MmTertiaryButton`, navigation active indicators)
 - **Spacing (`FndSpacing.kt`)**: 4dp baseline grid (`extraSmall = 4.dp`, `small = 8.dp`, `medium = 16.dp`, `large = 24.dp`, `extraLarge = 32.dp`).
 - **Dimensions (`FndDimensions.kt`)**: `buttonHeight = 48.dp`, `minTouchTarget = 48.dp`, `maxContentWidth = 600.dp`, `authFormWidth = 300.dp`, `logoSize = 180.dp`, `weatherIconSize = 90.dp`, `errorIconSize = 120.dp`, `borderStrokeWidth = 1.dp`.
-- **Motion (`FndMotion.kt`) & Density (`FndDensityProvider.kt`)**: Spring physics (`SpringExpressiveInt`) for expressive button weight feedback (`Labels.BUTTON_WEIGHT`); `FndDensityProvider` isolates user font scaling (`fontScale`) without distorting structural density.
+- **Motion (`FndMotion.kt`) & Font Scaling**: Spring physics (`SpringExpressiveInt`) for expressive button weight feedback (`Labels.BUTTON_WEIGHT`); typography scaling relies natively on Android `sp` units and `LocalDensity` without a custom density multiplier wrapper.
 - **Bundled Graphic Assets (`app/src/main/res/drawable/`)**: `ic_logo.webp`, `ic_warning.webp`, `ic_error_forecast.webp` (sourced exclusively from `docs/ui/resources/`; screen mockups under `docs/ui/screens/` are never converted into drawables).
 
 ---
