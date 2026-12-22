@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -177,12 +178,19 @@ private fun NavigationShell(
         isCurrentLocationLoading = dashboardUiState?.isLoading == true,
         isFavoriteDetailLoading = favoriteDetailUiState?.isLoading == true,
     )
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(isShellLoading) {
+        if (isShellLoading) {
+            focusManager.clearFocus(force = true)
+        }
+    }
 
     MeteoMartoTheme(palette = activeShellPalette) {
         SystemBarAppearanceEffect(isLight = MeteoMartoTheme.colors.isLight)
         val animatedShellBackground = animateColorAsState(
             targetValue = MeteoMartoTheme.colors.background,
-            animationSpec = FndMotion.SpringNavigationColor,
+            animationSpec = FndMotion.SurfaceColorSpec,
             label = FndMotion.Labels.SHELL_BACKGROUND,
         )
 
@@ -193,8 +201,8 @@ private fun NavigationShell(
         ) {
             AnimatedVisibility(
                 visible = shellConfig.paletteSource != ShellPaletteSource.STATIC_DAY_BASELINE,
-                enter = fadeIn(animationSpec = FndMotion.SpringNavigationFloat),
-                exit = fadeOut(animationSpec = FndMotion.SpringNavigationFloat),
+                enter = fadeIn(animationSpec = FndMotion.SurfaceFadeSpec),
+                exit = fadeOut(animationSpec = FndMotion.SurfaceFadeSpec),
                 modifier = Modifier.matchParentSize(),
                 label = FndMotion.Labels.SHELL_BACKDROP,
             ) {
@@ -207,7 +215,9 @@ private fun NavigationShell(
                     appState.isTopLevelRouteSelected(currentBackStackEntry, item.route)
                 },
                 onItemClick = { route ->
-                    (route as? DashboardScreens)?.let(appState::onNavItemClick)
+                    if (!isShellLoading) {
+                        (route as? DashboardScreens)?.let(appState::onNavItemClick)
+                    }
                 },
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Color.Transparent,
@@ -220,9 +230,13 @@ private fun NavigationShell(
                         TopAppBarCustom(
                             title = title,
                             showBackButton = shellConfig.showBackButton,
-                            onBackClick = appState::navigateUp,
+                            onBackClick = {
+                                if (!isShellLoading) appState.navigateUp()
+                            },
                             showLogoutAction = shellConfig.showLogoutAction,
-                            onLogoutClick = { dashboardViewModel?.showLogOutDialog() },
+                            onLogoutClick = {
+                                if (!isShellLoading) dashboardViewModel?.showLogOutDialog()
+                            },
                             scrollBehavior = scrollBehavior,
                         )
                     }
@@ -238,7 +252,9 @@ private fun NavigationShell(
                     ) {
                         ShellFavoriteFab(
                             isFavorite = currentForecast.isFavorite,
-                            onClick = dashboardViewModel::onFavoriteClicked,
+                            onClick = {
+                                if (!isShellLoading) dashboardViewModel.onFavoriteClicked()
+                            },
                         )
                     }
                 },
@@ -274,8 +290,8 @@ private fun NavigationShell(
 
             AnimatedVisibility(
                 visible = isShellLoading,
-                enter = fadeIn(animationSpec = FndMotion.SpringNavigationFloat),
-                exit = fadeOut(animationSpec = FndMotion.SpringNavigationFloat),
+                enter = fadeIn(animationSpec = FndMotion.SurfaceFadeSpec),
+                exit = fadeOut(animationSpec = FndMotion.SurfaceFadeSpec),
                 modifier = Modifier.fillMaxSize(),
                 label = FndMotion.Labels.SHELL_LOADING_OVERLAY,
             ) {

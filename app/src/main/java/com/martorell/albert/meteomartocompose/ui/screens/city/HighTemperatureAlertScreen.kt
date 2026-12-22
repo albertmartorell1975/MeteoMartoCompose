@@ -18,7 +18,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -46,22 +51,26 @@ fun HighTemperatureAlertScreen(
     modifier: Modifier = Modifier,
 ) {
     val isInspectionMode = LocalInspectionMode.current
+    var hasEntered by rememberSaveable { mutableStateOf(isInspectionMode) }
     val visibleState = remember {
-        MutableTransitionState(isInspectionMode).apply {
+        MutableTransitionState(hasEntered).apply {
             targetState = true
         }
+    }
+    LaunchedEffect(Unit) {
+        hasEntered = true
     }
 
     MeteoMartoTheme(palette = ExtremeAlertPalette) {
         SystemBarAppearanceEffect(isLight = MeteoMartoTheme.colors.isLight)
         AnimatedVisibility(
             visibleState = visibleState,
-            enter = fadeIn(animationSpec = FndMotion.SpringNavigationFloat) +
+            enter = fadeIn(animationSpec = FndMotion.SurfaceFadeSpec) +
                 scaleIn(
                     initialScale = FndMotion.NAVIGATION_ENTER_SCALE,
-                    animationSpec = FndMotion.SpringNavigationFloat,
+                    animationSpec = FndMotion.SurfaceFadeSpec,
                 ),
-            exit = fadeOut(animationSpec = FndMotion.SpringNavigationFloat),
+            exit = fadeOut(animationSpec = FndMotion.SurfaceFadeSpec),
             label = FndMotion.Labels.ALERT_ENTRANCE,
         ) {
             HighTemperatureAlertContent(

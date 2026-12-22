@@ -226,7 +226,7 @@ fun CityWeatherContent(
 
             if (state.isLogoutDialogVisible) {
                 LogoutConfirmationDialog(
-                    onConfirm = onLogoutConfirm,
+                    onConfirm = { if (!state.isLoading) onLogoutConfirm() },
                     onDismiss = onLogoutCancel,
                 )
             }
