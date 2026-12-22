@@ -44,9 +44,6 @@ class CityWeatherRepositoryImpl @Inject constructor(
         cityWeatherLocalDataSource.updateFavorite(updatedCity)
     }
 
-    override suspend fun isCurrentCityFavorite(): Boolean =
-        cityWeatherLocalDataSource.isCurrentCityFavorite()
-
     override suspend fun removeCityAsFavorite(cityName: String) {
         cityWeatherLocalDataSource.removeCityAsFavorite(cityName)
     }

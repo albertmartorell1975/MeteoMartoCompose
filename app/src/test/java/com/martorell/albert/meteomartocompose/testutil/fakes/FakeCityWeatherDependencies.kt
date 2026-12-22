@@ -30,7 +30,6 @@ class FakeCityWeatherRepository(
     var onUpdateFavorite: (suspend (CityWeatherDomain) -> Unit)? = null
     var loadCityByNameResult: Result<CityWeatherDomain, DomainError> =
         Result.Error(DomainError.Local.NotFound)
-    var currentCityFavorite: Boolean = false
 
     var listOfCitiesAccessCount: Int = 0
         private set
@@ -75,8 +74,6 @@ class FakeCityWeatherRepository(
             if (existing.name == city.name) existing.copy(favorite = !existing.favorite) else existing
         }
     }
-
-    override suspend fun isCurrentCityFavorite(): Boolean = currentCityFavorite
 
     override suspend fun removeCityAsFavorite(cityName: String) {
         removedFavoriteCityNames += cityName

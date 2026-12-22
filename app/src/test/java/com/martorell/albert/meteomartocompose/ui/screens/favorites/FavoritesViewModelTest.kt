@@ -128,9 +128,12 @@ class FavoritesViewModelTest {
         assertEquals("Barcelona", barcelonaItem.forecast.cityName)
 
         originalViewModel.onDeleteCityRequested("   ")
-        SavedStatePendingFavoriteDeleteStore(originalHandle).save("   ")
         assertNull(originalViewModel.state.value.pendingDeleteCityName)
         assertTrue(originalHandle.keys().isEmpty())
+        val blankSeededViewModel = createViewModel(
+            SavedStateHandle(mapOf("favorites_pending_delete_city" to "   ")),
+        )
+        assertNull(blankSeededViewModel.state.value.pendingDeleteCityName)
 
         originalViewModel.onDeleteCityRequested(barcelonaItem.cityKey)
         assertEquals("Barcelona", originalViewModel.state.value.pendingDeleteCityName)
@@ -312,7 +315,7 @@ class FavoritesViewModelTest {
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
         repository: CityWeatherRepository = cityWeatherRepository,
     ): FavoritesViewModel = FavoritesViewModel(
-        pendingDeleteStore = SavedStatePendingFavoriteDeleteStore(savedStateHandle),
+        savedStateHandle = savedStateHandle,
         getAllCitiesUseCase = GetAllCitiesUseCase(repository),
         removeCityAsFavoriteUseCase = RemoveCityAsFavoriteUseCase(repository),
         cityForecastUiMapper = cityForecastUiMapper,

@@ -61,10 +61,6 @@ object AppProvideModule {
 
     @Singleton
     @Provides
-    fun providesApiKeyInterceptor(): APIKeyInterceptor = APIKeyInterceptor()
-
-    @Singleton
-    @Provides
     fun providesOkHttpClient(
         httpLoggingInterceptor: HttpLoggingInterceptor,
         apiKeyInterceptor: APIKeyInterceptor

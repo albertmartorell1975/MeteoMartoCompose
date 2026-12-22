@@ -26,7 +26,6 @@ import com.martorell.albert.meteomartocompose.usecases.cityweather.CityWeatherIn
 import com.martorell.albert.meteomartocompose.usecases.cityweather.CurrentLocationUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.GetAllCitiesUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.GetWeatherPermissionsUseCase
-import com.martorell.albert.meteomartocompose.usecases.cityweather.IsCurrentCityFavoriteUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.IsGPSEnableUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.LoadCityWeatherByCoordinatesUseCase
 import com.martorell.albert.meteomartocompose.usecases.cityweather.LogOutUseCase
@@ -72,7 +71,6 @@ class CityWeatherViewModelTest {
             loadCityWeatherByCoordinatesUseCase = LoadCityWeatherByCoordinatesUseCase(cityWeatherRepository),
             switchFavoriteUseCase = SwitchFavoriteUseCase(cityWeatherRepository),
             getAllCitiesUseCase = GetAllCitiesUseCase(cityWeatherRepository),
-            isCurrentCityFavoriteUseCase = IsCurrentCityFavoriteUseCase(cityWeatherRepository),
             logOutUseCase = LogOutUseCase(authRepository),
             saveLocationUseCase = SaveLocationUseCase(locationRepository),
             checkTemperatureThresholdUseCase = CheckTemperatureThresholdUseCase(

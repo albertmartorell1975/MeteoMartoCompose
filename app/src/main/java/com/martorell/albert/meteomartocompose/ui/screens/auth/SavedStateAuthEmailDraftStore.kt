@@ -3,29 +3,35 @@ package com.martorell.albert.meteomartocompose.ui.screens.auth
 import androidx.lifecycle.SavedStateHandle
 import javax.inject.Inject
 
-/**
- * [SavedStateHandle]-backed [AuthEmailDraftStore] that persists only email draft state and
- * explicitly removes saved bundle keys on [clear].
- */
-internal class SavedStateAuthEmailDraftStore @Inject constructor(
-    private val savedStateHandle: SavedStateHandle,
-) : AuthEmailDraftStore {
+/** Non-secret authentication draft restored across process death. */
+data class AuthEmailDraft(
+    val email: String,
+    val showEmailError: Boolean,
+)
 
-    override fun restore(): AuthEmailDraft = AuthEmailDraft(
+/**
+ * [SavedStateHandle]-backed store that persists only non-secret authentication email drafts
+ * across process death and explicitly removes saved bundle keys on [clear].
+ */
+class SavedStateAuthEmailDraftStore @Inject constructor(
+    private val savedStateHandle: SavedStateHandle,
+) {
+
+    fun restore(): AuthEmailDraft = AuthEmailDraft(
         email = savedStateHandle.get<String>(KEY_EMAIL).orEmpty(),
         showEmailError = savedStateHandle.get<Boolean>(KEY_SHOW_EMAIL_ERROR) ?: false,
     )
 
-    override fun saveEmail(email: String) {
+    fun saveEmail(email: String) {
         savedStateHandle[KEY_EMAIL] = email
         savedStateHandle[KEY_SHOW_EMAIL_ERROR] = false
     }
 
-    override fun saveShowEmailError(showError: Boolean) {
+    fun saveShowEmailError(showError: Boolean) {
         savedStateHandle[KEY_SHOW_EMAIL_ERROR] = showError
     }
 
-    override fun clear() {
+    fun clear() {
         savedStateHandle.remove<String>(KEY_EMAIL)
         savedStateHandle.remove<Boolean>(KEY_SHOW_EMAIL_ERROR)
     }

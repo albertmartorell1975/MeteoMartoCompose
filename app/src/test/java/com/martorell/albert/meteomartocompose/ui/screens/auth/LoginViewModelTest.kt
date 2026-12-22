@@ -8,8 +8,6 @@ import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.testutil.MainDispatcherRule
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeAuthRepository
 import com.martorell.albert.meteomartocompose.usecases.login.LogInUseCase
-import com.martorell.albert.meteomartocompose.usecases.login.LoginInteractors
-import com.martorell.albert.meteomartocompose.usecases.login.ValidateLoginUseCase
 import com.martorell.albert.meteomartocompose.usecases.utils.ValidateEmailUseCase
 import com.martorell.albert.meteomartocompose.usecases.utils.ValidatePasswordUseCase
 import kotlinx.coroutines.CompletableDeferred
@@ -32,17 +30,14 @@ class LoginViewModelTest {
     private val authRepository = FakeAuthRepository()
     private val validateEmailUseCase = ValidateEmailUseCase()
     private val validatePasswordUseCase = ValidatePasswordUseCase()
-    private val loginInteractors = LoginInteractors(
-        validateLoginUseCase = ValidateLoginUseCase(validateEmailUseCase, validatePasswordUseCase),
-        validateEmailUseCase = validateEmailUseCase,
-        validatePasswordUseCase = validatePasswordUseCase,
-        logInUseCase = LogInUseCase(authRepository),
-    )
+    private val logInUseCase = LogInUseCase(authRepository)
 
     private fun createViewModel(
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
     ): LoginViewModel = LoginViewModel(
-        loginInteractors = loginInteractors,
+        validateEmailUseCase = validateEmailUseCase,
+        validatePasswordUseCase = validatePasswordUseCase,
+        logInUseCase = logInUseCase,
         emailDraftStore = SavedStateAuthEmailDraftStore(savedStateHandle),
     )
 

@@ -16,8 +16,6 @@ interface CityWeatherRepository {
 
     suspend fun switchFavorite(city: CityWeatherDomain)
 
-    suspend fun isCurrentCityFavorite(): Boolean
-
     suspend fun removeCityAsFavorite(cityName: String)
 
     suspend fun loadCityByName(cityName: String): Result<CityWeatherDomain, DomainError>
