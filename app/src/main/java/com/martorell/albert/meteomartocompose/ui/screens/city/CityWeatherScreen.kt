@@ -67,6 +67,7 @@ fun CityWeatherScreen(
     viewModel: CityWeatherViewModel,
     modifier: Modifier = Modifier,
     nestedScrollConnection: NestedScrollConnection? = null,
+    isTopBarCollapsed: () -> Boolean = { false },
     goToLogin: () -> Unit,
     goToHighTempAlert: (Double) -> Unit,
 ) {
@@ -134,13 +135,15 @@ fun CityWeatherScreen(
             if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier,
         ),
         drawOwnBackdrop = false,
+        showLoadingOverlay = false,
+        isTopBarCollapsed = isTopBarCollapsed,
     )
 }
 
 /**
  * Stateless UI content for the Current Location forecast screen, wrapped in `MeteoMartoTheme(palette = state.palette)`.
  * Renders atmospheric forecast success, neutral [DayBaselinePalette] error/location recovery, and palette-inherited dialogs,
- * drawing its own backdrop when `drawOwnBackdrop` is enabled outside the shared navigation shell.
+ * drawing its own backdrop and loading scrim when `drawOwnBackdrop` and `showLoadingOverlay` are enabled outside the shared navigation shell.
  */
 @Composable
 fun CityWeatherContent(
@@ -156,6 +159,8 @@ fun CityWeatherContent(
     onLogoutCancel: () -> Unit,
     modifier: Modifier = Modifier,
     drawOwnBackdrop: Boolean = true,
+    showLoadingOverlay: Boolean = true,
+    isTopBarCollapsed: () -> Boolean = { false },
 ) {
     MeteoMartoTheme(palette = state.palette) {
         MmScaffold(
@@ -177,6 +182,7 @@ fun CityWeatherContent(
                         onRetry = onRefresh,
                         modifier = Modifier.fillMaxSize(),
                         drawOwnBackdrop = drawOwnBackdrop,
+                        isTopBarCollapsed = isTopBarCollapsed,
                     )
                 }
 
@@ -191,6 +197,7 @@ fun CityWeatherContent(
                             isOffline = state.isOffline,
                             modifier = Modifier.fillMaxSize(),
                             showBottomFabClearance = true,
+                            isTopBarCollapsed = isTopBarCollapsed,
                             actionButton = {
                                 MmPrimaryButton(
                                     onClick = onRefresh,
@@ -212,6 +219,7 @@ fun CityWeatherContent(
                         onRetry = onRefresh,
                         modifier = Modifier.fillMaxSize(),
                         drawOwnBackdrop = drawOwnBackdrop,
+                        isTopBarCollapsed = isTopBarCollapsed,
                     )
                 }
             }
@@ -292,7 +300,7 @@ fun CityWeatherContent(
                 )
             }
 
-            if (state.isLoading) {
+            if (showLoadingOverlay && state.isLoading) {
                 MmLoadingOverlay(modifier = Modifier.fillMaxSize())
             }
         }

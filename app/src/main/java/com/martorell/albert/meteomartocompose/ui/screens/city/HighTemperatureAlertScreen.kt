@@ -1,5 +1,10 @@
 package com.martorell.albert.meteomartocompose.ui.screens.city
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,8 +18,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -24,6 +31,7 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPrevi
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPrimaryButton
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmText
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndMotion
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.navigation.SystemBarAppearanceEffect
 
@@ -37,13 +45,31 @@ fun HighTemperatureAlertScreen(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isInspectionMode = LocalInspectionMode.current
+    val visibleState = remember {
+        MutableTransitionState(isInspectionMode).apply {
+            targetState = true
+        }
+    }
+
     MeteoMartoTheme(palette = ExtremeAlertPalette) {
         SystemBarAppearanceEffect(isLight = MeteoMartoTheme.colors.isLight)
-        HighTemperatureAlertContent(
-            temperature = temperature,
-            onDismiss = onDismiss,
-            modifier = modifier,
-        )
+        AnimatedVisibility(
+            visibleState = visibleState,
+            enter = fadeIn(animationSpec = FndMotion.SpringNavigationFloat) +
+                scaleIn(
+                    initialScale = FndMotion.NAVIGATION_ENTER_SCALE,
+                    animationSpec = FndMotion.SpringNavigationFloat,
+                ),
+            exit = fadeOut(animationSpec = FndMotion.SpringNavigationFloat),
+            label = FndMotion.Labels.ALERT_ENTRANCE,
+        ) {
+            HighTemperatureAlertContent(
+                temperature = temperature,
+                onDismiss = onDismiss,
+                modifier = modifier,
+            )
+        }
     }
 }
 
