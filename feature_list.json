@@ -388,8 +388,11 @@
     "depends_on": [
       "simplify-di-usecases-and-data-contracts"
     ],
-    "status": "not_started",
-    "require_review_after": "planner",
+    "status": "in_progress",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
     "complexity": "medium",
     "pr": null,
     "last_verified_sha": null

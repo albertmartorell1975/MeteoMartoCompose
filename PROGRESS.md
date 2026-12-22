@@ -5,15 +5,15 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `e08834f`, PR #52 merged)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `simplify-auth-ui-and-speculative-scaling` (`not_started` on `feature/simplify-auth-ui-and-speculative-scaling`; Stage 1 `spec.md` ready, paused at `planner` checkpoint)
+- Active / next ready feature: `simplify-auth-ui-and-speculative-scaling` (`in_progress` on `feature/simplify-auth-ui-and-speculative-scaling`; Stage 2 `workflow-implementer` running in `.worktrees/impl-simplify-auth-ui-and-speculative-scaling`)
 - Open PRs / blockers: none
 - Last verified: `2026-12-22 @ e08834f`
 
 ## Active Handoff
 
 - Goal: Consolidate `LoginContent`/`SignUpContent` into `AuthFormContent` and remove unused `fontScale` / `UserPreferences` / `FndDesignSystemViewModel` / `FndDensityProvider` + `androidx-datastore-preferences` stack (Slice 3/3).
-- In-flight notes / pending decisions: `spec.md` ready (`complexity: medium`, `UI Involved: yes`, 13 code/build files: 4 deletions, 9 edits, 0 new tests, 2 Stage 4 durable docs). Awaiting developer approval at `require_review_after: "planner"`.
-- Next step: Approve `spec.md` (and choose 2-Block `High` or 3-Block `Medium -> High`) to start Stage 2 (`workflow-implementer`) in `.worktrees/impl-simplify-auth-ui-and-speculative-scaling`.
+- In-flight notes / pending decisions: `spec.md` approved; 3-Block checkpoints `["planner", "implementer"]`. Stage 2 running (`complexity: medium`, `UI Involved: yes`, 13 code/build files, 0 new tests).
+- Next step: Pause at `implementer` checkpoint (`status: "passing"`) for review/model check before launching Stage 3 (`workflow-validator`).
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
