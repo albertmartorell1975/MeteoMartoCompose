@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
-import com.martorell.albert.meteomartocompose.usecases.login.LoginInteractors
+import com.martorell.albert.meteomartocompose.usecases.login.LogInUseCase
+import com.martorell.albert.meteomartocompose.usecases.utils.ValidateEmailUseCase
+import com.martorell.albert.meteomartocompose.usecases.utils.ValidatePasswordUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -43,13 +45,15 @@ sealed interface LoginEvent {
 /**
  * Manages login credential validation, authentication submission, and process-death-safe draft restoration.
  *
- * Persists only the email draft and email error visibility via [AuthEmailDraftStore], keeping raw passwords
+ * Persists only the email draft and email error visibility via [SavedStateAuthEmailDraftStore], keeping raw passwords
  * strictly in memory and guarding against duplicate in-flight login submissions.
  */
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    private val loginInteractors: LoginInteractors,
-    private val emailDraftStore: AuthEmailDraftStore,
+    private val validateEmailUseCase: ValidateEmailUseCase,
+    private val validatePasswordUseCase: ValidatePasswordUseCase,
+    private val logInUseCase: LogInUseCase,
+    private val emailDraftStore: SavedStateAuthEmailDraftStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(createInitialState())
@@ -64,7 +68,7 @@ class LoginViewModel @Inject constructor(
             current.copy(
                 email = email,
                 showEmailError = false,
-                isSubmitEnabled = loginInteractors.validateLoginUseCase(email, current.password),
+                isSubmitEnabled = areCredentialsValid(email, current.password),
             )
         }
     }
@@ -80,7 +84,7 @@ class LoginViewModel @Inject constructor(
         val currentEmail = _state.value.email
         if (currentEmail.isEmpty()) return
 
-        val showError = !loginInteractors.validateEmailUseCase(currentEmail)
+        val showError = !validateEmailUseCase(currentEmail)
         emailDraftStore.saveShowEmailError(showError)
         _state.update { current ->
             if (current.email == currentEmail) {
@@ -96,7 +100,7 @@ class LoginViewModel @Inject constructor(
             current.copy(
                 password = password,
                 showPasswordError = false,
-                isSubmitEnabled = loginInteractors.validateLoginUseCase(current.email, password),
+                isSubmitEnabled = areCredentialsValid(current.email, password),
             )
         }
     }
@@ -111,7 +115,7 @@ class LoginViewModel @Inject constructor(
         val currentPassword = _state.value.password
         if (currentPassword.isEmpty()) return
 
-        val showError = !loginInteractors.validatePasswordUseCase(currentPassword)
+        val showError = !validatePasswordUseCase(currentPassword)
         _state.update { current ->
             if (current.password == currentPassword) {
                 current.copy(showPasswordError = showError)
@@ -131,8 +135,8 @@ class LoginViewModel @Inject constructor(
         val snapshot = _state.value
         if (snapshot.isLoading) return
 
-        val isEmailValid = loginInteractors.validateEmailUseCase(snapshot.email)
-        val isPasswordValid = loginInteractors.validatePasswordUseCase(snapshot.password)
+        val isEmailValid = validateEmailUseCase(snapshot.email)
+        val isPasswordValid = validatePasswordUseCase(snapshot.password)
         if (!isEmailValid || !isPasswordValid) {
             val showEmailError = !isEmailValid
             emailDraftStore.saveShowEmailError(showEmailError)
@@ -156,7 +160,7 @@ class LoginViewModel @Inject constructor(
 
         viewModelScope.launch {
             val result = try {
-                loginInteractors.logInUseCase(
+                logInUseCase(
                     email = snapshot.email,
                     password = snapshot.password,
                 )
@@ -181,10 +185,13 @@ class LoginViewModel @Inject constructor(
         val draft = emailDraftStore.restore()
         val restoredShowEmailError = draft.showEmailError &&
             draft.email.isNotEmpty() &&
-            !loginInteractors.validateEmailUseCase(draft.email)
+            !validateEmailUseCase(draft.email)
         return LoginUiState(
             email = draft.email,
             showEmailError = restoredShowEmailError,
         )
     }
+
+    private fun areCredentialsValid(email: String, password: String): Boolean =
+        validateEmailUseCase(email) && validatePasswordUseCase(password)
 }

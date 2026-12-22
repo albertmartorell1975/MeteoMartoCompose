@@ -3,7 +3,7 @@ package com.martorell.albert.meteomartocompose.ui
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.martorell.albert.meteomartocompose.usecases.splash.SplashInteractors
+import com.martorell.albert.meteomartocompose.usecases.splash.UserLoggedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -29,7 +29,7 @@ sealed interface MainUiState {
  */
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    private val splashInteractors: SplashInteractors,
+    private val userLoggedUseCase: UserLoggedUseCase,
 ) : ViewModel() {
 
     private val _pendingAlertTemperatures = Channel<Double>(Channel.CONFLATED)
@@ -38,7 +38,7 @@ class MainViewModel @Inject constructor(
     val pendingAlertTemperatures: Flow<Double> = _pendingAlertTemperatures.receiveAsFlow()
 
     val state: StateFlow<MainUiState> = flow {
-        val isLoggedIn = splashInteractors.userLoggedUseCase()
+        val isLoggedIn = userLoggedUseCase()
         emit(
             if (isLoggedIn) {
                 MainUiState.Authenticated

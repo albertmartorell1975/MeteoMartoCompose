@@ -7,7 +7,6 @@ import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.testutil.MainDispatcherRule
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeAuthRepository
-import com.martorell.albert.meteomartocompose.usecases.signup.SignUpInteractors
 import com.martorell.albert.meteomartocompose.usecases.signup.SignUpUseCase
 import com.martorell.albert.meteomartocompose.usecases.utils.ValidateEmailUseCase
 import com.martorell.albert.meteomartocompose.usecases.utils.ValidatePasswordUseCase
@@ -29,16 +28,16 @@ class SignUpViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val authRepository = FakeAuthRepository()
-    private val signUpInteractors = SignUpInteractors(
-        validateEmailUseCase = ValidateEmailUseCase(),
-        validatePasswordUseCase = ValidatePasswordUseCase(),
-        signUpUseCase = SignUpUseCase(authRepository),
-    )
+    private val validateEmailUseCase = ValidateEmailUseCase()
+    private val validatePasswordUseCase = ValidatePasswordUseCase()
+    private val signUpUseCase = SignUpUseCase(authRepository)
 
     private fun createViewModel(
         savedStateHandle: SavedStateHandle = SavedStateHandle(),
     ): SignUpViewModel = SignUpViewModel(
-        signUpInteractors = signUpInteractors,
+        validateEmailUseCase = validateEmailUseCase,
+        validatePasswordUseCase = validatePasswordUseCase,
+        signUpUseCase = signUpUseCase,
         emailDraftStore = SavedStateAuthEmailDraftStore(savedStateHandle),
     )
 

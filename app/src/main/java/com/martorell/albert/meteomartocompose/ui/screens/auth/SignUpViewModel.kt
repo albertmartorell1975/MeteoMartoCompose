@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
-import com.martorell.albert.meteomartocompose.usecases.signup.SignUpInteractors
+import com.martorell.albert.meteomartocompose.usecases.signup.SignUpUseCase
+import com.martorell.albert.meteomartocompose.usecases.utils.ValidateEmailUseCase
+import com.martorell.albert.meteomartocompose.usecases.utils.ValidatePasswordUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -43,13 +45,15 @@ sealed interface SignUpEvent {
 /**
  * Manages sign-up credential validation, account registration submission, and process-death-safe draft restoration.
  *
- * Persists only the email draft and email error visibility via [AuthEmailDraftStore], keeping raw passwords
+ * Persists only the email draft and email error visibility via [SavedStateAuthEmailDraftStore], keeping raw passwords
  * strictly in memory and guarding against duplicate in-flight registration submissions.
  */
 @HiltViewModel
 class SignUpViewModel @Inject constructor(
-    private val signUpInteractors: SignUpInteractors,
-    private val emailDraftStore: AuthEmailDraftStore,
+    private val validateEmailUseCase: ValidateEmailUseCase,
+    private val validatePasswordUseCase: ValidatePasswordUseCase,
+    private val signUpUseCase: SignUpUseCase,
+    private val emailDraftStore: SavedStateAuthEmailDraftStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(createInitialState())
@@ -80,7 +84,7 @@ class SignUpViewModel @Inject constructor(
         val currentEmail = _state.value.email
         if (currentEmail.isEmpty()) return
 
-        val showError = !signUpInteractors.validateEmailUseCase(currentEmail)
+        val showError = !validateEmailUseCase(currentEmail)
         emailDraftStore.saveShowEmailError(showError)
         _state.update { current ->
             if (current.email == currentEmail) {
@@ -111,7 +115,7 @@ class SignUpViewModel @Inject constructor(
         val currentPassword = _state.value.password
         if (currentPassword.isEmpty()) return
 
-        val showError = !signUpInteractors.validatePasswordUseCase(currentPassword)
+        val showError = !validatePasswordUseCase(currentPassword)
         _state.update { current ->
             if (current.password == currentPassword) {
                 current.copy(showPasswordError = showError)
@@ -131,8 +135,8 @@ class SignUpViewModel @Inject constructor(
         val snapshot = _state.value
         if (snapshot.isLoading) return
 
-        val isEmailValid = signUpInteractors.validateEmailUseCase(snapshot.email)
-        val isPasswordValid = signUpInteractors.validatePasswordUseCase(snapshot.password)
+        val isEmailValid = validateEmailUseCase(snapshot.email)
+        val isPasswordValid = validatePasswordUseCase(snapshot.password)
         if (!isEmailValid || !isPasswordValid) {
             val showEmailError = !isEmailValid
             emailDraftStore.saveShowEmailError(showEmailError)
@@ -156,7 +160,7 @@ class SignUpViewModel @Inject constructor(
 
         viewModelScope.launch {
             val result = try {
-                signUpInteractors.signUpUseCase(
+                signUpUseCase(
                     email = snapshot.email,
                     password = snapshot.password,
                 )
@@ -181,7 +185,7 @@ class SignUpViewModel @Inject constructor(
         val draft = emailDraftStore.restore()
         val restoredShowEmailError = draft.showEmailError &&
             draft.email.isNotEmpty() &&
-            !signUpInteractors.validateEmailUseCase(draft.email)
+            !validateEmailUseCase(draft.email)
         return SignUpUiState(
             email = draft.email,
             showEmailError = restoredShowEmailError,
@@ -189,7 +193,7 @@ class SignUpViewModel @Inject constructor(
     }
 
     private fun areCredentialsValid(email: String, password: String): Boolean {
-        return signUpInteractors.validateEmailUseCase(email) &&
-            signUpInteractors.validatePasswordUseCase(password)
+        return validateEmailUseCase(email) &&
+            validatePasswordUseCase(password)
     }
 }

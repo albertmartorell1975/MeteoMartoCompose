@@ -3,7 +3,6 @@ package com.martorell.albert.meteomartocompose.ui
 import app.cash.turbine.test
 import com.martorell.albert.meteomartocompose.testutil.MainDispatcherRule
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeAuthRepository
-import com.martorell.albert.meteomartocompose.usecases.splash.SplashInteractors
 import com.martorell.albert.meteomartocompose.usecases.splash.UserLoggedUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -22,9 +21,7 @@ class MainViewModelTest {
     private fun createViewModel(
         authRepository: FakeAuthRepository,
     ): MainViewModel = MainViewModel(
-        splashInteractors = SplashInteractors(
-            userLoggedUseCase = UserLoggedUseCase(authRepository),
-        ),
+        userLoggedUseCase = UserLoggedUseCase(authRepository),
     )
 
     @Test
