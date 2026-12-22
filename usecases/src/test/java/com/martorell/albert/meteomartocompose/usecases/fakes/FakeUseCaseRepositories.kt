@@ -28,8 +28,6 @@ class FakeCityWeatherRepository(
 
     override suspend fun switchFavorite(city: CityWeatherDomain) = Unit
 
-    override suspend fun isCurrentCityFavorite(): Boolean = false
-
     override suspend fun removeCityAsFavorite(cityName: String) = Unit
 
     override suspend fun loadCityByName(cityName: String): Result<CityWeatherDomain, DomainError> =
