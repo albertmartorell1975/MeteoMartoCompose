@@ -80,3 +80,27 @@ None — diff is minimal and proportionate.
 | `CityWeatherScreen` (`DashboardScreens.CityForecast(null)`) displaying `"Girona"` (`NightPalette`) | `PASS` (`PID 1118 -> 1118`) | `PASS` (`PID 3287 -> killed=true -> 3515`, `--restore-wait-ms=9000`) | `0` crashes. Restored `"Girona"`, `"cel net"`, `"Temperatura: 7,6°C"`, `"Actualitza la previsió"`, `"Meteo Marto"` TopAppBar, Logout action, FAB, and bottom nav bar; shell `MmLoadingOverlay` cleared cleanly after cold-start refresh. |
 | `FavoritesScreen` (`DashboardScreens.Favorites`) listing `"Girona"` | `PASS` (`PID 3515 -> 3515`) | `PASS` (`PID 3515 -> killed=true -> 3826`, `--restore-wait-ms=5000`) | `0` crashes. Restored `"Ciutats Favorites"`, `"Girona"` card (`"cel net"`, `"7,6°C"`), neutral `DayBaselinePalette`, and bottom nav bar (`Favorites` selected). |
 | `FavoritesDetailScreen` (`DashboardScreens.CityForecast("Girona")`) non-root detail | `PASS` (`PID 3826 -> 3826`) | `PASS` (`PID 3826 -> killed=true -> 4314`, `--restore-wait-ms=5000`) | `0` crashes. Restored non-root route via `"cityName"` `SavedStateHandle`, `"Temps de la ciutat"` TopAppBar with `"Enrere"` back button, `"Girona"` telemetry under `NightPalette`, and `NavigationSuiteType.None`; back navigation popped cleanly to `FavoritesScreen`. |
+
+
+---
+
+# PR Review Round #1 Re-Validation (`2026-12-22`)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Origin `VALIDATED_SHA`**: `dfe4eb2` (`dfe4eb2875599f0f654585ac8bf3c82506e08cba`)
+> **Consolidated `PUBLISHED_CODE_SHA`**: `17ee7a2` (code-tree parity verified: `git diff --quiet dfe4eb2 HEAD -- ':!PROGRESS.md' ':!feature_list.json' ':!docs/'` -> `exit 0`)
+> **Mode**: `Full 4-Level` (`review-fix` Round #1 — `5` files, `+118 / -42`)
+> **Review Brief**: `docs/features/forecast-ux-and-screen-transitions/validator/pr-review.md` (`## PR Review Round #1`)
+
+## Round #1 Verification & Edge-Case Audit (`dfe4eb2` -> `17ee7a2`)
+
+| Check / Mechanical Trace Probed | Verification Type | Result | Concise Evidence |
+| :--- | :---: | :---: | :--- |
+| `static-audit.mjs --base feature/forecast-ux-and-screen-transitions` | `Executed` | `PASS` | `STATIC_AUDIT_STATUS=PASS`, `FILES_AUDITED=5`, `ADDED_LINES=118`, `ADDED_TESTS=0`, `BLOCKERS=0`, `WARNINGS=0`, `PITEST_REQUIRED=false`, `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`. |
+| `[Phase 3A · Trace 1 — Untouched-Caller Ripple Trace]` | `Inspected` | `PASS` | `0` leftover `SpringNavigation*` references; `MmButton` (`SpringExpressiveInt`) untouched; `NavTransitions` callers & shell callbacks observe fresh `!isShellLoading` / `!state.isLoading`. |
+| `[Phase 3A · Trace 2 — SDK Callback & Failure-Path Trace]` | `Inspected` | `PASS` | Valid `CubicBezierEasing(0.25f, 1f, 0.5f, 1f)` & `DurationBasedAnimationSpec` predictive-back compatibility; sequential `fadeThrough` (`110ms` out, `90ms` delay + `260ms` in + `2%` vertical rise) & RTL `SlideDirection.Start`/`End` (`12%`/`6%`, `340ms`); `clearFocus(force = true)` + `!isShellLoading` guards; `rememberSaveable` `hasEntered` on `HighTemperatureAlertScreen`; `LogoutConfirmationDialog` `!state.isLoading` guard. |
+| `[Phase 3A · Trace 3 — State/Data Continuity & Preview Trace]` | `Inspected` | `PASS` | Primitive `Boolean` `hasEntered` is Bundle-safe; `LocalInspectionMode` settles at `targetState = true`; Roborazzi unaffected; focus/insets resume after loading. |
+| `@compiler` (`testPreDebugUnitTest lintPreDebug`, JDK 21) | `Executed` | `PASS` | `122/122` tests passing (`AppShellStateTest` `3/3`), `0` lint issues on the `5` touched files (`43` pre-existing project warnings). |
+| Roborazzi (`:app:verifyRoborazziPreDebug`, JDK 21) | `Executed` | `PASS` | `72/72` `unchanged`, `0` `changed`. |
+| Level 4 — Live "Brisa i Boira" transitions, keyboard/pointer overlay lock, `HighTemperatureAlert` deep link (`42.5°C`) & Probes 4A/4B (`emulator-5554`, API 37) | `Executed` | `PASS` | `0` crashes across full route loop; loading overlay blocked Logout/Favorites taps + `KEYCODE_TAB`/`ENTER`/`DPAD_CENTER`; `HighTemperatureAlert` deep link Probe 4A `PASS` (`PID 7869 -> 7869`); `FavoritesDetailScreen` Probe 4A/4B `PASS` (`PID 6514 -> 7869`); `CityWeatherScreen` Probe 4A/4B `PASS` (`PID 8607 -> 8821`); emulator hygiene reset verified. |
