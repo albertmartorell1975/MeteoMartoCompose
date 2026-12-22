@@ -388,11 +388,14 @@
     "depends_on": [
       "simplify-di-usecases-and-data-contracts"
     ],
-    "status": "not_started",
-    "require_review_after": "planner",
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
     "complexity": "medium",
-    "pr": null,
-    "last_verified_sha": null
+    "pr": 53,
+    "last_verified_sha": "1c163c2"
   },
   {
     "id": "forecast-ux-and-screen-transitions",

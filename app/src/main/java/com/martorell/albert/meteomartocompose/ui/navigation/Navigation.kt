@@ -34,7 +34,6 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmNavig
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmSnackbarHost
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
-import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndDesignSystemViewModel
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.navigation.shared.TopAppBarCustom
 import com.martorell.albert.meteomartocompose.ui.screens.city.CityWeatherViewModel
@@ -42,17 +41,15 @@ import com.martorell.albert.meteomartocompose.ui.screens.favorites.FavoritesDeta
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Root Compose navigation entry point resolving [MainUiState] to the auth or dashboard graph.
- * Applies [FndDesignSystemViewModel.fontScale] and forwards [MainViewModel.pendingAlertTemperatures] into the navigation shell.
+ * Root Compose navigation entry point resolving [MainUiState] to the auth or dashboard graph and
+ * forwarding [MainViewModel.pendingAlertTemperatures] into the navigation shell.
  */
 @Composable
 fun Navigation(
     mainViewModel: MainViewModel = hiltViewModel(),
-    designSystemViewModel: FndDesignSystemViewModel = hiltViewModel(),
     appState: AppState = rememberAppState(),
 ) {
     val rootState by mainViewModel.state.collectAsStateWithLifecycle()
-    val fontScale by designSystemViewModel.fontScale.collectAsStateWithLifecycle()
 
     val startDestination: SubGraphs? = when (rootState) {
         MainUiState.Loading -> null
@@ -60,7 +57,7 @@ fun Navigation(
         MainUiState.Unauthenticated -> SubGraphs.Auth
     }
 
-    MeteoMartoComposeLayout(fontScale = fontScale) {
+    MeteoMartoComposeLayout {
         if (startDestination == null) {
             Box(
                 modifier = Modifier

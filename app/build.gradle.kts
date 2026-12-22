@@ -173,7 +173,6 @@ dependencies {
     implementation(libs.google.play.services.location)
 
     // Design System Infrastructure
-    implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.compose.material3.adaptive.navigation.suite)
 
     // Local Unit Tests
