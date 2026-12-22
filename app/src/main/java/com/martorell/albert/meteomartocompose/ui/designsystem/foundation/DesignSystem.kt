@@ -8,7 +8,6 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
-import com.martorell.albert.meteomartocompose.data.preferences.UserPreferences
 import com.martorell.albert.meteomartocompose.domain.cityweather.WeatherCondition
 
 private val DefaultFndSpacing = FndSpacing()
@@ -80,7 +79,6 @@ object MeteoMartoTheme {
  * @param isNight Whether nighttime or system dark appearance should be applied.
  * @param isExtremeAlert Whether an extreme weather warning overrides regular condition palettes.
  * @param palette Explicit or resolved [SimpleWeatherPalette] driving the semantic color tokens.
- * @param fontScale User-configured font scaling multiplier applied via [FndDensityProvider].
  * @param content Composable UI tree rendered within the configured theme scope.
  */
 @Composable
@@ -93,28 +91,25 @@ fun MeteoMartoTheme(
         isNight = isNight,
         isExtremeAlert = isExtremeAlert,
     ),
-    fontScale: Float = UserPreferences.DEFAULT_FONT_SCALE,
     content: @Composable () -> Unit,
 ) {
     val colors = FndColors.fromPalette(palette)
     val colorScheme = colors.toMaterialColorScheme()
 
-    FndDensityProvider(userScale = fontScale) {
-        CompositionLocalProvider(
-            LocalWeatherPalette provides palette,
-            LocalFndSpacing provides DefaultFndSpacing,
-            LocalFndColors provides colors,
-            LocalFndTypography provides DefaultFndTypography,
-            LocalFndDimensions provides DefaultFndDimensions,
-            LocalFndShapes provides DefaultFndShapes,
-        ) {
-            MaterialTheme(
-                colorScheme = colorScheme,
-                typography = DefaultMaterialTypography,
-                shapes = DefaultMaterialShapes,
-                content = content,
-            )
-        }
+    CompositionLocalProvider(
+        LocalWeatherPalette provides palette,
+        LocalFndSpacing provides DefaultFndSpacing,
+        LocalFndColors provides colors,
+        LocalFndTypography provides DefaultFndTypography,
+        LocalFndDimensions provides DefaultFndDimensions,
+        LocalFndShapes provides DefaultFndShapes,
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = DefaultMaterialTypography,
+            shapes = DefaultMaterialShapes,
+            content = content,
+        )
     }
 }
 
