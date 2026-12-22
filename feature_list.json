@@ -374,7 +374,10 @@
       "cleanup-dead-code-and-unused-resources"
     ],
     "status": "not_started",
-    "require_review_after": "planner",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
     "complexity": "medium",
     "pr": null,
     "last_verified_sha": null

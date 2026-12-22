@@ -2,18 +2,18 @@
 
 ## Current State
 
-- Repository root: `.` (temporary integration base branch: `feature/MM-02-design-system` @ `c0fbe59`)
+- Repository root: `.` (base: `feature/MM-02-design-system` @ `5211cc3`, PR #51 merged @ `af74ba0`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `cleanup-dead-code-and-unused-resources` (`accepted` on `feature/cleanup-dead-code-and-unused-resources` @ `80be5a1`; PR #51 open vs `feature/MM-02-design-system`)
-- Open PRs / blockers: `cleanup-dead-code-and-unused-resources` PR #51 open vs `feature/MM-02-design-system` (blocks Slice 2 `simplify-di-usecases-and-data-contracts` until merged)
+- Active / next ready feature: `simplify-di-usecases-and-data-contracts` (`not_started` on `feature/simplify-di-usecases-and-data-contracts`; `spec.md` ready for review)
+- Open PRs / blockers: Awaiting human review of `spec.md` (`require_review_after: ["planner", "implementer"]`)
 - Last verified: `2026-12-21 @ 80be5a1`
 
 ## Active Handoff
 
-- Goal: Human review & merge of `cleanup-dead-code-and-unused-resources` PR (Slice 1 of 3), then continue sequentially with `simplify-di-usecases-and-data-contracts` -> `simplify-auth-ui-and-speculative-scaling` -> `forecast-ux-and-screen-transitions`.
-- In-flight notes / pending decisions: 3-Block Model Split tested cleanly (`Helium Medium` Implementer -> `Neon Medium` Validator Fast Path `ACCEPT`; `26` files, `+5/-442` lines, `72/72` Roborazzi unchanged, `0` Lint/static-audit blockers).
-- Next step: Review & merge Slice 1 PR, then start Slice 2 (`simplify-di-usecases-and-data-contracts`).
+- Goal: Approve `docs/features/simplify-di-usecases-and-data-contracts/spec.md` (Slice 2/3), then run Implementer (`Medium`) -> review -> Validator (`High`).
+- In-flight notes / pending decisions: `complexity: medium`, `UI Involved: no`, Not Fast Path (`SavedStateHandle` rewiring), Room v5 unchanged, `36` files (`13` del / `1` ren / `22` mod), `0` new `@Test`s; scoped PITest mandatory on `:usecases` & `:data`.
+- Next step: Approve `spec.md` to start Stage 2 (`workflow-implementer`).
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
