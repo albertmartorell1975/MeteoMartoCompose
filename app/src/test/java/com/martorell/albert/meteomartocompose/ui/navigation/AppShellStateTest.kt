@@ -170,4 +170,100 @@ class AppShellStateTest {
             DashboardScreens.CityForecast.serializer().descriptor.getElementName(0),
         )
     }
+
+    @Test
+    fun `shell loading and dashboard transition kind isolate active route loading and distinguish detail push pop from tab fade`() {
+        assertTrue(
+            AppShellState.isShellLoading(
+                paletteSource = ShellPaletteSource.CURRENT_LOCATION,
+                isCurrentLocationLoading = true,
+                isFavoriteDetailLoading = false,
+            ),
+        )
+        assertFalse(
+            AppShellState.isShellLoading(
+                paletteSource = ShellPaletteSource.CURRENT_LOCATION,
+                isCurrentLocationLoading = false,
+                isFavoriteDetailLoading = true,
+            ),
+        )
+        assertTrue(
+            AppShellState.isShellLoading(
+                paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
+                isCurrentLocationLoading = false,
+                isFavoriteDetailLoading = true,
+            ),
+        )
+        assertFalse(
+            AppShellState.isShellLoading(
+                paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
+                isCurrentLocationLoading = true,
+                isFavoriteDetailLoading = false,
+            ),
+        )
+        assertFalse(
+            AppShellState.isShellLoading(
+                paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
+                isCurrentLocationLoading = true,
+                isFavoriteDetailLoading = true,
+            ),
+        )
+        assertFalse(
+            AppShellState.isShellLoading(
+                paletteSource = ShellPaletteSource.EXTREME_ALERT,
+                isCurrentLocationLoading = true,
+                isFavoriteDetailLoading = true,
+            ),
+        )
+
+        assertEquals(
+            NavTransitionKind.HIERARCHICAL_PUSH,
+            AppShellState.resolveDashboardTransitionKind(
+                initial = ShellDestination.FavoritesList,
+                target = ShellDestination.FavoriteCityDetail,
+            ),
+        )
+        assertEquals(
+            NavTransitionKind.HIERARCHICAL_POP,
+            AppShellState.resolveDashboardTransitionKind(
+                initial = ShellDestination.FavoriteCityDetail,
+                target = ShellDestination.FavoritesList,
+            ),
+        )
+        assertEquals(
+            NavTransitionKind.FADE_THROUGH,
+            AppShellState.resolveDashboardTransitionKind(
+                initial = ShellDestination.CurrentLocationForecast,
+                target = ShellDestination.FavoritesList,
+            ),
+        )
+        assertEquals(
+            NavTransitionKind.FADE_THROUGH,
+            AppShellState.resolveDashboardTransitionKind(
+                initial = ShellDestination.FavoritesList,
+                target = ShellDestination.CurrentLocationForecast,
+            ),
+        )
+        assertEquals(
+            NavTransitionKind.FADE_THROUGH,
+            AppShellState.resolveDashboardTransitionKind(
+                initial = ShellDestination.Other,
+                target = ShellDestination.CurrentLocationForecast,
+            ),
+        )
+        assertEquals(
+            NavTransitionKind.FADE_THROUGH,
+            AppShellState.resolveDashboardTransitionKind(
+                initial = ShellDestination.CurrentLocationForecast,
+                target = ShellDestination.Other,
+            ),
+        )
+        assertEquals(
+            NavTransitionKind.FADE_THROUGH,
+            AppShellState.resolveDashboardTransitionKind(
+                initial = ShellDestination.FavoriteCityDetail,
+                target = ShellDestination.CurrentLocationForecast,
+            ),
+        )
+    }
 }
