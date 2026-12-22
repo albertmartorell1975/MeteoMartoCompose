@@ -5,15 +5,15 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `b494c7f`, PR #53 merged @ `d881c59`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `forecast-ux-and-screen-transitions` (`accepted` on `feature/forecast-ux-and-screen-transitions` @ `50d0fa5`; PR #54 open vs `feature/MM-02-design-system`)
-- Open PRs / blockers: `forecast-ux-and-screen-transitions` PR #54 open vs `feature/MM-02-design-system` (awaiting human review & merge)
+- Active / next ready feature: `forecast-ux-and-screen-transitions` (`in_progress`, PR #54 `review-fix` Round #1 — "Brisa i Boira" transitions + CodeRabbit fixes)
+- Open PRs / blockers: PR #54 open vs `feature/MM-02-design-system` (blocks queued `favorites-nocturnal-shell-theme` until merged)
 - Last verified: `2026-12-22 @ 50d0fa5`
 
 ## Active Handoff
 
-- Goal: Human review & merge of `forecast-ux-and-screen-transitions` PR #54 targeting `feature/MM-02-design-system`.
-- In-flight notes / pending decisions: Full 4-Level Validator `ACCEPT` (`13` files, `+545/-118`, `0` blockers/warnings, `122/122` JVM/Roborazzi tests, `AppShellStateTest` `3/3` forced, `72/72` Roborazzi unchanged, API 37 Level 4 scroll/overlay/transitions + Probes 4A/4B across 4 screens).
-- Next step: Review & merge PR #54 (or run `review-fix` if feedback is posted).
+- Goal: Execute Stage 6 `review-fix` Round #1 on PR #54 in `.worktrees/impl-forecast-ux-and-screen-transitions` (no Planner; `Implementer -> Validator -> push -> @coderabbitai review`).
+- In-flight notes / pending decisions: Applying "Brisa i Boira" motion tokens (`NavTransitions`/`FndMotion`), keyboard/focus lock during `isShellLoading`, `rememberSaveable` `hasEntered` on `HighTemperatureAlertScreen`, and `LogoutConfirmationDialog` loading guard. Queued `favorites-nocturnal-shell-theme` (`depends_on` PR #54) with approved Nano Banana mockups.
+- Next step: Wait for `workflow-implementer` Round #1 commit, then run `workflow-validator` (Phase 3A `bug-hunt` -> Phase 3B `qa-verify`).
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
