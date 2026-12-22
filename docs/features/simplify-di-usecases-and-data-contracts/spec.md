@@ -6,7 +6,7 @@
 * **`id`:** `simplify-di-usecases-and-data-contracts`
 * **`area`:** `codebase-simplification` (Slice 2 of 3 split from `codebase-simplification-anti-overengineering`)
 * **`depends_on`:** `["cleanup-dead-code-and-unused-resources"]`
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Cross-module simplification across `:usecases`, `:data`, and `:app` (`13` deleted, `1` renamed, `14` production modified, `8` test/fake modified) rewiring Hilt DI bindings, Room DAO methods, and Process-Death `SavedStateHandle` persistence with zero Room schema changes, zero new domain/network contracts, and zero Compose UI layout changes (`UI Involved: no`; **Not Fast Path eligible** because `complexity == "medium"` and `SavedStateHandle` persistence wiring changes).
 * **Execution Model Guidance (Stages 2–5):** Preserve the configured 3-Block Model Split (`require_review_after: ["planner", "implementer"]`): run Stage 2 (`workflow-implementer`) on a fast/`Medium` model (mechanical deletions, constructor rewiring, and 1:1 `SavedStateHandle` inlining with exact symbol guidance below), then switch back to a **`High`** model for Stage 3 (`workflow-validator`) to independently verify the full Hilt DI graph (`assemblePreDebug`), Process Death `SavedStateHandle` preservation (Trigger #18), Room v5 schema invariance, and mandatory scoped PITest output.
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -157,21 +157,21 @@ No API changes required (`APIKeyInterceptor` behavior and Retrofit/OkHttp query 
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `@hilt`; verify `LocationDao.cleanTable()`, `CityWeatherInteractors` (remaining 15 UseCases), `MeteoMartoDatabase` v5 + migrations, and `UserPreferencesImpl`/Slice 3 files remain strictly untouched.
-- [ ] **Database / DAOs (`:app`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, and `@hilt`; verify `LocationDao.cleanTable()`, `CityWeatherInteractors` (remaining 15 UseCases), `MeteoMartoDatabase` v5 + migrations, and `UserPreferencesImpl`/Slice 3 files remain strictly untouched.
+- [x] **Database / DAOs (`:app`):**
   - `CityDao.kt`: delete `cleanTable()` and `loadCurrentCity()`.
   - `UserDao.kt`: delete `getUserByEmail(...)`, `getAll()`, `updateUser(...)`, and unused imports (`Query`, `Update`, `Flow`).
   - Confirm zero changes to `MeteoMartoDatabase.kt`, `MeteoMartoDatabaseMigrations.kt`, entity classes, or `app/schemas/`.
-- [ ] **Data Layer Contracts & Implementations (`:data` & `:app`):**
+- [x] **Data Layer Contracts & Implementations (`:data` & `:app`):**
   - `data/.../CityWeatherRepository.kt`: delete `suspend fun isCurrentCityFavorite(): Boolean`.
   - `data/.../CityWeatherLocalDataSource.kt`: delete `isEmpty()`, `addCity(...)`, `updateCity(...)`, `makeAllCitiesAsNotJustAdded()`, and `isCurrentCityFavorite()`.
   - `app/.../CityWeatherRepositoryImpl.kt`: delete `override suspend fun isCurrentCityFavorite()`.
   - `app/.../CityRoomDataSource.kt`: change `override suspend fun isEmpty()` to `private suspend fun isEmpty()`; delete `addCity(...)`, `updateCity(...)`, `makeAllCitiesAsNotJustAdded()`, and `isCurrentCityFavorite()`.
   - Rename `app/.../data/cityweather/LocationLocalServerDataImpl.kt` -> `app/.../data/cityweather/LocationRoomDataImpl.kt` (`git mv`).
-- [ ] **UseCase Layer (`:usecases`):**
+- [x] **UseCase Layer (`:usecases`):**
   - Delete `IsCurrentCityFavoriteUseCase.kt`, `SplashInteractors.kt`, `LoginInteractors.kt`, `ValidateLoginUseCase.kt`, and `SignUpInteractors.kt`.
   - `CityWeatherInteractors.kt`: remove `val isCurrentCityFavoriteUseCase: IsCurrentCityFavoriteUseCase,`.
-- [ ] **DI & ViewModel Layer (`:app`):**
+- [x] **DI & ViewModel Layer (`:app`):**
   - Delete `SplashModule.kt`, `LoginModule.kt`, `RegisterModule.kt`, `AuthViewModelBindingModule.kt`, `FavoritesViewModelBindingModule.kt`, `PendingFavoriteDeleteStore.kt`, `SavedStatePendingFavoriteDeleteStore.kt`, and `AuthEmailDraftStore.kt`.
   - `ApiKeyInterceptor.kt`: add `@Singleton` and `@Inject constructor()`.
   - `AppProvideModule.kt`: delete `@Singleton @Provides fun providesApiKeyInterceptor()`.
@@ -180,14 +180,14 @@ No API changes required (`APIKeyInterceptor` behavior and Retrofit/OkHttp query 
   - `LoginViewModel.kt`: inject `ValidateEmailUseCase`, `ValidatePasswordUseCase`, `LogInUseCase`, and `SavedStateAuthEmailDraftStore` directly; add `private fun areCredentialsValid(email: String, password: String): Boolean = validateEmailUseCase(email) && validatePasswordUseCase(password)`; update KDoc link.
   - `SignUpViewModel.kt`: inject `ValidateEmailUseCase`, `ValidatePasswordUseCase`, `SignUpUseCase`, and `SavedStateAuthEmailDraftStore` directly; update KDoc link.
   - `FavoritesViewModel.kt`: inject `private val savedStateHandle: SavedStateHandle` directly; inline `KEY_PENDING_DELETE_CITY = "favorites_pending_delete_city"` restore (`takeIf { it.isNotBlank() }`), save (ignore blank), and `remove<String>` clear logic; update KDoc links.
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: **0 new `@Test` methods** (`0` added across all layers — pure behavior-preserving simplification).
   - *Existing Fakes & Tests To Align*:
     - `FakeUseCaseRepositories.kt` & `FakeCityWeatherDependencies.kt`: remove dead `isCurrentCityFavorite` override/field.
     - `MainViewModelTest.kt`, `LoginViewModelTest.kt`, `SignUpViewModelTest.kt`: pass direct UseCases (and concrete `SavedStateAuthEmailDraftStore(savedStateHandle)` for Auth tests).
     - `FavoritesViewModelTest.kt`: pass `savedStateHandle` directly to `FavoritesViewModel(...)`, delete `SavedStatePendingFavoriteDeleteStore(originalHandle).save("   ")`, and assert blank pre-seeded `SavedStateHandle(mapOf("favorites_pending_delete_city" to "   "))` restores `pendingDeleteCityName == null` inside the existing Process Death `@Test`.
     - `CityWeatherViewModelTest.kt` & `CityWeatherOfflineFallbackTest.kt`: remove `IsCurrentCityFavoriteUseCase` from `CityWeatherInteractors(...)`.
-- [ ] **Static Audit & Compiler Self-Verification:**
+- [x] **Static Audit & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/simplify-di-usecases-and-data-contracts` (0 blockers; verify `ROOM_MIGRATION_CHANGED=false` and inspect `PITEST_REQUIRED=true` targets).
   - Run `./gradlew assemblePreDebug` (full Hilt DI graph + KSP + APK verification).
   - Run `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21; 0 failures, 0 new Lint warnings).
@@ -196,9 +196,9 @@ No API changes required (`APIKeyInterceptor` behavior and Retrofit/OkHttp query 
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `simplify-di-usecases-and-data-contracts` scope (`WIP=1`, zero Slice 3 `UserPreferences`/Auth UI edits, zero Room schema/migration edits) and respects `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (Scenarios 1–3) are satisfied: zero dead symbols remain, `CityWeatherInteractors` (15 UseCases) and `LocationDao.cleanTable()` are preserved, and `LocationRoomDataImpl.kt` matches its class name.
-- [ ] `static-audit.mjs` passes with zero blockers (`ROOM_MIGRATION_CHANGED=false`); Hilt DI graph compiles cleanly via `./gradlew assemblePreDebug`; Trigger #18 Process Death keys (`"favorites_pending_delete_city"`, `"auth_email_draft"`, `"auth_show_email_error"`, `"cityName"`) and KDoc links are verified accurate with zero forbidden-zone bloat.
-- [ ] `@compiler` verification evidence (`testPreDebugUnitTest`, `lintPreDebug`, `assemblePreDebug`) and mandatory scoped PITest runs on `:usecases` and `:data` (`PITEST_REQUIRED=true` -> `0 SURVIVED`) are verified against the reviewed commit SHA (`0` new `@Test`s added).
-- [ ] Level 4 Runtime Probes: **Not Fast Path eligible** (`complexity == "medium"`, touches `SavedStateHandle` wiring); with `UI Involved: no`, record `SKIPPED (headless)` if no emulator is booted, or optionally verify cold Process Death on `Login`/`SignUp`/`Favorites` if an active emulator is present.
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/simplify-di-usecases-and-data-contracts/validator/validation-report.md`.
+- [x] Implementation stays strictly within `simplify-di-usecases-and-data-contracts` scope (`WIP=1`, zero Slice 3 `UserPreferences`/Auth UI edits, zero Room schema/migration edits) and respects `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (Scenarios 1–3) are satisfied: zero dead symbols remain, `CityWeatherInteractors` (15 UseCases) and `LocationDao.cleanTable()` are preserved, and `LocationRoomDataImpl.kt` matches its class name.
+- [x] `static-audit.mjs` passes with zero blockers (`ROOM_MIGRATION_CHANGED=false`); Hilt DI graph compiles cleanly via `./gradlew assemblePreDebug`; Trigger #18 Process Death keys (`"favorites_pending_delete_city"`, `"auth_email_draft"`, `"auth_show_email_error"`, `"cityName"`) and KDoc links are verified accurate with zero forbidden-zone bloat.
+- [x] `@compiler` verification evidence (`testPreDebugUnitTest`, `lintPreDebug`, `assemblePreDebug`) and mandatory scoped PITest runs on `:usecases` and `:data` (`PITEST_REQUIRED=true` -> `0 SURVIVED`) are verified against the reviewed commit SHA (`0` new `@Test`s added).
+- [x] Level 4 Runtime Probes: **Not Fast Path eligible** (`complexity == "medium"`, touches `SavedStateHandle` wiring); with `UI Involved: no`, record `SKIPPED (headless)` if no emulator is booted, or optionally verify cold Process Death on `Login`/`SignUp`/`Favorites` if an active emulator is present.
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/simplify-di-usecases-and-data-contracts/validator/validation-report.md`.

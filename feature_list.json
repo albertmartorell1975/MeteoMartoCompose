@@ -373,14 +373,14 @@
     "depends_on": [
       "cleanup-dead-code-and-unused-resources"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": [
       "planner",
       "implementer"
     ],
     "complexity": "medium",
     "pr": null,
-    "last_verified_sha": null
+    "last_verified_sha": "691cf8b"
   },
   {
     "id": "simplify-auth-ui-and-speculative-scaling",
