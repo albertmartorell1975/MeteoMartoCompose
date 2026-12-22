@@ -5,21 +5,21 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `b494c7f`, PR #53 merged @ `d881c59`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `forecast-ux-and-screen-transitions` (`accepted` on `feature/forecast-ux-and-screen-transitions` @ `50d0fa5`; ready for PR publication vs `feature/MM-02-design-system`)
-- Open PRs / blockers: None pending PR creation for `forecast-ux-and-screen-transitions`
+- Active / next ready feature: `forecast-ux-and-screen-transitions` (`accepted` on `feature/forecast-ux-and-screen-transitions` @ `50d0fa5`; PR #54 open vs `feature/MM-02-design-system`)
+- Open PRs / blockers: `forecast-ux-and-screen-transitions` PR #54 open vs `feature/MM-02-design-system` (awaiting human review & merge)
 - Last verified: `2026-12-22 @ 50d0fa5`
 
 ## Active Handoff
 
-- Goal: Push `feature/forecast-ux-and-screen-transitions`, open Pull Request targeting `feature/MM-02-design-system`, and trigger CodeRabbit review after final push.
+- Goal: Human review & merge of `forecast-ux-and-screen-transitions` PR #54 targeting `feature/MM-02-design-system`.
 - In-flight notes / pending decisions: Full 4-Level Validator `ACCEPT` (`13` files, `+545/-118`, `0` blockers/warnings, `122/122` JVM/Roborazzi tests, `AppShellStateTest` `3/3` forced, `72/72` Roborazzi unchanged, API 37 Level 4 scroll/overlay/transitions + Probes 4A/4B across 4 screens).
-- Next step: Publish PR targeting `feature/MM-02-design-system` for human review & merge.
+- Next step: Review & merge PR #54 (or run `review-fix` if feedback is posted).
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
 | Date | Feature | Status / PR | SHA | Key Summary |
 | :--- | :--- | :--- | :--- | :--- |
-| `2026-12-22` | `forecast-ux-and-screen-transitions` | `accepted` | `50d0fa5` | Gated forecast scroll (`derivedStateOf` + deferred `isTopBarCollapsed` lambda), hoisted edge-to-edge `MmLoadingOverlay` over TopAppBar in `NavigationShell`, unified `MmNavigation` via `NavigationSuiteType.None`, and added RTL `FndMotion` screen transitions (`122/122` tests, `72/72` Roborazzi, API 37 Level 4 + Probes 4A/4B). |
+| `2026-12-22` | `forecast-ux-and-screen-transitions` | `accepted (PR #54)` | `50d0fa5` | Gated forecast scroll (`derivedStateOf` + deferred `isTopBarCollapsed` lambda), hoisted edge-to-edge `MmLoadingOverlay` over TopAppBar in `NavigationShell`, unified `MmNavigation` via `NavigationSuiteType.None`, and added RTL `FndMotion` screen transitions (`122/122` tests, `72/72` Roborazzi, API 37 Level 4 + Probes 4A/4B). |
 | `2026-12-22` | `simplify-auth-ui-and-speculative-scaling` | `merged (PR #53)` | `d881c59` | Extracted shared `AuthFormContent` into `AuthFormSupport.kt` and removed unused `UserPreferences`/`FndDesignSystemViewModel`/`FndDensityProvider` + `androidx-datastore-preferences` (`+300/-596`, `131/131` tests, `72/72` Roborazzi, API 37 Probes 4A/4B across 5 screens). |
 | `2026-12-22` | `simplify-di-usecases-and-data-contracts` | `merged (PR #52)` | `e08834f` | Deleted 13 dead/single-use UseCase, Interactor, Hilt module, and `SavedState*Store` files; renamed `LocationRoomDataImpl.kt`; pruned dead DAO/DataSource/Repository methods (`+87/-418`, `131/131` JVM tests, PITest `0 SURVIVED`, Room v5 intact). |
 | `2026-12-21` | `cleanup-dead-code-and-unused-resources` | `merged (PR #51)` | `af74ba0` | Deleted legacy `ui/theme/*`, 13 obsolete `ic_launcher*` assets, 3 dead `Extensions.kt` helpers, unused `MmSnackbar(...)`, 3 unused EN/CA strings, and 7 legacy colors; trimmed forbidden-zone KDocs (`+5/-442` lines, `72/72` Roborazzi unchanged, `0` blockers). |
