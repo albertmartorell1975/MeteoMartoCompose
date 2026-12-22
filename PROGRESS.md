@@ -5,8 +5,8 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `5211cc3`, PR #51 merged @ `af74ba0`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `simplify-di-usecases-and-data-contracts` (`not_started` on `feature/simplify-di-usecases-and-data-contracts`; `spec.md` ready for review)
-- Open PRs / blockers: Awaiting human review of `spec.md` (`require_review_after: ["planner", "implementer"]`)
+- Active / next ready feature: `simplify-di-usecases-and-data-contracts` (`in_progress` on `feature/simplify-di-usecases-and-data-contracts`; Stage 2 Implementer running)
+- Open PRs / blockers: None (will pause at `implementer` checkpoint before Validator)
 - Last verified: `2026-12-21 @ 80be5a1`
 
 ## Active Handoff
