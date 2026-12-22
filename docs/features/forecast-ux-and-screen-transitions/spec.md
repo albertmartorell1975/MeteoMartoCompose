@@ -6,7 +6,7 @@
 * **`id`:** `forecast-ux-and-screen-transitions`
 * **`area`:** `ui-navigation-forecast-ux`
 * **`depends_on`:** `["simplify-auth-ui-and-speculative-scaling"]`
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Bounded `:app` UI & Navigation slice spanning forecast scroll gating (`ForecastSuccessBody`, `ForecastErrorContent`), shell-level full-screen loading scrim hoisting (`Navigation.kt`, `CityWeatherScreen`, `FavoritesDetailScreen`), Design System shell continuity (`MmNavigation` via `NavigationSuiteType.None` to keep `NavHost` mounted), and `FndMotion`-backed Compose Navigation screen transitions (`NavTransitions`, `authSubGraph`, `HomeNavGraph`, `HighTemperatureAlertScreen`), requiring `72/72` Roborazzi parity and live emulator Level 4 probes (`1.0f` & `2.0f` font scale + Probes 4A/4B).
 * **Execution Model Guidance (Stages 2–5):** Because this slice modifies `MmNavigation` (Design System component scanned by Roborazzi), `NavigationShell`, Compose Navigation transitions across Auth/Dashboard/Detail flows, and edge-to-edge full-screen loading overlay behavior (`UI Involved: yes`), keep **`High`** throughout Block 2 (Implementer + full 4-Level Validator including Roborazzi and live emulator Probes 4A/4B), or optionally enable 3-Block mode (`require_review_after: ["planner", "implementer"]`) to run Implementer on `Medium` and switch back to **`High`** before Validator.
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -174,20 +174,20 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Read `AGENTS.md`, `CONSTRAINTS.md`, `DESIGN.md`, `compose-modifier-and-layout-style`, `compose-navigation-architecture`, `edge-to-edge`, and `design-system-governance`. Keep zero changes to `:domain`, `:usecases`, `:data`, `MmWeatherInfo.kt`, `MmLoadingOverlay.kt`, `strings.xml`, `AndroidManifest.xml`, or visual assets.
-- [ ] **Database / Models (`:data` / `:app` DB):** No changes required.
-- [ ] **Domain (`:domain`):** No changes required.
-- [ ] **UseCase (`:usecases`):** No changes required.
-- [ ] **Data (`:data`):** No changes required.
-- [ ] **UI / Presentation (`:app` — Design System Foundation & Adaptive Navigation):**
+- [x] **MANDATORY Pre-Check:** Read `AGENTS.md`, `CONSTRAINTS.md`, `DESIGN.md`, `compose-modifier-and-layout-style`, `compose-navigation-architecture`, `edge-to-edge`, and `design-system-governance`. Keep zero changes to `:domain`, `:usecases`, `:data`, `MmWeatherInfo.kt`, `MmLoadingOverlay.kt`, `strings.xml`, `AndroidManifest.xml`, or visual assets.
+- [x] **Database / Models (`:data` / `:app` DB):** No changes required.
+- [x] **Domain (`:domain`):** No changes required.
+- [x] **UseCase (`:usecases`):** No changes required.
+- [x] **Data (`:data`):** No changes required.
+- [x] **UI / Presentation (`:app` — Design System Foundation & Adaptive Navigation):**
   1. `ui/designsystem/foundation/FndMotion.kt`: Add critically damped spring specs (`SpringNavigationOffset`, `SpringNavigationFloat`, `SpringNavigationColor`), slide/scale fraction constants (`NAVIGATION_SLIDE_FRACTION`, `NAVIGATION_EXIT_SLIDE_FRACTION`, `NAVIGATION_ENTER_SCALE`), and animation label constants (`SHELL_BACKGROUND`, `SHELL_BACKDROP`, `SHELL_LOADING_OVERLAY`, `ALERT_ENTRANCE`), with concise English KDoc.
   2. `ui/designsystem/components/MmNavigation.kt`: Unify `items.isEmpty()` and `items.isNotEmpty()` inside `NavigationSuiteScaffold` using `layoutType = if (items.isEmpty()) NavigationSuiteType.None else NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())` so `NavHost` never remounts when chrome toggles; keep component stateless, preserve `containerColor`/`applyContentPadding` semantics, and keep `MmNavigationPreview` visually identical (`72/72` Roborazzi unchanged).
-- [ ] **UI / Presentation (`:app` — Forecast Scroll Gating & Loading Overlay Hoisting):**
+- [x] **UI / Presentation (`:app` — Forecast Scroll Gating & Loading Overlay Hoisting):**
   3. `ui/screens/city/ForecastSuccessBody.kt`: Gate `Modifier.verticalScroll(state = scrollState, enabled = canScroll)` using `val canScroll by remember { derivedStateOf { scrollState.maxValue in 1 until Int.MAX_VALUE } }`, update outer vertical padding to `MeteoMartoTheme.spacing.medium`, and adjust `showBottomFabClearance` spacer to `MeteoMartoTheme.dimensions.buttonHeight + MeteoMartoTheme.spacing.small`.
   4. `ui/screens/city/ForecastErrorContent.kt`: Apply the same `derivedStateOf { scrollState.maxValue in 1 until Int.MAX_VALUE }` `enabled` gate to `Modifier.verticalScroll`.
   5. `ui/screens/city/CityWeatherScreen.kt`: Add `showLoadingOverlay: Boolean = true` parameter to `CityWeatherContent` (guarded `if (showLoadingOverlay && state.isLoading)`), and pass `showLoadingOverlay = false` from `CityWeatherScreen`.
   6. `ui/screens/favorites/FavoritesDetailScreen.kt`: Add `showLoadingOverlay: Boolean = true` parameter to `FavoritesDetailContent` (guarded `if (showLoadingOverlay && state.isLoading)`), and pass `showLoadingOverlay = false` from `FavoritesDetailScreen`.
-- [ ] **UI / Presentation (`:app` — Navigation Shell Overlay & Screen Transitions):**
+- [x] **UI / Presentation (`:app` — Navigation Shell Overlay & Screen Transitions):**
   7. `ui/navigation/AppShellState.kt`: Add pure `isShellLoading(paletteSource, isCurrentLocationLoading, isFavoriteDetailLoading)` and `internal enum class NavTransitionKind { FADE_THROUGH, HIERARCHICAL_PUSH, HIERARCHICAL_POP }` + `resolveDashboardTransitionKind(initial: ShellDestination, target: ShellDestination)` (plus `NavBackStackEntry?` overload delegating via `classifyDestination`).
   8. `ui/navigation/NavTransitions.kt`: Create centralized RTL-aware `AnimatedContentTransitionScope<NavBackStackEntry>` transition functions (`fadeThroughEnter`, `fadeThroughExit`, `forwardSlideEnter`, `forwardSlideExit`, `popSlideEnter`, `popSlideExit`) backed by `FndMotion`.
   9. `ui/navigation/Navigation.kt`:
@@ -197,13 +197,13 @@ No persistence changes required.
   10. `ui/navigation/authSubGraph.kt`: Wire `forwardSlide` / `popSlide` transitions for `Login <-> SignUp` (and `fadeThrough` when leaving Auth to Dashboard).
   11. `ui/navigation/HomeNavGraph.kt`: Wire transition callbacks on `DashboardScreens.CityForecast` and `DashboardScreens.Favorites` delegating to `AppShellState.resolveDashboardTransitionKind(...)` (or destination helper) so `Favorites <-> FavoritesDetail` slides horizontally RTL-aware while `CityForecast(null) <-> Favorites` crossfades via fade-through.
   12. `ui/screens/city/HighTemperatureAlertScreen.kt`: Add lightweight `LocalInspectionMode`-safe fade + scale entrance animation inside `HighTemperatureAlertScreen` using `FndMotion`, keeping `HighTemperatureAlertContent` stateless.
-- [ ] **UI Design Assets & Folders:** No graphic assets required (`N/A`).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** No graphic assets required (`N/A`).
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: Max `1–3` `@Test` per class and **1 net new `@Test` total** across the entire feature slice (pure JVM only, zero Robolectric UI tests, zero MockK).
   - *Planned `*Test.kt` files*:
     * `app/src/test/java/com/martorell/albert/meteomartocompose/ui/navigation/AppShellStateTest.kt` (`2 -> 3 @Test`): add 1 cohesive `@Test` — `` `shell loading and dashboard transition kind isolate active route loading and distinguish detail push pop from tab fade` `` — asserting `isShellLoading` across all 4 `ShellPaletteSource` cases (including active background loading while on `STATIC_DAY_BASELINE`/`EXTREME_ALERT`) and `resolveDashboardTransitionKind` across `FavoritesList -> FavoriteCityDetail` (`HIERARCHICAL_PUSH`), `FavoriteCityDetail -> FavoritesList` (`HIERARCHICAL_POP`), `CurrentLocationForecast <-> FavoritesList` (`FADE_THROUGH`), `Other <-> CurrentLocationForecast` (`FADE_THROUGH`), and `FavoriteCityDetail -> CurrentLocationForecast` (`FADE_THROUGH`).
     * `0 tests` for Compose layout/animation wiring (`ForecastSuccessBody`, `NavTransitions`, `Navigation.kt`, `HighTemperatureAlertScreen`), verified via `@Preview`, Roborazzi `verifyRoborazziPreDebug`, and live emulator Level 4 probes.
-- [ ] **Static Audit & Compiler Self-Verification (JDK 21):**
+- [x] **Static Audit & Compiler Self-Verification (JDK 21):**
   - `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/forecast-ux-and-screen-transitions` (`0` blockers).
   - `./gradlew assemblePreDebug --no-daemon` (`0` compiler warnings on touched/new files).
   - `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (`0` failures, `0` lint warnings on touched/new files).
@@ -212,14 +212,14 @@ No persistence changes required.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `forecast-ux-and-screen-transitions` scope (`WIP=1`), minimizes accepted complexity (anti-slop), and respects `CONSTRAINTS.md` (`0` edits to `:domain`, `:usecases`, `:data`, `MmWeatherInfo.kt`, `MmLoadingOverlay.kt`, `strings.xml`, `app/src/test/snapshots/**`).
-- [ ] All 5 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (no fake/hardcoded stubs).
-- [ ] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants (incl. Trigger #18 Process Death), KDoc accuracy/anti-bloat, Compose modifier/layout/side-effect rules, RTL compliance (`SlideDirection.Start`/`End`), and Performance/Memory checks pass.
-- [ ] `@compiler` verification evidence is present and valid (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug`, and `:app:verifyRoborazziPreDebug` confirming `72/72` snapshots `unchanged`, plus `AppShellStateTest` at `3 @Test` within strict Test Budget).
-- [ ] On an active emulator (API 37), Level 4 verification confirms:
+- [x] Implementation stays strictly within `forecast-ux-and-screen-transitions` scope (`WIP=1`), minimizes accepted complexity (anti-slop), and respects `CONSTRAINTS.md` (`0` edits to `:domain`, `:usecases`, `:data`, `MmWeatherInfo.kt`, `MmLoadingOverlay.kt`, `strings.xml`, `app/src/test/snapshots/**`).
+- [x] All 5 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior (no fake/hardcoded stubs).
+- [x] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants (incl. Trigger #18 Process Death), KDoc accuracy/anti-bloat, Compose modifier/layout/side-effect rules, RTL compliance (`SlideDirection.Start`/`End`), and Performance/Memory checks pass.
+- [x] `@compiler` verification evidence is present and valid (`assemblePreDebug`, `testPreDebugUnitTest lintPreDebug`, and `:app:verifyRoborazziPreDebug` confirming `72/72` snapshots `unchanged`, plus `AppShellStateTest` at `3 @Test` within strict Test Budget).
+- [x] On an active emulator (API 37), Level 4 verification confirms:
   1. Vertical drag gestures on `CityWeatherScreen` and `FavoritesDetailScreen` at `font_scale = 1.0f` produce zero scroll displacement and zero `TopAppBar` collapse.
   2. At `font_scale = 2.0f`, both forecast screens scroll smoothly without clipping and `CityWeatherScreen` scrolls *"Update forecast"* clear above `ShellFavoriteFab` (resetting `font_scale` to `1.0f` afterward).
   3. Tapping *"Update forecast"* (and loading `FavoritesDetailScreen`) renders a single edge-to-edge `MmLoadingOverlay` covering the `TopAppBar` and blocking top-bar/FAB/bottom-bar taps during refresh.
   4. Screen transitions animate cleanly without `NavHost` remount flash across `Login <-> SignUp`, `Auth <-> Dashboard`, `City <-> Favorites`, and `Favorites <-> FavoritesDetail`.
   5. Probes 4A (Activity recreation) & 4B (OS LMK `am kill`, `PID_AFTER != PID_BEFORE`) pass across `CityWeatherScreen`, `FavoritesDetailScreen`, `FavoritesScreen`, and `SignUpScreen`.
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/forecast-ux-and-screen-transitions/validator/validation-report.md`.
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/forecast-ux-and-screen-transitions/validator/validation-report.md`.
