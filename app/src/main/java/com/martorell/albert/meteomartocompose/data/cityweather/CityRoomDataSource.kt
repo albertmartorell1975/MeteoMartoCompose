@@ -23,12 +23,6 @@ class CityRoomDataSource @Inject constructor(
 
     private val cityDao = db.cityDao()
 
-    override suspend fun isEmpty(): Boolean = cityDao.cityCount() == 0
-
-    override suspend fun addCity(cityServer: CityWeatherResponse) {
-        cityDao.insert(cityServer.toRoom())
-    }
-
     override suspend fun refreshCity(cityServer: CityWeatherResponse) {
         val mappedCity = cityServer.toRoom()
         db.withTransaction {
@@ -59,42 +53,6 @@ class CityRoomDataSource @Inject constructor(
         }
     }
 
-    override suspend fun updateCity(
-        cityName: String,
-        weatherDescription: String?,
-        weatherIcon: String?,
-        weatherConditionId: Int,
-        isNight: Boolean,
-        rain: Double?,
-        rainWindowHours: Int?,
-        pressure: Int,
-        temperatureMax: Double,
-        temperatureMin: Double,
-        temperature: Double,
-        lastUpdatedEpochMillis: Long,
-    ) {
-        cityDao.update(
-            name = cityName,
-            weatherDescription = weatherDescription,
-            weatherIcon = weatherIcon,
-            weatherConditionId = weatherConditionId,
-            isNight = isNight,
-            rain = rain,
-            rainWindowHours = rainWindowHours,
-            pressure = pressure,
-            temperatureMax = temperatureMax,
-            temperatureMin = temperatureMin,
-            temperature = temperature,
-            lastUpdatedEpochMillis = lastUpdatedEpochMillis,
-        )
-    }
-
-    override suspend fun makeAllCitiesAsNotJustAdded() {
-        if (!isEmpty()) {
-            cityDao.allCitiesAsNotJustAdded()
-        }
-    }
-
     override suspend fun loadCity(name: String): Result<CityWeatherDomain, DomainError> {
         val queryResult = safeCall(mapper = errorMapper::map) {
             cityDao.getCityByName(name)
@@ -122,13 +80,6 @@ class CityRoomDataSource @Inject constructor(
     override fun getAll(): Flow<List<CityWeatherDomain>> =
         cityDao.getAll().map { it.listToDomain() }
 
-    override suspend fun isCurrentCityFavorite(): Boolean =
-        if (!isEmpty()) {
-            cityDao.loadCurrentCity()?.favorite ?: false
-        } else {
-            false
-        }
-
     override suspend fun removeCityAsFavorite(cityName: String) {
         cityDao.removeCityAsFavorite(cityName)
     }
@@ -136,4 +87,6 @@ class CityRoomDataSource @Inject constructor(
     override suspend fun updateAlertStatus(name: String, isNotified: Boolean) {
         cityDao.updateAlertStatus(name, isNotified)
     }
+
+    private suspend fun isEmpty(): Boolean = cityDao.cityCount() == 0
 }
