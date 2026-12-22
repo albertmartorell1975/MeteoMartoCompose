@@ -5,15 +5,15 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `b494c7f`, PR #53 merged @ `d881c59`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `forecast-ux-and-screen-transitions` (`not_started`, `complexity: medium`, 3-Block mode `["planner", "implementer"]` on `feature/forecast-ux-and-screen-transitions`; `spec.md` approved)
-- Open PRs / blockers: None (PR #53 merged; ready to launch `workflow-implementer` in `.worktrees/impl-forecast-ux-and-screen-transitions`)
+- Active / next ready feature: `forecast-ux-and-screen-transitions` (`in_progress`, `complexity: medium`, 3-Block mode `["planner", "implementer"]` on `feature/forecast-ux-and-screen-transitions`)
+- Open PRs / blockers: None (PR #53 merged; `workflow-implementer` running in `.worktrees/impl-forecast-ux-and-screen-transitions`)
 - Last verified: `2026-12-22 @ 1c163c2`
 
 ## Active Handoff
 
-- Goal: Run Stage 2 (`workflow-implementer`) in `.worktrees/impl-forecast-ux-and-screen-transitions` (3-Block mode: pause at `status: "passing"` for model switch to `High` before Stage 3 `workflow-validator`).
-- In-flight notes / pending decisions: `spec.md` approved (`12` production files + `AppShellStateTest.kt` `2 -> 3 @Test`; `UI Involved: yes`; `72/72` Roborazzi unchanged expected).
-- Next step: Switch chat model to `Medium` (if desired) and confirm to launch `workflow-implementer`.
+- Goal: Execute Stage 2 (`workflow-implementer`) in `.worktrees/impl-forecast-ux-and-screen-transitions`, then pause at `require_review_after: "implementer"` (`status: "passing"`) before Stage 3 (`workflow-validator`).
+- In-flight notes / pending decisions: Single PR approved (`12` production files + `AppShellStateTest.kt` `2 -> 3 @Test`; `UI Involved: yes`; `72/72` Roborazzi unchanged expected).
+- Next step: Wait for `workflow-implementer` to complete code, KDoc, tests, `static-audit.mjs`, `@compiler`, and Roborazzi, then pause for switch back to `High` Validator model.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
