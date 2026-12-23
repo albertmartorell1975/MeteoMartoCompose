@@ -1,10 +1,14 @@
 package com.martorell.albert.meteomartocompose.ui.navigation
 
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
@@ -22,16 +26,23 @@ fun NavGraphBuilder.dashboardGraph(
     appState: AppState,
     nestedScrollConnection: NestedScrollConnection,
     modifier: Modifier = Modifier,
+    isTopBarCollapsed: () -> Boolean = { false },
 ) {
     navigation<SubGraphs.Dashboard>(
         startDestination = DashboardScreens.CityForecast(),
     ) {
-        composable<DashboardScreens.CityForecast> { backStackEntry ->
+        composable<DashboardScreens.CityForecast>(
+            enterTransition = { dashboardEnterTransition() },
+            exitTransition = { dashboardExitTransition() },
+            popEnterTransition = { dashboardEnterTransition() },
+            popExitTransition = { dashboardExitTransition() },
+        ) { backStackEntry ->
             val route = backStackEntry.toRoute<DashboardScreens.CityForecast>()
             if (route.isFavoriteDetail) {
                 FavoritesDetailScreen(
                     modifier = modifier,
                     nestedScrollConnection = nestedScrollConnection,
+                    isTopBarCollapsed = isTopBarCollapsed,
                 )
             } else {
                 val parentEntry = remember(backStackEntry) {
@@ -43,13 +54,19 @@ fun NavGraphBuilder.dashboardGraph(
                     viewModel = viewModel,
                     modifier = modifier,
                     nestedScrollConnection = nestedScrollConnection,
+                    isTopBarCollapsed = isTopBarCollapsed,
                     goToLogin = appState::navigateToAuth,
                     goToHighTempAlert = appState::navigateToHighTemperatureAlert,
                 )
             }
         }
 
-        composable<DashboardScreens.Favorites> {
+        composable<DashboardScreens.Favorites>(
+            enterTransition = { dashboardEnterTransition() },
+            exitTransition = { dashboardExitTransition() },
+            popEnterTransition = { dashboardEnterTransition() },
+            popExitTransition = { dashboardExitTransition() },
+        ) {
             FavoritesScreen(
                 goToDetail = { cityName ->
                     if (cityName.isNotBlank()) {
@@ -80,3 +97,17 @@ fun NavGraphBuilder.dashboardGraph(
         }
     }
 }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.dashboardEnterTransition(): EnterTransition =
+    when (AppShellState.resolveDashboardTransitionKind(initialState, targetState)) {
+        NavTransitionKind.HIERARCHICAL_PUSH -> forwardSlideEnter()
+        NavTransitionKind.HIERARCHICAL_POP -> popSlideEnter()
+        NavTransitionKind.FADE_THROUGH -> fadeThroughEnter()
+    }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.dashboardExitTransition(): ExitTransition =
+    when (AppShellState.resolveDashboardTransitionKind(initialState, targetState)) {
+        NavTransitionKind.HIERARCHICAL_PUSH -> forwardSlideExit()
+        NavTransitionKind.HIERARCHICAL_POP -> popSlideExit()
+        NavTransitionKind.FADE_THROUGH -> fadeThroughExit()
+    }

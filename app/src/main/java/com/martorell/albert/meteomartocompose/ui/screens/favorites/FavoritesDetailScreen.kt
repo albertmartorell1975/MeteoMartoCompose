@@ -42,6 +42,7 @@ import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 fun FavoritesDetailScreen(
     modifier: Modifier = Modifier,
     nestedScrollConnection: NestedScrollConnection? = null,
+    isTopBarCollapsed: () -> Boolean = { false },
     viewModel: FavoritesDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
@@ -57,13 +58,15 @@ fun FavoritesDetailScreen(
             if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier,
         ),
         drawOwnBackdrop = false,
+        showLoadingOverlay = false,
+        isTopBarCollapsed = isTopBarCollapsed,
     )
 }
 
 /**
  * Stateless UI content for the Favorite City Detail screen, wrapped in `MeteoMartoTheme(palette = state.palette)`.
- * Renders the shared atmospheric forecast detail layout, neutral `DayBaselinePalette` error retry, and loading overlay,
- * drawing its own backdrop when `drawOwnBackdrop` is enabled outside the shared navigation shell.
+ * Renders the shared atmospheric forecast detail layout and neutral `DayBaselinePalette` error retry,
+ * drawing its own backdrop and loading scrim when `drawOwnBackdrop` and `showLoadingOverlay` are enabled outside the shared navigation shell.
  */
 @Composable
 fun FavoritesDetailContent(
@@ -71,6 +74,8 @@ fun FavoritesDetailContent(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
     drawOwnBackdrop: Boolean = true,
+    showLoadingOverlay: Boolean = true,
+    isTopBarCollapsed: () -> Boolean = { false },
 ) {
     MeteoMartoTheme(palette = state.palette) {
         MmScaffold(
@@ -92,6 +97,7 @@ fun FavoritesDetailContent(
                         onRetry = onRefresh,
                         modifier = Modifier.fillMaxSize(),
                         drawOwnBackdrop = drawOwnBackdrop,
+                        isTopBarCollapsed = isTopBarCollapsed,
                     )
                 }
 
@@ -106,12 +112,13 @@ fun FavoritesDetailContent(
                             isOffline = state.isOffline,
                             titleFontWeight = FontWeight.Bold,
                             modifier = Modifier.fillMaxSize(),
+                            isTopBarCollapsed = isTopBarCollapsed,
                         )
                     }
                 }
             }
 
-            if (state.isLoading) {
+            if (showLoadingOverlay && state.isLoading) {
                 MmLoadingOverlay(modifier = Modifier.fillMaxSize())
             }
         }

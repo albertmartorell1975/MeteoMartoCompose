@@ -12,8 +12,11 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
@@ -41,9 +44,10 @@ data class MmNavigationItem(
 )
 
 /**
- * Adaptive navigation shell built on `NavigationSuiteScaffold`, switching between a bottom
- * navigation bar on compact widths and a navigation rail or drawer on larger screens,
- * while falling back to a single `Scaffold` when [items] is empty.
+ * Adaptive navigation shell built on a single `NavigationSuiteScaffold`, switching between a bottom
+ * navigation bar on compact widths, a navigation rail or drawer on larger screens, and
+ * `NavigationSuiteType.None` when [items] is empty so hosted navigation content stays mounted
+ * continuously across chrome visibility changes.
  *
  * Inner content receives and consumes scaffold `WindowInsets` when [applyContentPadding] is true.
  *
@@ -71,88 +75,82 @@ fun MmNavigation(
     snackbarHost: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    if (items.isEmpty()) {
+    val colors = MeteoMartoTheme.colors
+    val layoutType = if (items.isEmpty()) {
+        NavigationSuiteType.None
+    } else {
+        NavigationSuiteScaffoldDefaults.calculateFromAdaptiveInfo(currentWindowAdaptiveInfo())
+    }
+    val navigationSuiteColors = NavigationSuiteDefaults.colors(
+        navigationBarContainerColor = colors.surfaceContainer,
+        navigationBarContentColor = colors.onSurface,
+        navigationRailContainerColor = colors.surfaceContainer,
+        navigationRailContentColor = colors.onSurface,
+        navigationDrawerContainerColor = colors.surfaceContainer,
+        navigationDrawerContentColor = colors.onSurface,
+    )
+    val navigationItemColors = NavigationSuiteDefaults.itemColors(
+        navigationBarItemColors = NavigationBarItemDefaults.colors(
+            selectedIconColor = colors.onSecondaryContainer,
+            selectedTextColor = colors.onSurface,
+            indicatorColor = colors.secondaryContainer,
+            unselectedIconColor = colors.onSurfaceVariant,
+            unselectedTextColor = colors.onSurfaceVariant,
+        ),
+        navigationRailItemColors = NavigationRailItemDefaults.colors(
+            selectedIconColor = colors.onSecondaryContainer,
+            selectedTextColor = colors.onSurface,
+            indicatorColor = colors.secondaryContainer,
+            unselectedIconColor = colors.onSurfaceVariant,
+            unselectedTextColor = colors.onSurfaceVariant,
+        ),
+        navigationDrawerItemColors = NavigationDrawerItemDefaults.colors(
+            selectedContainerColor = colors.secondaryContainer,
+            unselectedContainerColor = Color.Transparent,
+            selectedIconColor = colors.onSecondaryContainer,
+            unselectedIconColor = colors.onSurfaceVariant,
+            selectedTextColor = colors.onSecondaryContainer,
+            unselectedTextColor = colors.onSurfaceVariant,
+        ),
+    )
+
+    NavigationSuiteScaffold(
+        modifier = modifier,
+        layoutType = layoutType,
+        navigationSuiteItems = {
+            items.forEach { item ->
+                item(
+                    selected = isItemSelected(item),
+                    onClick = { onItemClick(item.route) },
+                    icon = {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = item.contentDescription ?: item.label,
+                        )
+                    },
+                    label = {
+                        MmText.LabelSmall(
+                            text = item.label,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    colors = navigationItemColors,
+                )
+            }
+        },
+        navigationSuiteColors = navigationSuiteColors,
+        containerColor = containerColor,
+        contentColor = colors.onSurface,
+    ) {
         MmNavigationScaffold(
-            containerColor = containerColor,
+            containerColor = Color.Transparent,
             applyContentPadding = applyContentPadding,
-            modifier = modifier,
             topBar = topBar,
             floatingActionButton = floatingActionButton,
             snackbarHost = snackbarHost,
             content = content,
         )
-    } else {
-        val colors = MeteoMartoTheme.colors
-        val navigationSuiteColors = NavigationSuiteDefaults.colors(
-            navigationBarContainerColor = colors.surfaceContainer,
-            navigationBarContentColor = colors.onSurface,
-            navigationRailContainerColor = colors.surfaceContainer,
-            navigationRailContentColor = colors.onSurface,
-            navigationDrawerContainerColor = colors.surfaceContainer,
-            navigationDrawerContentColor = colors.onSurface,
-        )
-        val navigationItemColors = NavigationSuiteDefaults.itemColors(
-            navigationBarItemColors = NavigationBarItemDefaults.colors(
-                selectedIconColor = colors.onSecondaryContainer,
-                selectedTextColor = colors.onSurface,
-                indicatorColor = colors.secondaryContainer,
-                unselectedIconColor = colors.onSurfaceVariant,
-                unselectedTextColor = colors.onSurfaceVariant,
-            ),
-            navigationRailItemColors = NavigationRailItemDefaults.colors(
-                selectedIconColor = colors.onSecondaryContainer,
-                selectedTextColor = colors.onSurface,
-                indicatorColor = colors.secondaryContainer,
-                unselectedIconColor = colors.onSurfaceVariant,
-                unselectedTextColor = colors.onSurfaceVariant,
-            ),
-            navigationDrawerItemColors = NavigationDrawerItemDefaults.colors(
-                selectedContainerColor = colors.secondaryContainer,
-                unselectedContainerColor = Color.Transparent,
-                selectedIconColor = colors.onSecondaryContainer,
-                unselectedIconColor = colors.onSurfaceVariant,
-                selectedTextColor = colors.onSecondaryContainer,
-                unselectedTextColor = colors.onSurfaceVariant,
-            ),
-        )
-
-        NavigationSuiteScaffold(
-            modifier = modifier,
-            navigationSuiteItems = {
-                items.forEach { item ->
-                    item(
-                        selected = isItemSelected(item),
-                        onClick = { onItemClick(item.route) },
-                        icon = {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = item.contentDescription ?: item.label,
-                            )
-                        },
-                        label = {
-                            MmText.LabelSmall(
-                                text = item.label,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        colors = navigationItemColors,
-                    )
-                }
-            },
-            navigationSuiteColors = navigationSuiteColors,
-            containerColor = containerColor,
-            contentColor = colors.onSurface,
-        ) {
-            MmNavigationScaffold(
-                containerColor = Color.Transparent,
-                applyContentPadding = applyContentPadding,
-                topBar = topBar,
-                floatingActionButton = floatingActionButton,
-                snackbarHost = snackbarHost,
-                content = content,
-            )
-        }
     }
 }
 

@@ -34,6 +34,12 @@ data class AppShellConfig(
         get() = showTopAppBar || showBottomNavigation || showFavoriteFab
 }
 
+internal enum class NavTransitionKind {
+    FADE_THROUGH,
+    HIERARCHICAL_PUSH,
+    HIERARCHICAL_POP,
+}
+
 internal sealed interface ShellDestination {
     data object CurrentLocationForecast : ShellDestination
     data object FavoriteCityDetail : ShellDestination
@@ -101,24 +107,6 @@ class AppShellState {
             ShellDestination.Other -> false
         }
 
-    private fun classifyDestination(entry: NavBackStackEntry?): ShellDestination {
-        val destination = entry?.destination ?: return ShellDestination.Other
-        return when {
-            destination.hasRoute<DashboardScreens.CityForecast>() -> {
-                val route = entry.toRoute<DashboardScreens.CityForecast>()
-                if (route.isFavoriteDetail) {
-                    ShellDestination.FavoriteCityDetail
-                } else {
-                    ShellDestination.CurrentLocationForecast
-                }
-            }
-
-            destination.hasRoute<DashboardScreens.Favorites>() -> ShellDestination.FavoritesList
-            destination.hasRoute<DashboardScreens.HighTemperatureAlert>() -> ShellDestination.HighTemperatureAlert
-            else -> ShellDestination.Other
-        }
-    }
-
     companion object {
         val NAV_OPTIONS: List<TopLevelRoute<DashboardScreens>> = listOf(
             TopLevelRoute(
@@ -132,5 +120,59 @@ class AppShellState {
                 icon = Icons.Default.Favorite,
             ),
         )
+
+        /** Returns true only when the active shell palette source owns an in-flight forecast load. */
+        fun isShellLoading(
+            paletteSource: ShellPaletteSource,
+            isCurrentLocationLoading: Boolean,
+            isFavoriteDetailLoading: Boolean,
+        ): Boolean = when (paletteSource) {
+            ShellPaletteSource.CURRENT_LOCATION -> isCurrentLocationLoading
+            ShellPaletteSource.FAVORITE_DETAIL -> isFavoriteDetailLoading
+            ShellPaletteSource.STATIC_DAY_BASELINE,
+            ShellPaletteSource.EXTREME_ALERT,
+            -> false
+        }
+
+        /** Classifies a dashboard transition between [initial] and [target] as push, pop, or fade-through. */
+        internal fun resolveDashboardTransitionKind(
+            initial: ShellDestination,
+            target: ShellDestination,
+        ): NavTransitionKind = when {
+            initial == ShellDestination.FavoritesList &&
+                target == ShellDestination.FavoriteCityDetail -> NavTransitionKind.HIERARCHICAL_PUSH
+
+            initial == ShellDestination.FavoriteCityDetail &&
+                target == ShellDestination.FavoritesList -> NavTransitionKind.HIERARCHICAL_POP
+
+            else -> NavTransitionKind.FADE_THROUGH
+        }
+
+        /** Classifies a dashboard transition from [NavBackStackEntry] destinations as push, pop, or fade-through. */
+        internal fun resolveDashboardTransitionKind(
+            initial: NavBackStackEntry?,
+            target: NavBackStackEntry?,
+        ): NavTransitionKind = resolveDashboardTransitionKind(
+            initial = classifyDestination(initial),
+            target = classifyDestination(target),
+        )
+
+        private fun classifyDestination(entry: NavBackStackEntry?): ShellDestination {
+            val destination = entry?.destination ?: return ShellDestination.Other
+            return when {
+                destination.hasRoute<DashboardScreens.CityForecast>() -> {
+                    val route = entry.toRoute<DashboardScreens.CityForecast>()
+                    if (route.isFavoriteDetail) {
+                        ShellDestination.FavoriteCityDetail
+                    } else {
+                        ShellDestination.CurrentLocationForecast
+                    }
+                }
+
+                destination.hasRoute<DashboardScreens.Favorites>() -> ShellDestination.FavoritesList
+                destination.hasRoute<DashboardScreens.HighTemperatureAlert>() -> ShellDestination.HighTemperatureAlert
+                else -> ShellDestination.Other
+            }
+        }
     }
 }

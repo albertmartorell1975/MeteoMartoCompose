@@ -403,8 +403,26 @@
     "depends_on": [
       "simplify-auth-ui-and-speculative-scaling"
     ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 54,
+    "last_verified_sha": "17ee7a2"
+  },
+  {
+    "id": "favorites-nocturnal-shell-theme",
+    "title": "Adapt FavoritesScreen shell to NightPalette at night while preserving per-city card palettes",
+    "depends_on": [
+      "forecast-ux-and-screen-transitions"
+    ],
     "status": "not_started",
-    "require_review_after": "planner",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
     "complexity": null,
     "pr": null,
     "last_verified_sha": null

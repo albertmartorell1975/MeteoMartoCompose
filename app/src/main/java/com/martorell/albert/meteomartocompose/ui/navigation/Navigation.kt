@@ -1,5 +1,9 @@
 package com.martorell.albert.meteomartocompose.ui.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -13,10 +17,13 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -29,11 +36,13 @@ import com.martorell.albert.meteomartocompose.ui.MainUiState
 import com.martorell.albert.meteomartocompose.ui.MainViewModel
 import com.martorell.albert.meteomartocompose.ui.MeteoMartoComposeLayout
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmAtmosphericBackdrop
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmLoadingOverlay
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmNavigation
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmNavigationItem
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmSnackbarHost
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndMotion
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.navigation.shared.TopAppBarCustom
 import com.martorell.albert.meteomartocompose.ui.screens.city.CityWeatherViewModel
@@ -126,6 +135,14 @@ private fun NavigationShell(
 
     val scrollState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(scrollState)
+    val isTopBarCollapsedState = remember(scrollState) {
+        derivedStateOf { scrollState.heightOffset < 0f }
+    }
+    val isTopBarCollapsed = remember(isTopBarCollapsedState) {
+        { isTopBarCollapsedState.value }
+    }
+    val dashboardContentType = dashboardUiState?.content?.let { it::class }
+    val favoriteDetailContentType = favoriteDetailUiState?.content?.let { it::class }
 
     LaunchedEffect(appState, pendingAlertTemperatures, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -135,7 +152,11 @@ private fun NavigationShell(
         }
     }
 
-    LaunchedEffect(currentBackStackEntry?.id) {
+    LaunchedEffect(
+        currentBackStackEntry?.id,
+        dashboardContentType,
+        favoriteDetailContentType,
+    ) {
         scrollState.heightOffset = 0f
         scrollState.contentOffset = 0f
     }
@@ -152,16 +173,40 @@ private fun NavigationShell(
         emptyList()
     }
 
+    val isShellLoading = AppShellState.isShellLoading(
+        paletteSource = shellConfig.paletteSource,
+        isCurrentLocationLoading = dashboardUiState?.isLoading == true,
+        isFavoriteDetailLoading = favoriteDetailUiState?.isLoading == true,
+    )
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(isShellLoading) {
+        if (isShellLoading) {
+            focusManager.clearFocus(force = true)
+        }
+    }
+
     MeteoMartoTheme(palette = activeShellPalette) {
         SystemBarAppearanceEffect(isLight = MeteoMartoTheme.colors.isLight)
+        val animatedShellBackground = animateColorAsState(
+            targetValue = MeteoMartoTheme.colors.background,
+            animationSpec = FndMotion.SurfaceColorSpec,
+            label = FndMotion.Labels.SHELL_BACKGROUND,
+        )
 
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(MeteoMartoTheme.colors.background),
+                .drawBehind { drawRect(animatedShellBackground.value) },
         ) {
-            if (shellConfig.paletteSource != ShellPaletteSource.STATIC_DAY_BASELINE) {
-                MmAtmosphericBackdrop(modifier = Modifier.matchParentSize())
+            AnimatedVisibility(
+                visible = shellConfig.paletteSource != ShellPaletteSource.STATIC_DAY_BASELINE,
+                enter = fadeIn(animationSpec = FndMotion.SurfaceFadeSpec),
+                exit = fadeOut(animationSpec = FndMotion.SurfaceFadeSpec),
+                modifier = Modifier.matchParentSize(),
+                label = FndMotion.Labels.SHELL_BACKDROP,
+            ) {
+                MmAtmosphericBackdrop(modifier = Modifier.fillMaxSize())
             }
 
             MmNavigation(
@@ -170,7 +215,9 @@ private fun NavigationShell(
                     appState.isTopLevelRouteSelected(currentBackStackEntry, item.route)
                 },
                 onItemClick = { route ->
-                    (route as? DashboardScreens)?.let(appState::onNavItemClick)
+                    if (!isShellLoading) {
+                        (route as? DashboardScreens)?.let(appState::onNavItemClick)
+                    }
                 },
                 modifier = Modifier.fillMaxSize(),
                 containerColor = Color.Transparent,
@@ -183,9 +230,13 @@ private fun NavigationShell(
                         TopAppBarCustom(
                             title = title,
                             showBackButton = shellConfig.showBackButton,
-                            onBackClick = appState::navigateUp,
+                            onBackClick = {
+                                if (!isShellLoading) appState.navigateUp()
+                            },
                             showLogoutAction = shellConfig.showLogoutAction,
-                            onLogoutClick = { dashboardViewModel?.showLogOutDialog() },
+                            onLogoutClick = {
+                                if (!isShellLoading) dashboardViewModel?.showLogOutDialog()
+                            },
                             scrollBehavior = scrollBehavior,
                         )
                     }
@@ -201,7 +252,9 @@ private fun NavigationShell(
                     ) {
                         ShellFavoriteFab(
                             isFavorite = currentForecast.isFavorite,
-                            onClick = dashboardViewModel::onFavoriteClicked,
+                            onClick = {
+                                if (!isShellLoading) dashboardViewModel.onFavoriteClicked()
+                            },
                         )
                     }
                 },
@@ -218,6 +271,10 @@ private fun NavigationShell(
                     navController = appState.navController,
                     startDestination = startDestination,
                     modifier = Modifier.fillMaxSize(),
+                    enterTransition = { fadeThroughEnter() },
+                    exitTransition = { fadeThroughExit() },
+                    popEnterTransition = { fadeThroughEnter() },
+                    popExitTransition = { fadeThroughExit() },
                 ) {
                     authSubGraph(
                         appState = appState,
@@ -226,8 +283,19 @@ private fun NavigationShell(
                     dashboardGraph(
                         appState = appState,
                         nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                        isTopBarCollapsed = isTopBarCollapsed,
                     )
                 }
+            }
+
+            AnimatedVisibility(
+                visible = isShellLoading,
+                enter = fadeIn(animationSpec = FndMotion.SurfaceFadeSpec),
+                exit = fadeOut(animationSpec = FndMotion.SurfaceFadeSpec),
+                modifier = Modifier.fillMaxSize(),
+                label = FndMotion.Labels.SHELL_LOADING_OVERLAY,
+            ) {
+                MmLoadingOverlay(modifier = Modifier.fillMaxSize())
             }
         }
     }
