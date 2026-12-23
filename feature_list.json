@@ -418,7 +418,7 @@
     "depends_on": [
       "forecast-ux-and-screen-transitions"
     ],
-    "status": "accepted",
+    "status": "in_progress",
     "require_review_after": [
       "planner",
       "implementer"

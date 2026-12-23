@@ -5,15 +5,15 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `1956960`, PR #54 merged)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `favorites-nocturnal-shell-theme` (`accepted` on `feature/favorites-nocturnal-shell-theme` @ `f3059e8`; PR #55 open vs `feature/MM-02-design-system`)
-- Open PRs / blockers: PR #55 open vs `feature/MM-02-design-system` (awaiting human review & merge)
+- Active / next ready feature: `favorites-nocturnal-shell-theme` (`in_progress` · PR #55 `review-fix` Round #1 on `feature/favorites-nocturnal-shell-theme` @ `13b72a3`)
+- Open PRs / blockers: PR #55 open vs `feature/MM-02-design-system` (addressing 3 CodeRabbit Round #1 findings)
 - Last verified: `2026-12-23 @ f3059e8`
 
 ## Active Handoff
 
-- Goal: Human review & merge of `favorites-nocturnal-shell-theme` PR #55 vs `feature/MM-02-design-system`.
-- In-flight notes / pending decisions: Full 4-Level Validator `ACCEPT` (`15` files, `+615/-233`, `0` blockers, `122/122` tests, `72/72` Roborazzi unchanged, live API 37 day/night transitions + Probes 4A/4B incl. `KEY_IS_NIGHT` Process Death restoration).
-- Next step: Review & merge PR #55 (all queued features in `feature_list.json` are now `accepted`).
+- Goal: Apply PR #55 Round #1 fixes (`Navigation.kt` ambient palette during `Initial`, `CityWeatherViewModel.onLogOutClicked()` live `content` reset, `docs/navigation-shell.md` pop percentages), validate, and push delta.
+- In-flight notes / pending decisions: `pr-review.md` persisted; `repair_attempts = 0`; pause at `"implementer"` checkpoint before re-validation.
+- Next step: Run `workflow-implementer` for Round #1 code/test delta inside worktree.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
