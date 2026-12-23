@@ -323,6 +323,7 @@ private fun previewForecast(
     rain = if (palette == RainPalette) "2.4" else "0.0",
     rainWindow = if (palette == RainPalette) RainWindow.LAST_HOUR else null,
     isFavorite = false,
+    isNight = palette == NightPalette,
     isHighTempAlertActive = isHighTempAlertActive,
     palette = palette,
     lastUpdatedTimestamp = lastUpdatedTimestamp,

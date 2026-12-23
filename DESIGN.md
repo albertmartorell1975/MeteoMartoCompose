@@ -87,7 +87,7 @@ shapes:
 
 ## Overview
 
-MeteoMartoCompose uses a calm, legible Material 3 weather design system built around deterministic **KISS dynamic theming** (`Fnd*` tokens and `Mm*` stateless components under `com.martorell.albert.meteomartocompose.ui.designsystem`). Static utility and list screens stay neutral (`DayBaselinePalette`), while the single-city forecast view dynamically adapts to live weather conditions and alerts.
+MeteoMartoCompose uses a calm, legible Material 3 weather design system built around deterministic **KISS dynamic theming** (`Fnd*` tokens and `Mm*` stateless components under `com.martorell.albert.meteomartocompose.ui.designsystem`). Auth and error screens stay neutral (`DayBaselinePalette`), `FavoritesScreen` adapts its flat shell to ambient day/night (`NightPalette` when current location `isNight == true`, `DayBaselinePalette` otherwise) while keeping per-city card palettes, and the single-city forecast view dynamically adapts to live weather conditions and alerts.
 
 ## Existing Design Assets & Authority Hierarchy
 
@@ -142,7 +142,7 @@ Thermal telemetry values retain high-contrast semantic accents (`#D32F2F` for ma
 | `SplashScreen` | Static | `DayBaseline` | `meteomarto_splash_welcome/` |
 | `LoginScreen` | Static | `DayBaseline` | `meteomarto_login_atmospheric/` |
 | `SignUpScreen` (`Register`) | Static | `DayBaseline` | `meteomarto_registre_create_user/` |
-| `FavoritesScreen` (List & Empty State) | Static shell + per-card atmospheric gradient | `DayBaseline` shell; `FavoriteItem` uses `city.palette` diagonal gradient (`surface`/`background` -> `surfaceContainerHigh`/`primaryContainer`), `outlineVariant` border, and `4.dp` soft elevation (non-`ExtremeAlert`) | `meteomarto_llista_de_preferits_atmospheric/` |
+| `FavoritesScreen` (List & Empty State) | Ambient day/night shell + per-card atmospheric gradient | Flat `NightPalette` (`#0E1419`) shell without `MmAtmosphericBackdrop` when current location `isNight == true` (even under nighttime `ExtremeAlert`), otherwise `DayBaseline` (`#F8F9FA`); Empty/Error/Loading/Delete Dialog inherit the shell palette; `FavoriteItem` preserves `city.palette` diagonal gradient (elevated `surfaceContainerHigh` `#242B30` -> `primaryContainer` `#332B66` for `NightPalette`), `1.dp` `outlineVariant` border, and `4.dp` soft elevation (non-`ExtremeAlert`) | `meteomarto_llista_de_preferits_atmospheric/` |
 | `CityForecastScreen` (Current City & Favorite Detail) | Dynamic | Resolved by precedence | `meteomarto_previsi_ciutat_atmospheric/` |
 | `ErrorForecastScreen` | Static | `DayBaseline` | `meteomarto_error_previsi_ciutat/` |
 | `HighTemperatureAlertScreen` | Dynamic (Alert) | `ExtremeAlert` | `meteomarto_alerta_meteorol_gica_atmospheric/` |
@@ -162,5 +162,5 @@ Thermal telemetry values retain high-contrast semantic accents (`#D32F2F` for ma
 - **DO** reuse `CityForecastScreen` for both current location and favorite city detail.
 - **DO** keep Roborazzi snapshot verification focused exclusively on `ui.designsystem.components` `@Preview` composables.
 - **DON'T** hardcode hex colors, `sp`/`dp` magic literals, or `11.sp` text sizes in screens or components.
-- **DON'T** tint the `FavoritesScreen` backdrop/shell or Auth screens with a weather palette (only individual `FavoriteItem` cards use their resolved non-`ExtremeAlert` `city.palette` `surfaceContainerLow` / `outlineVariant` tokens).
+- **DON'T** tint Auth screens (`Login`, `SignUp`) or `ErrorForecastScreen` with a weather palette, and **DON'T** apply `SunnyPalette`, `RainPalette`, `ExtremeAlertPalette`, or `MmAtmosphericBackdrop` glows to the `FavoritesScreen` shell (`FavoritesScreen` reflects only ambient day/night via `NightPalette` / `DayBaselinePalette`, while `ExtremeAlert` stays strictly scoped to current-location forecast / `HighTemperatureAlert` and individual `FavoriteItem` cards use their resolved non-`ExtremeAlert` `city.palette`).
 - **DON'T** convert `docs/ui/screens/*/screen.png` mockups into drawables.

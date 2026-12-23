@@ -10,9 +10,9 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndMoti
 import kotlin.math.roundToInt
 
 /**
- * Centralized navigation transitions backed by [FndMotion] "Brisa i Boira" tokens, providing
- * sequential rising-mist fade-through for peer/root switches and RTL-aware horizontal shared-axis
- * slides for push/pop flows.
+ * Centralized navigation transitions backed by [FndMotion] "Brisa i Boira" v2 tokens, providing
+ * rising/settling mist fade-through for peer/root switches and RTL-aware `FastOutSlowIn` horizontal
+ * shared-axis glides for push/pop flows.
  */
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.fadeThroughEnter(): EnterTransition =
     fadeIn(animationSpec = FndMotion.FadeThroughEnterSpec) +
@@ -25,7 +25,14 @@ internal fun AnimatedContentTransitionScope<NavBackStackEntry>.fadeThroughEnter(
         )
 
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.fadeThroughExit(): ExitTransition =
-    fadeOut(animationSpec = FndMotion.FadeThroughExitSpec)
+    fadeOut(animationSpec = FndMotion.FadeThroughExitSpec) +
+        slideOutOfContainer(
+            towards = AnimatedContentTransitionScope.SlideDirection.Down,
+            animationSpec = FndMotion.FadeThroughExitDriftSpec,
+            targetOffset = { fullHeight ->
+                (fullHeight * FndMotion.NAVIGATION_EXIT_DRIFT_FRACTION).roundToInt()
+            },
+        )
 
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.forwardSlideEnter(): EnterTransition =
     slideIntoContainer(

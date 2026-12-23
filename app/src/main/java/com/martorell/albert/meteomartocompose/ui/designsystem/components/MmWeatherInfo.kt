@@ -185,6 +185,7 @@ private val PreviewCityForecast = CityForecastUiModel(
     rain = "0.0",
     rainWindow = null,
     isFavorite = false,
+    isNight = false,
     isHighTempAlertActive = true,
     palette = ExtremeAlertPalette,
     lastUpdatedTimestamp = null,

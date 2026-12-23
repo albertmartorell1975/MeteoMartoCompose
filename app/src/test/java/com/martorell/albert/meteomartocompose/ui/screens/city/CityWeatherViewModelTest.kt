@@ -111,6 +111,7 @@ class CityWeatherViewModelTest {
             val viewModel = createViewModel(savedStateHandle)
             assertEquals(CityWeatherViewModel.CityContent.Initial, viewModel.state.value.content)
             assertFalse(viewModel.state.value.isLoading)
+            assertFalse(viewModel.state.value.isNight)
             assertEquals(DayBaselinePalette, viewModel.state.value.palette)
             assertEquals(0, locationRepository.loadCurrentLocationCallCount)
             assertEquals(0, cityWeatherRepository.listOfCitiesAccessCount)
@@ -137,6 +138,7 @@ class CityWeatherViewModelTest {
             assertEquals(formatDefault(25.0), loadedContent.forecast.temperature)
             assertEquals(SunnyPalette, loadedContent.forecast.palette)
             assertEquals(SunnyPalette, viewModel.state.value.palette)
+            assertFalse(viewModel.state.value.isNight)
             assertTrue(viewModel.state.value.showFab)
 
             viewModel.onStart()
@@ -166,6 +168,7 @@ class CityWeatherViewModelTest {
             assertEquals(CityWeatherViewModel.CityContent.NeedsLocation, viewModel.state.value.content)
             assertTrue(viewModel.state.value.showGPSDialog)
             assertEquals(DayBaselinePalette, viewModel.state.value.palette)
+            assertFalse(viewModel.state.value.isNight)
             assertFalse(viewModel.state.value.showFab)
 
             permissionRepository.gpsEnabled = true
@@ -180,6 +183,7 @@ class CityWeatherViewModelTest {
             assertTrue(viewModel.state.value.locationChecked)
             assertFalse(viewModel.state.value.showFab)
             assertEquals(DayBaselinePalette, viewModel.state.value.palette)
+            assertFalse(viewModel.state.value.isNight)
 
             locationRepository.currentLocationResult = Result.Error(DomainError.Location.Disabled)
             viewModel.onRefresh()
@@ -210,6 +214,7 @@ class CityWeatherViewModelTest {
             val recreated = createViewModel(savedStateHandle)
             assertEquals(CityWeatherViewModel.CityContent.Initial, recreated.state.value.content)
             assertTrue(recreated.state.value.isLogoutDialogVisible)
+            assertFalse(recreated.state.value.isNight)
             assertEquals(6, locationRepository.loadCurrentLocationCallCount)
 
             recreated.hideLogOutDialog()
@@ -295,12 +300,14 @@ class CityWeatherViewModelTest {
                 isAlertNotified = false,
             )
             cityWeatherRepository.setCities(listOf(hotCity))
-            val viewModel = createViewModel()
+            val savedStateHandle = SavedStateHandle()
+            val viewModel = createViewModel(savedStateHandle)
 
             permissionRepository.gpsEnabled = false
             viewModel.onStart()
             assertEquals(CityWeatherViewModel.CityContent.NeedsLocation, viewModel.state.value.content)
             assertFalse(viewModel.state.value.isHighTempAlertActive)
+            assertFalse(viewModel.state.value.isNight)
             assertTrue(cityWeatherRepository.updatedAlertStatuses.isEmpty())
             assertTrue(appLogger.debugLogs.isEmpty())
             assertEquals(0, cityWeatherRepository.listOfCitiesAccessCount)
@@ -324,6 +331,7 @@ class CityWeatherViewModelTest {
             assertTrue(bufferedAlertSuccess.forecast.isHighTempAlertActive)
             assertEquals(ExtremeAlertPalette, bufferedAlertSuccess.forecast.palette)
             assertEquals(ExtremeAlertPalette, viewModel.state.value.palette)
+            assertFalse(viewModel.state.value.isNight)
             assertTrue(cityWeatherRepository.updatedAlertStatuses.isEmpty())
             assertTrue(
                 appLogger.debugLogs.contains(
@@ -355,6 +363,7 @@ class CityWeatherViewModelTest {
                 cityWeatherRepository.setCities(
                     listOf(
                         hotCity.copy(
+                            isNight = true,
                             temperature = 36.0,
                             isAlertNotified = false,
                         ),
@@ -369,9 +378,16 @@ class CityWeatherViewModelTest {
 
                 val alertSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
                 assertTrue(alertSuccess.forecast.isHighTempAlertActive)
+                assertTrue(alertSuccess.forecast.isNight)
+                assertTrue(viewModel.state.value.isNight)
                 assertEquals(ExtremeAlertPalette, alertSuccess.forecast.palette)
                 assertEquals(ExtremeAlertPalette, viewModel.state.value.palette)
                 assertEquals(listOf("Barcelona" to false), cityWeatherRepository.updatedAlertStatuses)
+
+                val recreatedNightAlert = createViewModel(savedStateHandle)
+                assertEquals(CityWeatherViewModel.CityContent.Initial, recreatedNightAlert.state.value.content)
+                assertEquals(DayBaselinePalette, recreatedNightAlert.state.value.palette)
+                assertTrue(recreatedNightAlert.state.value.isNight)
 
                 viewModel.onHighTempAlertDelivered(event.cityName)
                 assertEquals(
@@ -391,10 +407,48 @@ class CityWeatherViewModelTest {
                 assertFalse(viewModel.state.value.isHighTempAlertActive)
                 val recoveredSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
                 assertFalse(recoveredSuccess.forecast.isHighTempAlertActive)
+                assertFalse(recoveredSuccess.forecast.isNight)
+                assertFalse(viewModel.state.value.isNight)
                 assertEquals(SunnyPalette, recoveredSuccess.forecast.palette)
                 assertEquals(SunnyPalette, viewModel.state.value.palette)
                 assertEquals("Barcelona" to false, cityWeatherRepository.updatedAlertStatuses.last())
+                assertFalse(createViewModel(savedStateHandle).state.value.isNight)
+                assertTrue(savedStateHandle.keys().isEmpty())
                 expectNoEvents()
             }
+
+            cityWeatherRepository.setCities(
+                listOf(
+                    hotCity.copy(
+                        isNight = true,
+                        temperature = 25.0,
+                        isAlertNotified = true,
+                    ),
+                ),
+            )
+            assertTrue(viewModel.state.value.isNight)
+            assertTrue(createViewModel(savedStateHandle).state.value.isNight)
+            viewModel.onLogOutClicked()
+            assertEquals(CityWeatherViewModel.CityContent.Initial, viewModel.state.value.content)
+            assertFalse(viewModel.state.value.isNight)
+            assertFalse(createViewModel(savedStateHandle).state.value.isNight)
+            assertTrue(savedStateHandle.keys().isEmpty())
+
+            cityWeatherRepository.setCities(
+                listOf(
+                    hotCity.copy(
+                        isNight = true,
+                        temperature = 24.0,
+                        isAlertNotified = true,
+                    ),
+                ),
+            )
+            assertTrue(createViewModel(savedStateHandle).state.value.isNight)
+            permissionRepository.gpsEnabled = false
+            viewModel.onRefresh()
+            assertEquals(CityWeatherViewModel.CityContent.NeedsLocation, viewModel.state.value.content)
+            assertFalse(viewModel.state.value.isNight)
+            assertFalse(createViewModel(savedStateHandle).state.value.isNight)
+            assertTrue(savedStateHandle.keys().isEmpty())
         }
 }

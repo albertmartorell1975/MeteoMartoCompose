@@ -146,6 +146,7 @@ private fun PreviewFavoritesDetailSuccess(
                 rain = "0.0",
                 rainWindow = null,
                 isFavorite = true,
+                isNight = palette == NightPalette,
                 isHighTempAlertActive = false,
                 palette = palette,
                 lastUpdatedTimestamp = lastUpdatedTimestamp,

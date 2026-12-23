@@ -418,13 +418,13 @@
     "depends_on": [
       "forecast-ux-and-screen-transitions"
     ],
-    "status": "not_started",
+    "status": "accepted",
     "require_review_after": [
       "planner",
       "implementer"
     ],
-    "complexity": null,
-    "pr": null,
-    "last_verified_sha": null
+    "complexity": "medium",
+    "pr": 55,
+    "last_verified_sha": "1b3ba7c"
   }
 ]

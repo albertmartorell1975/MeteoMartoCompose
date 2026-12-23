@@ -135,6 +135,7 @@ class CityForecastUiMapperTest {
         )
         assertEquals(ExtremeAlertPalette, currentExtremeAtNight.palette)
         assertTrue(currentExtremeAtNight.isHighTempAlertActive)
+        assertTrue(currentExtremeAtNight.isNight)
 
         val currentNightOverSunny = mapper.map(
             city = sampleCity(weatherConditionId = 800, isNight = true),
@@ -144,34 +145,34 @@ class CityForecastUiMapperTest {
         )
         assertEquals(NightPalette, currentNightOverSunny.palette)
         assertFalse(currentNightOverSunny.isHighTempAlertActive)
+        assertTrue(currentNightOverSunny.isNight)
 
-        assertEquals(
-            SunnyPalette,
-            mapper.map(
-                city = sampleCity(weatherConditionId = 800, isNight = false),
-                isCurrentLocation = true,
-                isHighTempAlertActive = false,
-                locale = Locale.US,
-            ).palette,
+        val currentSunnyDay = mapper.map(
+            city = sampleCity(weatherConditionId = 800, isNight = false),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = Locale.US,
         )
-        assertEquals(
-            RainPalette,
-            mapper.map(
-                city = sampleCity(weatherConditionId = 500, isNight = false),
-                isCurrentLocation = true,
-                isHighTempAlertActive = false,
-                locale = Locale.US,
-            ).palette,
+        assertEquals(SunnyPalette, currentSunnyDay.palette)
+        assertFalse(currentSunnyDay.isNight)
+
+        val currentRainDay = mapper.map(
+            city = sampleCity(weatherConditionId = 500, isNight = false),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = Locale.US,
         )
-        assertEquals(
-            DayBaselinePalette,
-            mapper.map(
-                city = sampleCity(weatherConditionId = 803, isNight = false),
-                isCurrentLocation = true,
-                isHighTempAlertActive = false,
-                locale = Locale.US,
-            ).palette,
+        assertEquals(RainPalette, currentRainDay.palette)
+        assertFalse(currentRainDay.isNight)
+
+        val currentBaselineDay = mapper.map(
+            city = sampleCity(weatherConditionId = 803, isNight = false),
+            isCurrentLocation = true,
+            isHighTempAlertActive = false,
+            locale = Locale.US,
         )
+        assertEquals(DayBaselinePalette, currentBaselineDay.palette)
+        assertFalse(currentBaselineDay.isNight)
 
         val favoriteNightWithAlertFlag = mapper.map(
             city = sampleCity(weatherConditionId = 800, isNight = true),
@@ -181,6 +182,7 @@ class CityForecastUiMapperTest {
         )
         assertEquals(NightPalette, favoriteNightWithAlertFlag.palette)
         assertFalse(favoriteNightWithAlertFlag.isHighTempAlertActive)
+        assertTrue(favoriteNightWithAlertFlag.isNight)
 
         val favoriteSunnyWithAlertFlag = mapper.map(
             city = sampleCity(weatherConditionId = 800, isNight = false),
@@ -190,6 +192,7 @@ class CityForecastUiMapperTest {
         )
         assertEquals(SunnyPalette, favoriteSunnyWithAlertFlag.palette)
         assertFalse(favoriteSunnyWithAlertFlag.isHighTempAlertActive)
+        assertFalse(favoriteSunnyWithAlertFlag.isNight)
 
         val favoriteRainWithAlertFlag = mapper.map(
             city = sampleCity(weatherConditionId = 500, isNight = false),
@@ -199,6 +202,7 @@ class CityForecastUiMapperTest {
         )
         assertEquals(RainPalette, favoriteRainWithAlertFlag.palette)
         assertFalse(favoriteRainWithAlertFlag.isHighTempAlertActive)
+        assertFalse(favoriteRainWithAlertFlag.isNight)
 
         val favoriteBaselineWithAlertFlag = mapper.map(
             city = sampleCity(weatherConditionId = 803, isNight = false),
@@ -208,6 +212,7 @@ class CityForecastUiMapperTest {
         )
         assertEquals(DayBaselinePalette, favoriteBaselineWithAlertFlag.palette)
         assertFalse(favoriteBaselineWithAlertFlag.isHighTempAlertActive)
+        assertFalse(favoriteBaselineWithAlertFlag.isNight)
     }
 
     @Test

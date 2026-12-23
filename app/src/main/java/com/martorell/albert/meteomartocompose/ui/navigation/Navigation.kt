@@ -40,8 +40,6 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmLoadi
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmNavigation
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmNavigationItem
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmSnackbarHost
-import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
-import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndMotion
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.navigation.shared.TopAppBarCustom
@@ -126,12 +124,14 @@ private fun NavigationShell(
     }
     val dashboardUiState = dashboardViewModel?.state?.collectAsStateWithLifecycle()?.value
     val favoriteDetailUiState = favoriteDetailViewModel?.state?.collectAsStateWithLifecycle()?.value
-    val activeShellPalette = when (shellConfig.paletteSource) {
-        ShellPaletteSource.CURRENT_LOCATION -> dashboardUiState?.palette ?: DayBaselinePalette
-        ShellPaletteSource.FAVORITE_DETAIL -> favoriteDetailUiState?.palette ?: DayBaselinePalette
-        ShellPaletteSource.EXTREME_ALERT -> ExtremeAlertPalette
-        ShellPaletteSource.STATIC_DAY_BASELINE -> DayBaselinePalette
-    }
+    val activeShellPalette = AppShellState.resolveShellPalette(
+        paletteSource = shellConfig.paletteSource,
+        currentLocationPalette = dashboardUiState?.palette,
+        isCurrentLocationNight = dashboardUiState?.isNight == true,
+        favoriteDetailPalette = favoriteDetailUiState
+            ?.takeIf { it.content !is FavoritesDetailViewModel.DetailContent.Initial }
+            ?.palette,
+    )
 
     val scrollState = rememberTopAppBarState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(scrollState)
@@ -200,7 +200,7 @@ private fun NavigationShell(
                 .drawBehind { drawRect(animatedShellBackground.value) },
         ) {
             AnimatedVisibility(
-                visible = shellConfig.paletteSource != ShellPaletteSource.STATIC_DAY_BASELINE,
+                visible = shellConfig.showAtmosphericBackdrop,
                 enter = fadeIn(animationSpec = FndMotion.SurfaceFadeSpec),
                 exit = fadeOut(animationSpec = FndMotion.SurfaceFadeSpec),
                 modifier = Modifier.matchParentSize(),
