@@ -86,3 +86,33 @@ None — diff is minimal and proportionate (`NavigationEasing`, `CubicBezierEasi
 ---
 
 **VERDICT: ACCEPT**
+
+
+---
+
+# PR Review Round #1 Validation (`review-fix` on PR #55)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Reviewed SHA (`VALIDATED_SHA`)**: `6492271` (`649227117840d7765f850bc15ea209af9ded2bbf`)
+> **Published Code SHA (`PUBLISHED_CODE_SHA`)**: `1b3ba7c` *(verified byte-for-byte code-tree parity with `6492271` via `git diff --quiet`)*
+> **Mode**: `Full 4-Level` (`review-fix` Round #1; Fast Path = `false`)
+> **Review Brief**: `docs/features/favorites-nocturnal-shell-theme/validator/pr-review.md` (`## PR Review Round #1`)
+
+## Round #1 Verification & Edge-Case Audit (`6492271` -> `1b3ba7c`)
+
+| Check / Mechanical Trace Probed | Verification Type | Result | Concise Evidence |
+| :--- | :---: | :---: | :--- |
+| `static-audit.mjs --base feature/favorites-nocturnal-shell-theme` | `Executed` | `PASS` | `FILES_AUDITED=5`, `ADDED_LINES=28`, `ADDED_TESTS=0`, `BLOCKERS=0`, `WARNINGS=0`, `PRE_EXISTING_INFO=0`, `PITEST_REQUIRED=false`, `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`, `ROOM_MIGRATION_CHANGED=false`. |
+| Forced `--rerun-tasks` (`AppShellStateTest`, `CityWeatherViewModelTest`) + `@compiler` gate (JDK 21) | `Executed` | `PASS` | `--rerun-tasks` `BUILD SUCCESSFUL` (`50 executed`); canonical `testPreDebugUnitTest lintPreDebug` `BUILD SUCCESSFUL` (`122/122` tests, `0` lint issues on touched files, `72/72` Roborazzi parity unchanged). |
+| `[Phase 3A · Trace 1 — Untouched-Caller Ripple Trace]` | `Inspected` | `PASS` | Verified all callers of `AppShellState.resolveShellPalette` & `CityWeatherViewModel.onLogOutClicked()`; `DetailContent.Initial` preserves ambient `NightPalette`/`DayBaselinePalette` over transparent scaffold while `Success`/`Error` resolve detail/day palette; `ShellFavoriteFab` hides immediately on logout. |
+| `[Phase 3A · Trace 2 — SDK Callback & Failure-Path Trace]` | `Inspected` | `PASS` | `AccountServiceImpl.signOut()` triggers `WorkScheduler.cancelAllWork()` with no Room writes; `content = CityContent.Initial` guards `startMonitoring()` & `onFavoriteClicked()`; `FavoritesDetailViewModel.loadCityWeather()` transitions cleanly to `Error` on failure. |
+| `[Phase 3A · Trace 3 — State/Data Continuity & Preview Trace]` | `Inspected` | `PASS` | Cold restore on `FavoritesDetail` at night preserves `NightPalette` during `DetailContent.Initial` via `KEY_IS_NIGHT`; logout clears `KEY_LOGOUT_DIALOG_VISIBLE`, `KEY_IS_NIGHT`, and live `isNight`; all previews untouched. |
+| Level 4 Live Verification (`emulator-5554`, API 37, Round #1 APK) | `Executed` | `PASS` | Mid-transition screenshot confirmed pure `#0E1419` `NightPalette` during `DetailContent.Initial` (zero white flash); Probe 4A & 4B `PASS` on `FavoritesDetailScreen` (`PID 11383 -> 12022`) + Back to nocturnal `FavoritesScreen` on frame 1 and on `FavoritesScreen` (`PID 12022 -> 12442`); nocturnal `Logout` -> `LoginScreen` (`DayBaselinePalette`) verified; `0` crashes, `0` new DropBox ANRs during Round #1 testing. |
+
+## Round #1 Findings Resolved
+- **Finding #1 (`Navigation.kt:131` + `AppShellState.kt:155`)**: Ambient `NightPalette`/`DayBaselinePalette` preserved while `FavoritesDetailViewModel` is `DetailContent.Initial` (`AppShellStateTest` strengthened).
+- **Finding #2 (`CityWeatherViewModel.kt:153`)**: `onLogOutClicked()` resets live `content = CityContent.Initial` (`CityWeatherViewModelTest` strengthened to assert `isNight == false` on the live instance).
+- **Finding #3 (`docs/navigation-shell.md:118`)**: Documented `forwardSlide` (`30%` enter / `15%` exit) vs. inverted `popSlide` (`15%` enter / `30%` exit) slide fractions in Stage 4 consolidation.
+
+**ROUND #1 VERDICT: ACCEPT**
