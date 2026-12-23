@@ -208,6 +208,24 @@ class AppShellStateTest {
                 paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
                 currentLocationPalette = NightPalette,
                 isCurrentLocationNight = true,
+                favoriteDetailPalette = DayBaselinePalette,
+            ),
+        )
+        assertEquals(
+            NightPalette,
+            AppShellState.resolveShellPalette(
+                paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
+                currentLocationPalette = NightPalette,
+                isCurrentLocationNight = true,
+                favoriteDetailPalette = null,
+            ),
+        )
+        assertEquals(
+            DayBaselinePalette,
+            AppShellState.resolveShellPalette(
+                paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
+                currentLocationPalette = SunnyPalette,
+                isCurrentLocationNight = false,
                 favoriteDetailPalette = null,
             ),
         )

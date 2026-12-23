@@ -150,6 +150,7 @@ class CityWeatherViewModel @Inject constructor(
         persistIsNight(false)
         _state.update {
             it.copy(
+                content = CityContent.Initial,
                 isLogoutDialogVisible = false,
                 persistedIsNight = false,
             )

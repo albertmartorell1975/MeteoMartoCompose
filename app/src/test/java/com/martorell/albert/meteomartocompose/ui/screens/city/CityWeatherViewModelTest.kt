@@ -426,8 +426,11 @@ class CityWeatherViewModelTest {
                     ),
                 ),
             )
+            assertTrue(viewModel.state.value.isNight)
             assertTrue(createViewModel(savedStateHandle).state.value.isNight)
             viewModel.onLogOutClicked()
+            assertEquals(CityWeatherViewModel.CityContent.Initial, viewModel.state.value.content)
+            assertFalse(viewModel.state.value.isNight)
             assertFalse(createViewModel(savedStateHandle).state.value.isNight)
             assertTrue(savedStateHandle.keys().isEmpty())
 

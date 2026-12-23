@@ -143,7 +143,7 @@ class AppShellState {
             ),
         )
 
-        /** Resolves the active navigation shell palette for [paletteSource], keeping `AMBIENT_DAY_NIGHT` strictly driven by [isCurrentLocationNight] (`NightPalette` at night, `DayBaselinePalette` otherwise). */
+        /** Resolves the active navigation shell palette for [paletteSource]; `AMBIENT_DAY_NIGHT` (and `FAVORITE_DETAIL` while [favoriteDetailPalette] is `null`) uses [NightPalette] at night and [DayBaselinePalette] otherwise. */
         fun resolveShellPalette(
             paletteSource: ShellPaletteSource,
             currentLocationPalette: SimpleWeatherPalette?,
@@ -152,7 +152,8 @@ class AppShellState {
         ): SimpleWeatherPalette = when (paletteSource) {
             ShellPaletteSource.CURRENT_LOCATION -> currentLocationPalette ?: DayBaselinePalette
             ShellPaletteSource.AMBIENT_DAY_NIGHT -> if (isCurrentLocationNight) NightPalette else DayBaselinePalette
-            ShellPaletteSource.FAVORITE_DETAIL -> favoriteDetailPalette ?: DayBaselinePalette
+            ShellPaletteSource.FAVORITE_DETAIL ->
+                favoriteDetailPalette ?: if (isCurrentLocationNight) NightPalette else DayBaselinePalette
             ShellPaletteSource.EXTREME_ALERT -> ExtremeAlertPalette
             ShellPaletteSource.STATIC_DAY_BASELINE -> DayBaselinePalette
         }

@@ -128,7 +128,9 @@ private fun NavigationShell(
         paletteSource = shellConfig.paletteSource,
         currentLocationPalette = dashboardUiState?.palette,
         isCurrentLocationNight = dashboardUiState?.isNight == true,
-        favoriteDetailPalette = favoriteDetailUiState?.palette,
+        favoriteDetailPalette = favoriteDetailUiState
+            ?.takeIf { it.content !is FavoritesDetailViewModel.DetailContent.Initial }
+            ?.palette,
     )
 
     val scrollState = rememberTopAppBarState()
