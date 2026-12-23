@@ -11,9 +11,9 @@
 
 ## Active Handoff
 
-- Goal: Start a clean thread on `feature/MM-02-design-system` to (1) harden `workflow-orchestrator` + `workflow-validator` with mandatory ANR/Crash/DropBox visibility + `@foundation-evolve`, and (2) plan/execute `offload-firebase-auth-startup`.
-- In-flight notes / pending decisions: All 3 new features queued with `complexity: null` (Planner-assessed; `offload-firebase-auth-startup` explicitly flagged NOT `low`) and `brief.md` prepared.
-- Next step: Open a fresh thread and run Foundation ANR-visibility hardening or start `offload-firebase-auth-startup`.
+- Goal: Start a clean thread on `feature/MM-02-design-system` to plan/execute `offload-firebase-auth-startup` (followed by `city-startup-cache-first-loading` and `favorites-detail-hero-transition`).
+- In-flight notes / pending decisions: Foundation v3.4.1 ANR/DropBox deterministic detection (`run-probe.mjs`) and mandatory `§2.4` / Output Report surfacing applied locally and committed to `../android-ai-workflow-foundation` (`9e68d75`, awaiting push confirmation); all 3 queued features have `complexity: null` and `brief.md`.
+- Next step: Open a fresh thread and start `offload-firebase-auth-startup`.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
