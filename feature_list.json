@@ -426,5 +426,50 @@
     "complexity": "medium",
     "pr": 55,
     "last_verified_sha": "1b3ba7c"
+  },
+  {
+    "id": "offload-firebase-auth-startup",
+    "title": "Offload FirebaseAuth cold-start initialization from the main thread to eliminate startup ANRs",
+    "depends_on": [
+      "favorites-nocturnal-shell-theme"
+    ],
+    "status": "not_started",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "city-startup-cache-first-loading",
+    "title": "Eliminate cold-start white flash on CityWeatherScreen via cache-first stale-while-revalidate loading",
+    "depends_on": [
+      "favorites-nocturnal-shell-theme"
+    ],
+    "status": "not_started",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "favorites-detail-hero-transition",
+    "title": "Add SharedTransitionLayout Hero container transform between FavoriteItem and FavoritesDetailScreen",
+    "depends_on": [
+      "favorites-nocturnal-shell-theme"
+    ],
+    "status": "not_started",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
   }
 ]
