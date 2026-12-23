@@ -232,7 +232,7 @@
       "sourceType": "github"
     },
     "workflow-orchestrator": {
-      "commit": "9e68d7590c24a2e3cb144e55ccd969278a1da290",
+      "commit": "c5e6b964ad1bf59cd187c0562c180cc0d64bd987",
       "computedHash": "c0bbab1e26251192b3450fd117cb74ce7c71deeab3e4e57b439e00f8959f0948",
       "skillPath": ".agents/skills/workflow-orchestrator/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
@@ -246,7 +246,7 @@
       "sourceType": "github"
     },
     "workflow-validator": {
-      "commit": "9e68d7590c24a2e3cb144e55ccd969278a1da290",
+      "commit": "c5e6b964ad1bf59cd187c0562c180cc0d64bd987",
       "computedHash": "ebb8407238c587574f7448d678f539625c413d69b41fad1d7a136fb78c2c125a",
       "skillPath": ".agents/skills/workflow-validator/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",

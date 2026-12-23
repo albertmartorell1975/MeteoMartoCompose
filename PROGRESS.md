@@ -12,7 +12,7 @@
 ## Active Handoff
 
 - Goal: Start a clean thread on `feature/MM-02-design-system` to plan/execute `offload-firebase-auth-startup` (followed by `city-startup-cache-first-loading` and `favorites-detail-hero-transition`).
-- In-flight notes / pending decisions: Foundation v3.4.1 ANR/DropBox deterministic detection (`run-probe.mjs`) and mandatory `§2.4` / Output Report surfacing applied locally and committed to `../android-ai-workflow-foundation` (`9e68d75`, awaiting push confirmation); all 3 queued features have `complexity: null` and `brief.md`.
+- In-flight notes / pending decisions: Foundation v3.4.1 ANR/DropBox deterministic detection (`run-probe.mjs`) and mandatory `§2.4` / Output Report surfacing applied locally and committed to `../android-ai-workflow-foundation` (`c5e6b96`, awaiting push confirmation); all 3 queued features have `complexity: null` and `brief.md`.
 - Next step: Open a fresh thread and start `offload-firebase-auth-startup`.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
