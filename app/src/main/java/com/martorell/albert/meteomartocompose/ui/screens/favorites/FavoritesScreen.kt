@@ -15,6 +15,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -41,7 +42,7 @@ import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
 /**
- * Stateful entry point for the Favorites list screen under neutral `DayBaselinePalette`.
+ * Stateful entry point for the Favorites list screen inheriting the shell's ambient day/night palette.
  * Collects [FavoritesViewModel.state] lifecycle-aware and wires optional top-bar nested scrolling.
  */
 @Composable
@@ -67,12 +68,14 @@ fun FavoritesScreen(
                 Modifier
             },
         ),
+        drawOwnBackdrop = false,
     )
 }
 
 /**
- * Stateless UI content for the Favorites list screen wrapped in `MeteoMartoTheme(palette = DayBaselinePalette)`.
- * Renders the centered `LazyColumn` of favorite cards, empty/error states, confirmation dialog, and additive loading overlay.
+ * Stateless UI content for the Favorites list screen inheriting the active ambient [MeteoMartoTheme] palette.
+ * Renders the centered `LazyColumn` of favorite cards, empty/error states, confirmation dialog, and additive loading overlay,
+ * using a transparent scaffold container when hosted inside the shared navigation shell (`drawOwnBackdrop = false`).
  */
 @Composable
 fun FavoritesContent(
@@ -83,151 +86,205 @@ fun FavoritesContent(
     onDeleteDialogDismiss: () -> Unit,
     onConfirmDeleteFavorite: () -> Unit,
     modifier: Modifier = Modifier,
+    drawOwnBackdrop: Boolean = true,
 ) {
-    MeteoMartoTheme(palette = DayBaselinePalette) {
-        val spacing = MeteoMartoTheme.spacing
-        val dimensions = MeteoMartoTheme.dimensions
+    val spacing = MeteoMartoTheme.spacing
+    val dimensions = MeteoMartoTheme.dimensions
 
-        MmScaffold(modifier = modifier.fillMaxSize()) {
-            when (val content = state.content) {
-                is FavoritesViewModel.FavoritesContent.Initial -> Unit
+    MmScaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = if (drawOwnBackdrop) {
+            MeteoMartoTheme.colors.background
+        } else {
+            Color.Transparent
+        },
+    ) {
+        when (val content = state.content) {
+            is FavoritesViewModel.FavoritesContent.Initial -> Unit
 
-                is FavoritesViewModel.FavoritesContent.Empty -> {
-                    FavoriteEmptyState(
-                        title = stringResource(R.string.no_favorites_cities),
-                        description = stringResource(R.string.no_favorites_cities_description),
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
+            is FavoritesViewModel.FavoritesContent.Empty -> {
+                FavoriteEmptyState(
+                    title = stringResource(R.string.no_favorites_cities),
+                    description = stringResource(R.string.no_favorites_cities_description),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
 
-                is FavoritesViewModel.FavoritesContent.Success -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        contentPadding = PaddingValues(
-                            horizontal = spacing.medium,
-                            vertical = spacing.small,
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(spacing.medium),
-                    ) {
-                        items(
-                            items = content.cities,
-                            key = { it.cityKey },
-                        ) { item ->
-                            FavoriteItem(
-                                city = item.forecast,
-                                onClick = { onCityClick(item.cityKey) },
-                                onDeleteClick = { onDeleteCityRequest(item.cityKey) },
-                                modifier = Modifier
-                                    .widthIn(max = dimensions.maxContentWidth)
-                                    .fillMaxWidth(),
-                            )
-                        }
-                    }
-                }
-
-                is FavoritesViewModel.FavoritesContent.Error -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        MmErrorState(
-                            message = content.error.toUiText().asString(),
-                            retryLabel = stringResource(R.string.retry_action),
-                            onRetry = onRetry,
-                            modifier = Modifier.fillMaxWidth(),
+            is FavoritesViewModel.FavoritesContent.Success -> {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    contentPadding = PaddingValues(
+                        horizontal = spacing.medium,
+                        vertical = spacing.small,
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(spacing.medium),
+                ) {
+                    items(
+                        items = content.cities,
+                        key = { it.cityKey },
+                    ) { item ->
+                        FavoriteItem(
+                            city = item.forecast,
+                            onClick = { onCityClick(item.cityKey) },
+                            onDeleteClick = { onDeleteCityRequest(item.cityKey) },
+                            modifier = Modifier
+                                .widthIn(max = dimensions.maxContentWidth)
+                                .fillMaxWidth(),
                         )
                     }
                 }
             }
 
-            state.pendingDeleteCityName?.let { cityName ->
-                DeleteFavoriteConfirmationDialog(
-                    cityName = cityName,
-                    onConfirm = onConfirmDeleteFavorite,
-                    onDismiss = onDeleteDialogDismiss,
-                )
+            is FavoritesViewModel.FavoritesContent.Error -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    MmErrorState(
+                        message = content.error.toUiText().asString(),
+                        retryLabel = stringResource(R.string.retry_action),
+                        onRetry = onRetry,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
+        }
 
-            if (state.isLoading) {
-                MmLoadingOverlay(modifier = Modifier.fillMaxSize())
-            }
+        state.pendingDeleteCityName?.let { cityName ->
+            DeleteFavoriteConfirmationDialog(
+                cityName = cityName,
+                onConfirm = onConfirmDeleteFavorite,
+                onDismiss = onDeleteDialogDismiss,
+            )
+        }
+
+        if (state.isLoading) {
+            MmLoadingOverlay(modifier = Modifier.fillMaxSize())
         }
     }
 }
+
+private val PreviewFavoriteCities = listOf(
+    FavoritesViewModel.FavoriteCityItem(
+        cityKey = "Barcelona",
+        forecast = CityForecastUiModel(
+            cityName = "Barcelona",
+            weatherDescription = "Clear sky",
+            weatherIconUrl = "https://openweathermap.org/img/wn/01d@2x.png",
+            temperature = "24.5",
+            temperatureMax = "27.0",
+            temperatureMin = "19.0",
+            pressure = "1015",
+            rain = "0.0",
+            rainWindow = null,
+            isFavorite = true,
+            isNight = false,
+            isHighTempAlertActive = false,
+            palette = SunnyPalette,
+            lastUpdatedTimestamp = null,
+        ),
+    ),
+    FavoritesViewModel.FavoriteCityItem(
+        cityKey = "London",
+        forecast = CityForecastUiModel(
+            cityName = "London",
+            weatherDescription = "Light rain",
+            weatherIconUrl = "https://openweathermap.org/img/wn/10d@2x.png",
+            temperature = "14.2",
+            temperatureMax = "16.0",
+            temperatureMin = "11.0",
+            pressure = "1008",
+            rain = "2.4",
+            rainWindow = RainWindow.LAST_HOUR,
+            isFavorite = true,
+            isNight = false,
+            isHighTempAlertActive = false,
+            palette = RainPalette,
+            lastUpdatedTimestamp = null,
+        ),
+    ),
+    FavoritesViewModel.FavoriteCityItem(
+        cityKey = "Sabadell",
+        forecast = CityForecastUiModel(
+            cityName = "Sabadell",
+            weatherDescription = "Few clouds",
+            weatherIconUrl = "https://openweathermap.org/img/wn/02n@2x.png",
+            temperature = "18.0",
+            temperatureMax = "22.0",
+            temperatureMin = "15.0",
+            pressure = "1014",
+            rain = "0.0",
+            rainWindow = null,
+            isFavorite = true,
+            isNight = true,
+            isHighTempAlertActive = false,
+            palette = NightPalette,
+            lastUpdatedTimestamp = null,
+        ),
+    ),
+)
 
 @OptIn(ExperimentalCoilApi::class)
 @MmPreview
 @MmDevicePreview
 @Composable
 private fun FavoritesScreenSuccessPreview() {
-    val previewCities = listOf(
-        FavoritesViewModel.FavoriteCityItem(
-            cityKey = "Barcelona",
-            forecast = CityForecastUiModel(
-                cityName = "Barcelona",
-                weatherDescription = "Clear sky",
-                weatherIconUrl = "https://openweathermap.org/img/wn/01d@2x.png",
-                temperature = "24.5",
-                temperatureMax = "27.0",
-                temperatureMin = "19.0",
-                pressure = "1015",
-                rain = "0.0",
-                rainWindow = null,
-                isFavorite = true,
-                isHighTempAlertActive = false,
-                palette = SunnyPalette,
-                lastUpdatedTimestamp = null,
-            ),
-        ),
-        FavoritesViewModel.FavoriteCityItem(
-            cityKey = "London",
-            forecast = CityForecastUiModel(
-                cityName = "London",
-                weatherDescription = "Light rain",
-                weatherIconUrl = "https://openweathermap.org/img/wn/10d@2x.png",
-                temperature = "14.2",
-                temperatureMax = "16.0",
-                temperatureMin = "11.0",
-                pressure = "1008",
-                rain = "2.4",
-                rainWindow = RainWindow.LAST_HOUR,
-                isFavorite = true,
-                isHighTempAlertActive = false,
-                palette = RainPalette,
-                lastUpdatedTimestamp = null,
-            ),
-        ),
-        FavoritesViewModel.FavoriteCityItem(
-            cityKey = "Sabadell",
-            forecast = CityForecastUiModel(
-                cityName = "Sabadell",
-                weatherDescription = "Few clouds",
-                weatherIconUrl = "https://openweathermap.org/img/wn/02n@2x.png",
-                temperature = "18.0",
-                temperatureMax = "22.0",
-                temperatureMin = "15.0",
-                pressure = "1014",
-                rain = "0.0",
-                rainWindow = null,
-                isFavorite = true,
-                isHighTempAlertActive = false,
-                palette = NightPalette,
-                lastUpdatedTimestamp = null,
-            ),
-        ),
-    )
+    MeteoMartoTheme(palette = DayBaselinePalette) {
+        CompositionLocalProvider(
+            LocalInspectionMode provides true,
+            LocalAsyncImagePreviewHandler provides previewAsyncImageCoil,
+        ) {
+            FavoritesContent(
+                state = FavoritesViewModel.UiState(
+                    content = FavoritesViewModel.FavoritesContent.Success(cities = PreviewFavoriteCities),
+                    isLoading = false,
+                ),
+                onCityClick = {},
+                onRetry = {},
+                onDeleteCityRequest = {},
+                onDeleteDialogDismiss = {},
+                onConfirmDeleteFavorite = {},
+            )
+        }
+    }
+}
 
-    CompositionLocalProvider(
-        LocalInspectionMode provides true,
-        LocalAsyncImagePreviewHandler provides previewAsyncImageCoil,
-    ) {
+@OptIn(ExperimentalCoilApi::class)
+@MmPreview
+@Composable
+private fun FavoritesScreenNightSuccessPreview() {
+    MeteoMartoTheme(palette = NightPalette) {
+        CompositionLocalProvider(
+            LocalInspectionMode provides true,
+            LocalAsyncImagePreviewHandler provides previewAsyncImageCoil,
+        ) {
+            FavoritesContent(
+                state = FavoritesViewModel.UiState(
+                    content = FavoritesViewModel.FavoritesContent.Success(cities = PreviewFavoriteCities),
+                    isLoading = false,
+                ),
+                onCityClick = {},
+                onRetry = {},
+                onDeleteCityRequest = {},
+                onDeleteDialogDismiss = {},
+                onConfirmDeleteFavorite = {},
+            )
+        }
+    }
+}
+
+@MmPreview
+@MmDevicePreview
+@Composable
+private fun FavoritesScreenEmptyPreview() {
+    MeteoMartoTheme(palette = DayBaselinePalette) {
         FavoritesContent(
             state = FavoritesViewModel.UiState(
-                content = FavoritesViewModel.FavoritesContent.Success(cities = previewCities),
+                content = FavoritesViewModel.FavoritesContent.Empty,
                 isLoading = false,
             ),
             onCityClick = {},
@@ -240,52 +297,77 @@ private fun FavoritesScreenSuccessPreview() {
 }
 
 @MmPreview
-@MmDevicePreview
 @Composable
-private fun FavoritesScreenEmptyPreview() {
-    FavoritesContent(
-        state = FavoritesViewModel.UiState(
-            content = FavoritesViewModel.FavoritesContent.Empty,
-            isLoading = false,
-        ),
-        onCityClick = {},
-        onRetry = {},
-        onDeleteCityRequest = {},
-        onDeleteDialogDismiss = {},
-        onConfirmDeleteFavorite = {},
-    )
+private fun FavoritesScreenNightEmptyPreview() {
+    MeteoMartoTheme(palette = NightPalette) {
+        FavoritesContent(
+            state = FavoritesViewModel.UiState(
+                content = FavoritesViewModel.FavoritesContent.Empty,
+                isLoading = false,
+            ),
+            onCityClick = {},
+            onRetry = {},
+            onDeleteCityRequest = {},
+            onDeleteDialogDismiss = {},
+            onConfirmDeleteFavorite = {},
+        )
+    }
 }
 
 @MmPreview
 @Composable
 private fun FavoritesScreenErrorPreview() {
-    FavoritesContent(
-        state = FavoritesViewModel.UiState(
-            content = FavoritesViewModel.FavoritesContent.Error(
-                error = DomainError.Local.DatabaseError,
+    MeteoMartoTheme(palette = DayBaselinePalette) {
+        FavoritesContent(
+            state = FavoritesViewModel.UiState(
+                content = FavoritesViewModel.FavoritesContent.Error(
+                    error = DomainError.Local.DatabaseError,
+                ),
+                isLoading = false,
             ),
-            isLoading = false,
-        ),
-        onCityClick = {},
-        onRetry = {},
-        onDeleteCityRequest = {},
-        onDeleteDialogDismiss = {},
-        onConfirmDeleteFavorite = {},
-    )
+            onCityClick = {},
+            onRetry = {},
+            onDeleteCityRequest = {},
+            onDeleteDialogDismiss = {},
+            onConfirmDeleteFavorite = {},
+        )
+    }
+}
+
+@MmPreview
+@Composable
+private fun FavoritesScreenNightErrorPreview() {
+    MeteoMartoTheme(palette = NightPalette) {
+        FavoritesContent(
+            state = FavoritesViewModel.UiState(
+                content = FavoritesViewModel.FavoritesContent.Error(
+                    error = DomainError.Local.DatabaseError,
+                ),
+                isLoading = false,
+            ),
+            onCityClick = {},
+            onRetry = {},
+            onDeleteCityRequest = {},
+            onDeleteDialogDismiss = {},
+            onConfirmDeleteFavorite = {},
+        )
+    }
 }
 
 @MmPreview
 @Composable
 private fun FavoritesScreenLoadingPreview() {
-    FavoritesContent(
-        state = FavoritesViewModel.UiState(
-            content = FavoritesViewModel.FavoritesContent.Initial,
-            isLoading = true,
-        ),
-        onCityClick = {},
-        onRetry = {},
-        onDeleteCityRequest = {},
-        onDeleteDialogDismiss = {},
-        onConfirmDeleteFavorite = {},
-    )
+    MeteoMartoTheme(palette = DayBaselinePalette) {
+        FavoritesContent(
+            state = FavoritesViewModel.UiState(
+                content = FavoritesViewModel.FavoritesContent.Initial,
+                isLoading = true,
+            ),
+            onCityClick = {},
+            onRetry = {},
+            onDeleteCityRequest = {},
+            onDeleteDialogDismiss = {},
+            onConfirmDeleteFavorite = {},
+        )
+    }
 }

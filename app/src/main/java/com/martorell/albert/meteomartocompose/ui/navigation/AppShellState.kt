@@ -9,10 +9,19 @@ import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
 import com.martorell.albert.meteomartocompose.R
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleWeatherPalette
 
-/** Identifies which palette source owns the navigation shell theme for the active destination. */
+/**
+ * Identifies which palette source owns the navigation shell theme for the active destination.
+ * `AMBIENT_DAY_NIGHT` switches strictly between `NightPalette` (when current location is at night)
+ * and `DayBaselinePalette` without atmospheric glow or `ExtremeAlert` leakage.
+ */
 enum class ShellPaletteSource {
     STATIC_DAY_BASELINE,
+    AMBIENT_DAY_NIGHT,
     CURRENT_LOCATION,
     FAVORITE_DETAIL,
     EXTREME_ALERT,
@@ -32,6 +41,19 @@ data class AppShellConfig(
     /** Whether the shell applies scaffold `innerPadding` around content; `true` for routes with a top app bar, bottom navigation, or FAB (`CityForecast`, `FavoritesDetail`, `Favorites`), and `false` for full-bleed routes (`Login`, `SignUp`, `HighTemperatureAlert`). */
     val applyShellContentPadding: Boolean
         get() = showTopAppBar || showBottomNavigation || showFavoriteFab
+
+    /** Whether the shell renders `MmAtmosphericBackdrop` behind the active destination; `false` for flat `STATIC_DAY_BASELINE` and `AMBIENT_DAY_NIGHT` canvases. */
+    val showAtmosphericBackdrop: Boolean
+        get() = when (paletteSource) {
+            ShellPaletteSource.CURRENT_LOCATION,
+            ShellPaletteSource.FAVORITE_DETAIL,
+            ShellPaletteSource.EXTREME_ALERT,
+            -> true
+
+            ShellPaletteSource.STATIC_DAY_BASELINE,
+            ShellPaletteSource.AMBIENT_DAY_NIGHT,
+            -> false
+        }
 }
 
 internal enum class NavTransitionKind {
@@ -73,7 +95,7 @@ class AppShellState {
             showBackButton = false,
             showLogoutAction = false,
             showFavoriteFab = false,
-            paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
+            paletteSource = ShellPaletteSource.AMBIENT_DAY_NIGHT,
         )
 
         ShellDestination.FavoriteCityDetail -> AppShellConfig(
@@ -121,6 +143,20 @@ class AppShellState {
             ),
         )
 
+        /** Resolves the active navigation shell palette for [paletteSource], keeping `AMBIENT_DAY_NIGHT` strictly driven by [isCurrentLocationNight] (`NightPalette` at night, `DayBaselinePalette` otherwise). */
+        fun resolveShellPalette(
+            paletteSource: ShellPaletteSource,
+            currentLocationPalette: SimpleWeatherPalette?,
+            isCurrentLocationNight: Boolean,
+            favoriteDetailPalette: SimpleWeatherPalette?,
+        ): SimpleWeatherPalette = when (paletteSource) {
+            ShellPaletteSource.CURRENT_LOCATION -> currentLocationPalette ?: DayBaselinePalette
+            ShellPaletteSource.AMBIENT_DAY_NIGHT -> if (isCurrentLocationNight) NightPalette else DayBaselinePalette
+            ShellPaletteSource.FAVORITE_DETAIL -> favoriteDetailPalette ?: DayBaselinePalette
+            ShellPaletteSource.EXTREME_ALERT -> ExtremeAlertPalette
+            ShellPaletteSource.STATIC_DAY_BASELINE -> DayBaselinePalette
+        }
+
         /** Returns true only when the active shell palette source owns an in-flight forecast load. */
         fun isShellLoading(
             paletteSource: ShellPaletteSource,
@@ -130,6 +166,7 @@ class AppShellState {
             ShellPaletteSource.CURRENT_LOCATION -> isCurrentLocationLoading
             ShellPaletteSource.FAVORITE_DETAIL -> isFavoriteDetailLoading
             ShellPaletteSource.STATIC_DAY_BASELINE,
+            ShellPaletteSource.AMBIENT_DAY_NIGHT,
             ShellPaletteSource.EXTREME_ALERT,
             -> false
         }

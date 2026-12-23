@@ -40,12 +40,17 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmText
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndColors
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleWeatherPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
 import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
-/** Weather-themed atmospheric diagonal gradient `MmCard` scoped to `city.palette`, displaying a favorite city's name, weather condition, temperature, and accessible delete action. */
+/**
+ * Weather-themed atmospheric diagonal gradient `MmCard` scoped to `city.palette`, displaying a favorite city's
+ * name, weather condition, temperature, and accessible delete action. Elevates `NightPalette` cards via
+ * `surfaceContainerHigh` to `primaryContainer` so they remain distinct over the nocturnal shell.
+ */
 @Composable
 fun FavoriteItem(
     city: CityForecastUiModel,
@@ -147,7 +152,11 @@ private fun favoriteCardGradientBrush(
     palette: SimpleWeatherPalette,
     colors: FndColors,
 ): Brush {
-    val startColor = if (palette == SunnyPalette) colors.background else colors.surface
+    val startColor = when (palette) {
+        SunnyPalette -> colors.background
+        NightPalette -> colors.surfaceContainerHigh
+        else -> colors.surface
+    }
     val endColor = if (palette == DayBaselinePalette) {
         colors.surfaceContainerHigh
     } else {
@@ -181,8 +190,47 @@ private fun FavoriteItemPreview() {
                         rain = "0.0",
                         rainWindow = null,
                         isFavorite = true,
+                        isNight = false,
                         isHighTempAlertActive = false,
                         palette = SunnyPalette,
+                        lastUpdatedTimestamp = null,
+                    ),
+                    onClick = {},
+                    onDeleteClick = {},
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(MeteoMartoTheme.spacing.medium),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalCoilApi::class)
+@MmPreview
+@Composable
+private fun FavoriteItemNightPreview() {
+    MeteoMartoTheme(palette = NightPalette) {
+        Surface(color = MeteoMartoTheme.colors.background) {
+            CompositionLocalProvider(
+                LocalInspectionMode provides true,
+                LocalAsyncImagePreviewHandler provides previewAsyncImageCoil,
+            ) {
+                FavoriteItem(
+                    city = CityForecastUiModel(
+                        cityName = "Sabadell",
+                        weatherDescription = "Few clouds",
+                        weatherIconUrl = "https://openweathermap.org/img/wn/02n@2x.png",
+                        temperature = "18.0",
+                        temperatureMax = "22.0",
+                        temperatureMin = "15.0",
+                        pressure = "1014",
+                        rain = "0.0",
+                        rainWindow = null,
+                        isFavorite = true,
+                        isNight = true,
+                        isHighTempAlertActive = false,
+                        palette = NightPalette,
                         lastUpdatedTimestamp = null,
                     ),
                     onClick = {},

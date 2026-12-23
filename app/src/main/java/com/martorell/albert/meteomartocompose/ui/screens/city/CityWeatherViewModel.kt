@@ -58,7 +58,11 @@ class CityWeatherViewModel @Inject constructor(
     private var isNetworkOffline: Boolean = false
     private var hasOfflineFallback: Boolean = false
 
-    /** Current Location forecast UI state exposing offline staleness and [palette] derived from [CityContent.Success] or [DayBaselinePalette]. */
+    /**
+     * Current Location forecast UI state exposing offline staleness, [palette] derived from [CityContent.Success]
+     * (or [DayBaselinePalette]), and [isNight] (`Success -> forecast.isNight`, `Initial -> persistedIsNight` from
+     * `SavedStateHandle`, `NeedsLocation`/`Error -> false`).
+     */
     data class UiState(
         val content: CityContent = CityContent.Initial,
         val isLoading: Boolean = false,
@@ -71,9 +75,19 @@ class CityWeatherViewModel @Inject constructor(
         val showFab: Boolean = false,
         val isHighTempAlertActive: Boolean = false,
         val isOffline: Boolean = false,
+        val persistedIsNight: Boolean = false,
     ) {
         val palette: SimpleWeatherPalette
             get() = (content as? CityContent.Success)?.forecast?.palette ?: DayBaselinePalette
+
+        val isNight: Boolean
+            get() = when (content) {
+                is CityContent.Success -> content.forecast.isNight
+                is CityContent.Initial -> persistedIsNight
+                is CityContent.NeedsLocation,
+                is CityContent.Error,
+                -> false
+            }
     }
 
     /** Mutually exclusive content phases rendered by the Current Location forecast screen. */
@@ -133,7 +147,13 @@ class CityWeatherViewModel @Inject constructor(
 
     fun onLogOutClicked() {
         savedStateHandle.remove<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE)
-        _state.update { it.copy(isLogoutDialogVisible = false) }
+        persistIsNight(false)
+        _state.update {
+            it.copy(
+                isLogoutDialogVisible = false,
+                persistedIsNight = false,
+            )
+        }
         cityWeatherInteractors.logOutUseCase()
     }
 
@@ -156,12 +176,14 @@ class CityWeatherViewModel @Inject constructor(
     }
 
     fun gpsDialogHid() {
+        persistIsNight(false)
         _state.update {
             it.copy(
                 content = CityContent.NeedsLocation,
                 isLoading = false,
                 showGPSDialog = false,
                 coordinates = CurrentLocationDomain(),
+                persistedIsNight = false,
             )
         }
     }
@@ -176,12 +198,14 @@ class CityWeatherViewModel @Inject constructor(
     }
 
     fun rationaleDialogHid() {
+        persistIsNight(false)
         _state.update {
             it.copy(
                 content = CityContent.NeedsLocation,
                 isLoading = false,
                 locationChecked = false,
                 showRationale = false,
+                persistedIsNight = false,
             )
         }
     }
@@ -208,16 +232,25 @@ class CityWeatherViewModel @Inject constructor(
                             isHighTempAlertActive = result.isPersistentAlertActive,
                         )
                     }
+                    var nextIsNight: Boolean? = null
                     _state.update { current ->
+                        val shouldUpdateSuccess = updatedForecast != null && current.content is CityContent.Success
+                        nextIsNight = if (shouldUpdateSuccess) updatedForecast.isNight else null
                         current.copy(
                             isHighTempAlertActive = result.isPersistentAlertActive,
-                            content = if (updatedForecast != null && current.content is CityContent.Success) {
+                            content = if (shouldUpdateSuccess) {
                                 CityContent.Success(updatedForecast)
                             } else {
                                 current.content
                             },
+                            persistedIsNight = if (shouldUpdateSuccess) {
+                                updatedForecast.isNight
+                            } else {
+                                current.persistedIsNight
+                            },
                         )
                     }
+                    nextIsNight?.let(::persistIsNight)
 
                     appLogger.debug(
                         TEMP_ALERT_TAG,
@@ -256,7 +289,16 @@ class CityWeatherViewModel @Inject constructor(
 
     private fun createInitialState(): UiState = UiState(
         isLogoutDialogVisible = savedStateHandle.get<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE) == true,
+        persistedIsNight = savedStateHandle.get<Boolean>(KEY_IS_NIGHT) == true,
     )
+
+    private fun persistIsNight(isNight: Boolean) {
+        if (isNight) {
+            savedStateHandle[KEY_IS_NIGHT] = true
+        } else {
+            savedStateHandle.remove<Boolean>(KEY_IS_NIGHT)
+        }
+    }
 
     private suspend fun performCurrentLocationLoad() {
         _state.update {
@@ -282,6 +324,7 @@ class CityWeatherViewModel @Inject constructor(
                         locationChecked = true,
                         showFab = false,
                         isOffline = false,
+                        persistedIsNight = false,
                     )
                 }
                 return
@@ -304,6 +347,7 @@ class CityWeatherViewModel @Inject constructor(
                         showGPSDialog = true,
                         showFab = false,
                         isOffline = false,
+                        persistedIsNight = false,
                     )
                 }
                 return
@@ -322,6 +366,7 @@ class CityWeatherViewModel @Inject constructor(
                                     permissionsGranted = false,
                                     showFab = false,
                                     isOffline = false,
+                                    persistedIsNight = false,
                                 )
                             }
                         }
@@ -335,6 +380,7 @@ class CityWeatherViewModel @Inject constructor(
                                     permissionsGranted = true,
                                     showFab = false,
                                     isOffline = false,
+                                    persistedIsNight = false,
                                 )
                             }
                         }
@@ -348,6 +394,7 @@ class CityWeatherViewModel @Inject constructor(
                                     permissionsGranted = true,
                                     showFab = false,
                                     isOffline = false,
+                                    persistedIsNight = false,
                                 )
                             }
                         }
@@ -398,6 +445,7 @@ class CityWeatherViewModel @Inject constructor(
                             locationChecked = true,
                             showFab = false,
                             isOffline = false,
+                            persistedIsNight = false,
                         )
                     }
                 }
@@ -438,6 +486,7 @@ class CityWeatherViewModel @Inject constructor(
                 isCurrentLocation = true,
                 isHighTempAlertActive = _state.value.isHighTempAlertActive,
             )
+            persistIsNight(forecast.isNight)
             _state.update { stateUpdated ->
                 stateUpdated.copy(
                     content = CityContent.Success(forecast),
@@ -446,6 +495,7 @@ class CityWeatherViewModel @Inject constructor(
                     locationChecked = true,
                     permissionsGranted = true,
                     showGPSDialog = false,
+                    persistedIsNight = forecast.isNight,
                 )
             }
             observeCurrentCity()
@@ -460,6 +510,7 @@ class CityWeatherViewModel @Inject constructor(
                     locationChecked = true,
                     permissionsGranted = true,
                     showFab = false,
+                    persistedIsNight = false,
                 )
             }
         }
@@ -484,10 +535,12 @@ class CityWeatherViewModel @Inject constructor(
             cityWeatherInteractors.getAllCitiesUseCase()
                 .catch {
                     currentCityDomain = null
+                    persistIsNight(false)
                     _state.update { stateUpdated ->
                         stateUpdated.copy(
                             content = CityContent.Error(error = DomainError.Local.DatabaseError),
                             showFab = false,
+                            persistedIsNight = false,
                         )
                     }
                 }
@@ -500,10 +553,12 @@ class CityWeatherViewModel @Inject constructor(
                             isCurrentLocation = true,
                             isHighTempAlertActive = _state.value.isHighTempAlertActive,
                         )
+                        persistIsNight(forecast.isNight)
                         _state.update { stateUpdated ->
                             stateUpdated.copy(
                                 content = CityContent.Success(forecast),
                                 showFab = true,
+                                persistedIsNight = forecast.isNight,
                             )
                         }
                     } else {
@@ -518,6 +573,7 @@ class CityWeatherViewModel @Inject constructor(
     }
 
     private fun clearCurrentCityObservation() {
+        persistIsNight(false)
         favoriteToggleJob?.cancel()
         favoriteToggleJob = null
         citiesObservationJob?.cancel()
@@ -531,6 +587,7 @@ class CityWeatherViewModel @Inject constructor(
 
     companion object {
         private const val KEY_LOGOUT_DIALOG_VISIBLE = "city_forecast_logout_dialog_visible"
+        private const val KEY_IS_NIGHT = "city_forecast_is_night"
         private const val TEMP_ALERT_TAG = "TempAlert"
     }
 }

@@ -1,6 +1,11 @@
 package com.martorell.albert.meteomartocompose.ui.navigation
 
 import com.martorell.albert.meteomartocompose.R
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.RainPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -27,6 +32,7 @@ class AppShellStateTest {
             currentLocationConfig,
         )
         assertTrue(currentLocationConfig.applyShellContentPadding)
+        assertTrue(currentLocationConfig.showAtmosphericBackdrop)
         assertTrue(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.CurrentLocationForecast,
@@ -60,6 +66,7 @@ class AppShellStateTest {
             favoriteDetailConfig,
         )
         assertTrue(favoriteDetailConfig.applyShellContentPadding)
+        assertTrue(favoriteDetailConfig.showAtmosphericBackdrop)
         assertFalse(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.FavoriteCityDetail,
@@ -82,11 +89,12 @@ class AppShellStateTest {
                 showBackButton = false,
                 showLogoutAction = false,
                 showFavoriteFab = false,
-                paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
+                paletteSource = ShellPaletteSource.AMBIENT_DAY_NIGHT,
             ),
             favoritesListConfig,
         )
         assertTrue(favoritesListConfig.applyShellContentPadding)
+        assertFalse(favoritesListConfig.showAtmosphericBackdrop)
         assertFalse(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.FavoritesList,
@@ -106,6 +114,7 @@ class AppShellStateTest {
             highTempAlertConfig,
         )
         assertFalse(highTempAlertConfig.applyShellContentPadding)
+        assertTrue(highTempAlertConfig.showAtmosphericBackdrop)
         assertFalse(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.HighTemperatureAlert,
@@ -125,6 +134,7 @@ class AppShellStateTest {
             otherConfig,
         )
         assertFalse(otherConfig.applyShellContentPadding)
+        assertFalse(otherConfig.showAtmosphericBackdrop)
         assertFalse(
             shellState.isTopLevelRouteSelected(
                 ShellDestination.Other,
@@ -135,6 +145,79 @@ class AppShellStateTest {
             shellState.isTopLevelRouteSelected(
                 ShellDestination.Other,
                 DashboardScreens.Favorites,
+            ),
+        )
+
+        assertEquals(
+            NightPalette,
+            AppShellState.resolveShellPalette(
+                paletteSource = ShellPaletteSource.AMBIENT_DAY_NIGHT,
+                currentLocationPalette = ExtremeAlertPalette,
+                isCurrentLocationNight = true,
+                favoriteDetailPalette = SunnyPalette,
+            ),
+        )
+        assertEquals(
+            DayBaselinePalette,
+            AppShellState.resolveShellPalette(
+                paletteSource = ShellPaletteSource.AMBIENT_DAY_NIGHT,
+                currentLocationPalette = SunnyPalette,
+                isCurrentLocationNight = false,
+                favoriteDetailPalette = NightPalette,
+            ),
+        )
+        assertEquals(
+            DayBaselinePalette,
+            AppShellState.resolveShellPalette(
+                paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
+                currentLocationPalette = NightPalette,
+                isCurrentLocationNight = true,
+                favoriteDetailPalette = NightPalette,
+            ),
+        )
+        assertEquals(
+            SunnyPalette,
+            AppShellState.resolveShellPalette(
+                paletteSource = ShellPaletteSource.CURRENT_LOCATION,
+                currentLocationPalette = SunnyPalette,
+                isCurrentLocationNight = false,
+                favoriteDetailPalette = RainPalette,
+            ),
+        )
+        assertEquals(
+            DayBaselinePalette,
+            AppShellState.resolveShellPalette(
+                paletteSource = ShellPaletteSource.CURRENT_LOCATION,
+                currentLocationPalette = null,
+                isCurrentLocationNight = true,
+                favoriteDetailPalette = NightPalette,
+            ),
+        )
+        assertEquals(
+            RainPalette,
+            AppShellState.resolveShellPalette(
+                paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
+                currentLocationPalette = NightPalette,
+                isCurrentLocationNight = true,
+                favoriteDetailPalette = RainPalette,
+            ),
+        )
+        assertEquals(
+            DayBaselinePalette,
+            AppShellState.resolveShellPalette(
+                paletteSource = ShellPaletteSource.FAVORITE_DETAIL,
+                currentLocationPalette = NightPalette,
+                isCurrentLocationNight = true,
+                favoriteDetailPalette = null,
+            ),
+        )
+        assertEquals(
+            ExtremeAlertPalette,
+            AppShellState.resolveShellPalette(
+                paletteSource = ShellPaletteSource.EXTREME_ALERT,
+                currentLocationPalette = NightPalette,
+                isCurrentLocationNight = true,
+                favoriteDetailPalette = SunnyPalette,
             ),
         )
     }
@@ -204,6 +287,13 @@ class AppShellStateTest {
         assertFalse(
             AppShellState.isShellLoading(
                 paletteSource = ShellPaletteSource.STATIC_DAY_BASELINE,
+                isCurrentLocationLoading = true,
+                isFavoriteDetailLoading = true,
+            ),
+        )
+        assertFalse(
+            AppShellState.isShellLoading(
+                paletteSource = ShellPaletteSource.AMBIENT_DAY_NIGHT,
                 isCurrentLocationLoading = true,
                 isFavoriteDetailLoading = true,
             ),
