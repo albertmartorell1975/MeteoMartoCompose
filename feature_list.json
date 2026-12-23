@@ -418,12 +418,12 @@
     "depends_on": [
       "forecast-ux-and-screen-transitions"
     ],
-    "status": "not_started",
+    "status": "in_progress",
     "require_review_after": [
       "planner",
       "implementer"
     ],
-    "complexity": null,
+    "complexity": "medium",
     "pr": null,
     "last_verified_sha": null
   }
