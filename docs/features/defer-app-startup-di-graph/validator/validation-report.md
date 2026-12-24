@@ -94,3 +94,71 @@ In compliance with the **Zero-Silent-ANR Policy**, the `5` pre-existing `DROPBOX
 ---
 
 **VERDICT: ACCEPT**
+
+---
+
+## PR Review Round #1 Validation Addendum
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Reviewed SHA (`VALIDATED_SHA`)**: `baa2e7f` (`baa2e7f4e4ac8f58870cb73263df3bdb611479ba`)
+> **Published Code SHA (`PUBLISHED_CODE_SHA`)**: `d9e1567` *(verified 100% code-tree parity with `baa2e7f` via `git diff --quiet`)*
+> **Mode**: `Fast Path` (bounded `review-fix` Round #1 delta; zero navigation/routes, persistable state, Room migration, or visual UI layout changes; prior Level 4 @ `6e2cb2f` was `Executed` and `PASS`)
+> **Review Contract**: `docs/features/defer-app-startup-di-graph/validator/pr-review.md` (`## PR Review Round #1`) + `docs/features/defer-app-startup-di-graph/spec.md`
+> **Iteration**: Round #1 (Phase 3A `CLEAN` -> Phase 3B `accept`)
+
+### 1. 4-Level Validation Matrix (Round #1)
+
+| Validation Level | Status | Summary & Evidence |
+| :--- | :---: | :--- |
+| **1. Spec Contract, PR Review Fidelity & Anti-Slop** | `PASS` | All 3 owner-confirmed actionable items in `pr-review.md` (`## PR Review Round #1`) are cleanly applied with zero scope expansion and 100% behavioral parity with `spec.md`: (1) `AuthRoomDataSource` drops `@Inject`/`dagger.Lazy` for `databaseProvider: () -> MeteoMartoDatabase`, wired via `@Provides @Singleton AppProvideModule.provideAuthLocalDataSource(db: Lazy<MeteoMartoDatabase>) = AuthRoomDataSource(db::get)` with duplicate `@Binds` removed from `AuthModule`; (2) `FirebaseRemoteConfigDataSourceImpl` drops `@Inject`/`dagger.Lazy`/`@param:IoDispatcher` for `remoteConfigProvider: () -> FirebaseRemoteConfig` + `ioDispatcher: CoroutineDispatcher`, wired via `@Provides @Singleton RemoteConfigProvideModule.provideRemoteConfigDataSource(...)` with duplicate `@Binds` removed from `RemoteConfigBindingModule` and plain lambda `{ ... }` in `FirebaseRemoteConfigDataSourceImplTest`; (3) `WorkSchedulerTest` uses a local `ReplayableRemoteConfigRepository` (`MutableSharedFlow(replay = 1)`) so two consecutive `60L` emissions reach `WorkScheduler.observeIntervalAndSchedule()`, making `.distinctUntilChanged()` genuinely falsifiable. Concise English KDoc updated accurately on both production classes; `0` KDoc in `*Test.kt`. |
+| **2. Security & Scope Discipline** | `PASS` | Strict `review-fix` scope (`8` files, `+78/-50` lines matching `pr-review.md` Round #1 1:1). Zero `AndroidManifest.xml`, Intent, Room schema, secret, or Compose UI mutations; triaged/skipped CodeRabbit items remained cleanly excluded. |
+| **3. `static-audit`, Hilt v1.2.0, Compiler/Tests, Architecture & Memory** | `PASS` | `static-audit.mjs --base feature/defer-app-startup-di-graph` @ `baa2e7f` passed (`BLOCKERS=0`, `WARNINGS=0`, `PRE_EXISTING_INFO=0`, `PITEST_REQUIRED=false`, `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`, `ROOM_MIGRATION_CHANGED=false`). Strict Hilt v1.2.0 isolation preserved (`AppProvideModule` & `RemoteConfigProvideModule` are `object` `@Provides`-only; `AuthModule` & `RemoteConfigBindingModule` are `abstract class` `@Binds`-only; zero `@Inject constructor` classes provided via `@Provides`; `@IoDispatcher` remains in `di/Qualifiers.kt`). KSP-generated factories and `DaggerMeteoMartoApp_HiltComponents_SingletonC` directly verified (`DoubleCheck.lazy(...)` wraps both `providesDatabaseProvider` and `provideFirebaseRemoteConfigProvider`; zero eager construction). Forced `--rerun-tasks` on JDK 21 passed `4/4` tests across all 3 suites (`50/50` tasks executed); `lint-results-preDebug.xml` confirmed `0` matches across all `8` touched files. Memory/lifecycle safety intact (`awaitClose { registration.remove() }` on `@IoDispatcher`). |
+| **4. Runtime, Activity Recreation & Process Death** | `FAST-PATH` | `Carried forward from 6e2cb2f` — Round #1 delta is pure Hilt provider-binding centralization + test fake refactor touching zero navigation/routes, persistable state, Room migrations, or visual UI layouts. Prior full Level 4 execution @ `6e2cb2f` (`CityWeatherScreen`, `FavoritesScreen`, `LoginScreen` Probes 4A/4B + `10` cold-start stress cycles + live SignUp/Logout/Re-Login round-trip: `CRASHES: 0`, `ANRS: 0`, `DROPBOX_DELTA: 0`) and `72/72` Roborazzi snapshots remain valid and carried forward. |
+
+### 2. Findings (Round #1)
+
+#### 2.1 Blocking Findings (Critical / High / Medium)
+No blocking findings identified.
+
+#### 2.2 Code & Abstractions To Remove (Anti-Slop)
+None — diff is minimal and proportionate (`8` files, `+78/-50`, net `0` new `@Test` methods). Keeping `ReplayableRemoteConfigRepository` private inside `WorkSchedulerTest` avoids mutating shared `FakeRemoteConfigRepository` for untouched consumers.
+
+#### 2.3 Follow-ups, Spec-Smell Advisories & Non-Blocking Observations (Low / Out-of-Scope)
+None beyond existing Round 0 pre-existing notes.
+
+#### 2.4 ⚠️ Runtime Anomalies
+`Carried forward from 6e2cb2f` (`0` crashes, `0` new ANR / DropBox `data_app_anr` entries; Fast Path — emulator not re-invoked in Round #1).
+
+### 3.1 Per-Test Value & Falsifiability Audit (Round #1 Modified Tests)
+
+| `@Test` | Subject & Real Complexity | Production Line That Breaks If Inverted | Verdict |
+| :--- | :--- | :--- | :---: |
+| `FirebaseRemoteConfigDataSourceImplTest.defers FirebaseRemoteConfig resolution until collection and resolves on ioDispatcher for threshold and interval flows` | Plain-lambda `remoteConfigProvider: () -> FirebaseRemoteConfig` deferred invocation (`lazyGetCount == 0` pre-collection) and `.flowOn(ioDispatcher)` thread dispatch via `TrackingDispatcher` for both threshold and interval flows | `FirebaseRemoteConfigDataSourceImpl.kt#L30-L99` (eagerly invoking `remoteConfigProvider()` in `<init>` or removing `.flowOn(ioDispatcher)` on either flow) | `KEEP` |
+| `WorkSchedulerTest.authenticated session schedules unique periodic work and tagged expedited threshold checks while deduplicating intervals` | Non-conflating `MutableSharedFlow(replay = 1)` delivers two consecutive `60L` interval emissions (`WorkSchedulerTest.kt#L53-L55`) directly into `WorkScheduler.observeIntervalAndSchedule()`, proving `.distinctUntilChanged()` suppresses the duplicate schedule before `30L` triggers the second schedule, alongside `THRESHOLD_CHECK_TAG` expedited triggering | `WorkScheduler.kt#L94-L98` (removing `.distinctUntilChanged()` now fails `assertEquals(1, workClient.periodicCalls.size)` at `WorkSchedulerTest.kt#L55`) and `WorkScheduler.kt#L103-L108` (`THRESHOLD_CHECK_TAG`) | `KEEP` |
+| `WorkSchedulerTest.logout cancels structured collectors and cancels both unique periodic work and tagged threshold checks without leaks across re-login` | Structured `coroutineScope` cancellation on `true -> false` via `ReplayableRemoteConfigRepository` emissions, dual `cancelAll(WORK_NAME, THRESHOLD_CHECK_TAG)`, and single-collector re-login replay (`45L`, `40.0`) + live updates (`20L`, `33.0`) | `WorkScheduler.kt#L68-L90` (breaking `collectLatest`/`coroutineScope` teardown or dropping `THRESHOLD_CHECK_TAG` cancellation) | `KEEP` |
+
+*(Test budget unchanged: `0` net added `@Test` in Round #1; `4` total across the feature, `<= 2/class`, `0` MockK, `0` Robolectric, `0` KDoc in `*Test.kt`.)*
+
+### 3.2 Verification & Edge-Case Audit (SHA `baa2e7f`)
+
+| Check / Mechanical Trace Probed | Verification Type | Result | Concise Evidence |
+| :--- | :---: | :---: | :--- |
+| `static-audit.mjs --base feature/defer-app-startup-di-graph` | `Executed` | `PASS` | `STATIC_AUDIT_STATUS=PASS`, `FILES_AUDITED=8`, `ADDED_LINES=78`, `ADDED_TESTS=0`, `BLOCKERS=0`, `WARNINGS=0`, `PRE_EXISTING_INFO=0`, `PITEST_REQUIRED=false`, `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`, `ROOM_MIGRATION_CHANGED=false` @ `baa2e7f` |
+| `[Phase 3A · Trace 1 — Untouched-Caller Ripple Trace]` | `Inspected` | `PASS` | Zero direct concrete-class injection sites for `AuthRoomDataSource` or `FirebaseRemoteConfigDataSourceImpl`; moving from `@Binds @Singleton` to `@Provides @Singleton` with `dagger.Lazy::get` (`AppProvideModule.provideAuthLocalDataSource`, `RemoteConfigProvideModule.provideRemoteConfigDataSource`) preserves exact `@Singleton` scope, lazy `DoubleCheck` resolution, and zero duplicate bindings; `WorkSchedulerTest` local `ReplayableRemoteConfigRepository` leaves untouched `FakeRemoteConfigRepository` consumers intact while making `.distinctUntilChanged()` genuinely falsifiable |
+| `[Phase 3A · Trace 2 — SDK Callback & Failure-Path Trace]` | `Inspected` | `PASS` | `FirebaseRemoteConfigDataSourceImpl` invokes `remoteConfigProvider()` inside `callbackFlow { ... }.flowOn(ioDispatcher)` preserving `DoubleCheck` thread safety, `safeSyncCall` error mapping, and `awaitClose { registration.remove() }`; `AuthRoomDataSource.newUser()` calls `databaseProvider().userDao().insertUser(...)`; `ReplayableRemoteConfigRepository` `MutableSharedFlow(replay = 1)` drains cleanly without buffer-overflow suspension |
+| `[Phase 3A · Trace 3 — State/Data Continuity & Preview Trace]` | `Inspected` | `PASS` | `ROOM_MIGRATION_CHANGED=false`; `MeteoMartoDatabase` (v5), migrations, `UiState`, `SavedStateHandle`, navigation, `AndroidManifest.xml`, and `@Preview`s untouched |
+| Generated Hilt KSP Graph Audit (`AppProvideModule_ProvideAuthLocalDataSourceFactory`, `RemoteConfigProvideModule_ProvideRemoteConfigDataSourceFactory`, `DaggerMeteoMartoApp_HiltComponents_SingletonC`) | `Inspected` | `PASS` | Verified `@ScopeMetadata("javax.inject.Singleton")` on both factories, `@QualifierMetadata("...IoDispatcher")` on `ProvideRemoteConfigDataSourceFactory`, `DoubleCheck.lazy(dbProvider)` & `DoubleCheck.lazy(firebaseRemoteConfigProvider)` in factories and `SingletonCImpl` (`case 11` & `case 23`), `DoubleCheck.provider(...)` `@Singleton` caching on `providesDatabaseProvider`, `provideFirebaseRemoteConfigProvider`, `provideAuthLocalDataSourceProvider`, and `provideRemoteConfigDataSourceProvider`, plus `DoubleCheck.lazy(workSchedulerProvider)` in `injectMeteoMartoApp2` @ `baa2e7f` |
+| Forced `--rerun-tasks` (`FirebaseRemoteConfigDataSourceImplTest`, `RemoteConfigRepositoryImplTest`, `WorkSchedulerTest`, JDK 21) | `Executed` | `PASS` | `.\gradlew :app:testPreDebugUnitTest --tests "...FirebaseRemoteConfigDataSourceImplTest" --tests "...RemoteConfigRepositoryImplTest" --tests "...WorkSchedulerTest" --rerun-tasks --no-daemon`: `BUILD SUCCESSFUL in 1m 45s` (`50/50` tasks executed); `RemoteConfigRepositoryImplTest` `1/1` (`1.08s`), `FirebaseRemoteConfigDataSourceImplTest` `1/1` (`0.086s`), `WorkSchedulerTest` `2/2` (`0.11s`) @ `baa2e7f` |
+| Lint XML Audit (`app/build/reports/lint-results-preDebug.xml`) | `Inspected` | `PASS` | `0` issues matched across all `8` Round #1 touched files (`AuthRoomDataSource.kt`, `AppProvideModule.kt`, `RemoteConfigBindingModule.kt`, `RemoteConfigProvideModule.kt`, `AuthModule.kt`, `FirebaseRemoteConfigDataSourceImpl.kt`, `FirebaseRemoteConfigDataSourceImplTest.kt`, `WorkSchedulerTest.kt`; report `43,685` bytes) @ `baa2e7f` |
+| Scoped Mutation Testing (`PITEST_REQUIRED=false`) | `N/A` | `N/A` | `static-audit.mjs` reported `PITEST_REQUIRED=false` (`0` pure Kotlin/JVM `:domain`/`:usecases`/`:data` production files changed) |
+| Roborazzi Visual Snapshot Audit (`SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`) | `Carried forward` | `PASS` | `Carried forward from 6e2cb2f` (`72/72` Roborazzi snapshots green; `0` UI/snapshot files touched in Round #1) |
+| Level 4 Runtime, Activity Recreation & Process Death (`Probes 4A & 4B` + Cold-Start Stress + Auth Round-Trip) | `Carried forward` | `PASS` | `Carried forward from 6e2cb2f` (Fast Path eligible: bounded Round #1 DI binding + test fake delta with `0` navigation, persistable state, Room migration, or visual UI changes; prior Level 4 @ `6e2cb2f` `Executed` & `PASS` with `CRASHES: 0`, `ANRS: 0`, `DROPBOX_DELTA: 0`) |
+| Read-Only Worktree Verification | `Executed` | `PASS` | `git rev-parse HEAD` == `baa2e7f4e4ac8f58870cb73263df3bdb611479ba`; `git status --porcelain` = `0` lines |
+
+### 3.3 Level 4 Process Death & Recreation Matrix (Round #1)
+`Carried forward from 6e2cb2f` (`Fast Path` — prior Round 0 Level 4 Probes 4A & 4B on `CityWeatherScreen`, `FavoritesScreen`, and `LoginScreen` were `Executed` with `PASS`, `PID_AFTER != PID_BEFORE`, `CRASHES: 0`, `ANRS: 0`; Round #1 delta touches zero navigation/routes, persistable state, Room migrations, or visual UI layouts).
+
+---
+
+**ROUND #1 VERDICT: ACCEPT (`VALIDATED_SHA=baa2e7f`)**
