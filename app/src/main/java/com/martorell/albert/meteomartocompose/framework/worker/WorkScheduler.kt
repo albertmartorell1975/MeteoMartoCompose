@@ -15,6 +15,7 @@ import com.martorell.albert.meteomartocompose.di.ApplicationScope
 import com.martorell.albert.meteomartocompose.utils.AppConstants
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -53,10 +54,12 @@ class WorkScheduler @Inject constructor(
                 .collectLatest { isLoggedIn ->
                     Log.d(TAG, "[WorkScheduler] Auth state changed: isLoggedIn=$isLoggedIn")
                     if (isLoggedIn) {
-                        // User is logged in: Start dynamic interval observation
-                        observeIntervalAndSchedule()
-                        // Start threshold observation for reactive approach
-                        observeThresholdAndTrigger()
+                        coroutineScope {
+                            // User is logged in: Start dynamic interval observation
+                            launch { observeIntervalAndSchedule() }
+                            // Start threshold observation for reactive approach
+                            launch { observeThresholdAndTrigger() }
+                        }
                     } else {
                         // User logged out: Tear down all background activities to preserve privacy and battery
                         cancelAllWork()
@@ -65,45 +68,41 @@ class WorkScheduler @Inject constructor(
         }
     }
 
-    private fun observeIntervalAndSchedule() {
-        scope.launch {
-            remoteConfigRepository.getWeatherCheckInterval()
-                .distinctUntilChanged()
-                .collect { intervalMinutes ->
-                    Log.d(TAG, "[WorkScheduler] Interval update: $intervalMinutes min")
-                    val constraints = Constraints.Builder()
-                        .setRequiredNetworkType(NetworkType.CONNECTED)
-                        .build()
+    private suspend fun observeIntervalAndSchedule() {
+        remoteConfigRepository.getWeatherCheckInterval()
+            .distinctUntilChanged()
+            .collect { intervalMinutes ->
+                Log.d(TAG, "[WorkScheduler] Interval update: $intervalMinutes min")
+                val constraints = Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
 
-                    // PeriodicWorkRequestBuilder ensures that the check is repeated over time.
-                    val workRequest = PeriodicWorkRequestBuilder<TemperatureCheckWorker>(
-                        intervalMinutes, TimeUnit.MINUTES,
-                    ).setConstraints(constraints)
-                        .build()
+                // PeriodicWorkRequestBuilder ensures that the check is repeated over time.
+                val workRequest = PeriodicWorkRequestBuilder<TemperatureCheckWorker>(
+                    intervalMinutes, TimeUnit.MINUTES,
+                ).setConstraints(constraints)
+                    .build()
 
-                    // UPDATE policy refreshes the interval without losing scheduled work progress.
-                    WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                        TemperatureCheckWorker.WORK_NAME,
-                        ExistingPeriodicWorkPolicy.UPDATE,
-                        workRequest,
-                    )
-                }
-        }
+                // UPDATE policy refreshes the interval without losing scheduled work progress.
+                WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+                    TemperatureCheckWorker.WORK_NAME,
+                    ExistingPeriodicWorkPolicy.UPDATE,
+                    workRequest,
+                )
+            }
     }
 
-    private fun observeThresholdAndTrigger() {
+    private suspend fun observeThresholdAndTrigger() {
         Log.d(TAG, "[WorkScheduler] Subscribing to Threshold changes...")
-        scope.launch {
-            remoteConfigRepository.getTemperatureThreshold()
-                .collect { threshold ->
-                    Log.d(TAG, "[WorkScheduler] THRESHOLD EMITTED from Flow: $threshold. Triggering Worker.")
-                    // Trigger an EXPEDITED check. This tells Android to ignore standard background delays.
-                    val request = OneTimeWorkRequestBuilder<TemperatureCheckWorker>()
-                        .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
-                        .build()
-                    WorkManager.getInstance(context).enqueue(request)
-                }
-        }
+        remoteConfigRepository.getTemperatureThreshold()
+            .collect { threshold ->
+                Log.d(TAG, "[WorkScheduler] THRESHOLD EMITTED from Flow: $threshold. Triggering Worker.")
+                // Trigger an EXPEDITED check. This tells Android to ignore standard background delays.
+                val request = OneTimeWorkRequestBuilder<TemperatureCheckWorker>()
+                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                    .build()
+                WorkManager.getInstance(context).enqueue(request)
+            }
     }
 
     /**

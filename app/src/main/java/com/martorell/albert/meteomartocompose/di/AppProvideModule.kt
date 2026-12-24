@@ -25,18 +25,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import javax.inject.Qualifier
 import javax.inject.Singleton
-
-/** Qualifier for the application-scoped coroutine scope running background orchestration on `SupervisorJob() + Dispatchers.Default`. */
-@Qualifier
-@Retention(AnnotationRetention.BINARY)
-annotation class ApplicationScope
-
-/** Qualifier for the injected [CoroutineDispatcher] reserved for blocking or non-main-safe I/O calls. */
-@Qualifier
-@Retention(AnnotationRetention.BINARY)
-annotation class IoDispatcher
 
 @Module
 @InstallIn(SingletonComponent::class)
