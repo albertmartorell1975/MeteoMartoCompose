@@ -162,3 +162,69 @@ None beyond existing Round 0 pre-existing notes.
 ---
 
 **ROUND #1 VERDICT: ACCEPT (`VALIDATED_SHA=baa2e7f`)**
+
+---
+
+## PR Review Round #2 Validation Addendum
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Reviewed SHA (`VALIDATED_SHA`)**: `a8acf4d` (`a8acf4db603091011ff9d6e359ad542ff4a651c8`)
+> **Published Code SHA (`PUBLISHED_CODE_SHA`)**: `7ff2714` *(verified 100% code-tree parity with `a8acf4d` via `git diff --quiet`)*
+> **Mode**: `Fast Path` (bounded `review-fix` Round #2 delta: `2` files, `+20/-17` lines; zero navigation/routes, persistable state, Room migrations, or visual UI layout changes; prior Level 4 @ `6e2cb2f` was `Executed` and `PASS`)
+> **Review Contract**: `docs/features/defer-app-startup-di-graph/validator/pr-review.md` (`## PR Review Round #2`) + `docs/features/defer-app-startup-di-graph/spec.md`
+> **Iteration**: Round #2 (Phase 3A `CLEAN` -> Phase 3B `accept`)
+
+### 1. 4-Level Validation Matrix (Round #2)
+
+| Validation Level | Status | Summary & Evidence |
+| :--- | :---: | :--- |
+| **1. Spec Contract, PR Review Fidelity & Anti-Slop** | `PASS` | Actionable Round #2 item (`pr-review.md` — `@coderabbitai[bot]` review `6499601881`) applied cleanly with zero scope expansion and 100% behavioral parity with `spec.md`: `FirebaseRemoteConfigDataSourceImpl.resolveRemoteConfigOrClose()` (`L102-L110`) wraps `remoteConfigProvider()` in `safeSyncCall(mapper = errorMapper::map)` (reused at `L32` and `L69`), consumes `Result` via exhaustive `when`, and on `Result.Error` calls `trySend(resolved)`, `close()`, and returns `null` so `callbackFlow` exits via `return@callbackFlow` without registering listeners. `FirebaseRemoteConfigDataSourceImplTest` updates its single `@Test` to assert `Result.Error(DomainError.Unknown)`, lazy invocation (`0 -> 1 -> 2`), and `@IoDispatcher` execution for both flows. Existing public 1-sentence KDoc remains accurate; `0` KDoc on the new `private` helper or in `*Test.kt`. |
+| **2. Security & Scope Discipline** | `PASS` | Strict `review-fix` scope (`2` files: `FirebaseRemoteConfigDataSourceImpl.kt`, `FirebaseRemoteConfigDataSourceImplTest.kt`). Zero `AndroidManifest.xml`, Intent, Room schema, secret, or Compose UI mutations; zero PII/secret logging. |
+| **3. `static-audit`, Compiler/Tests, Architecture & Memory** | `PASS` | `static-audit.mjs --base feature/defer-app-startup-di-graph` @ `a8acf4d` exited `0` (`BLOCKERS=0`, `WARNINGS=0`, `PRE_EXISTING_INFO=0`, `PITEST_REQUIRED=false`, `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`, `ROOM_MIGRATION_CHANGED=false`). `safeSyncCall` (`ExceptionMapper.kt:80-89`) and `AndroidErrorMapper.map` (`AndroidErrorMapper.kt:35-39`) both rethrow `CancellationException`. Forced `--rerun-tasks` on JDK 21 passed `2/2` tests across `FirebaseRemoteConfigDataSourceImplTest` (`1/1`) and `RemoteConfigRepositoryImplTest` (`1/1`) (`50/50` tasks executed). Lint XML (`lint-results-preDebug.xml`, `43,685` bytes, `MTIME=2026-12-24T19:11:52`, preceding commit `a8acf4d` at `19:14:30+01:00`) shows `0` issues on both touched files. Channel/listener lifecycle safety preserved (`close()` on error path before listener registration; `awaitClose { registration.remove() }` on success path). Test budget unchanged (`0` net new `@Test`, `1` in `FirebaseRemoteConfigDataSourceImplTest`, `0` MockK, `0` Robolectric). |
+| **4. Runtime, Activity Recreation & Process Death** | `FAST-PATH` | `Carried forward from 6e2cb2f` — Round #2 delta touches zero navigation/routes, persistable state, Room migrations, or visual UI layouts. Prior full Level 4 execution @ `6e2cb2f` (`CityWeatherScreen`, `FavoritesScreen`, `LoginScreen` Probes 4A/4B + `10` cold-start stress cycles + live SignUp/Logout/Re-Login round-trip: `CRASHES: 0`, `ANRS: 0`, `DROPBOX_DELTA: 0`) and `72/72` Roborazzi snapshots remain valid and carried forward. |
+
+### 2. Findings (Round #2)
+
+#### 2.1 Blocking Findings (Critical / High / Medium)
+No blocking findings identified.
+
+#### 2.2 Code & Abstractions To Remove (Anti-Slop)
+None — diff is minimal and proportionate (`2` files, `+20/-17`, `1` small `private` extension helper eliminating duplication across both flows).
+
+#### 2.3 Follow-ups, Spec-Smell Advisories & Non-Blocking Observations (Low / Out-of-Scope)
+1. **[Low · Pre-Existing Latch Behavior (Phase 3A Carry-Forward)]** `RemoteConfigRepositoryImpl.thresholdFlow` (`RemoteConfigRepositoryImpl.kt:26-30`) uses `SharingStarted.Lazily`, so after a transient init failure emits `Result.Error` and closes the upstream flow, `defaultThreshold` (`30.0`, `RemoteConfigMapper.kt:30`) remains permanently latched for the process lifetime (pre-existing design; strictly safer than the pre-`a8acf4d` uncaught crash).
+2. **[Low · Test-Strength Note (Phase 3A Carry-Forward)]** `FirebaseRemoteConfigDataSourceImplTest.kt:48,55` uses `.first()` instead of `.toList()`, so it verifies `Result.Error(DomainError.Unknown)` emission without directly asserting channel closure after that single item (satisfies `pr-review.md` Round #2 as requested; non-blocking).
+
+#### 2.4 ⚠️ Runtime Anomalies
+`Carried forward from 6e2cb2f` (`0` crashes, `0` new ANR / DropBox `data_app_anr` entries; Fast Path — emulator not re-invoked in Round #2).
+
+### 3.1 Per-Test Value & Falsifiability Audit (Round #2 Modified Tests)
+
+| `@Test` | Subject & Real Complexity | Production Line That Breaks If Inverted | Verdict |
+| :--- | :--- | :--- | :---: |
+| `FirebaseRemoteConfigDataSourceImplTest.defers FirebaseRemoteConfig resolution until collection on ioDispatcher and emits error on synchronous failure` | Deferred plain-lambda `remoteConfigProvider()` (`lazyGetCount` `0 -> 1 -> 2`), `.flowOn(ioDispatcher)` dispatch via `TrackingDispatcher`, and `safeSyncCall` error mapping (`Result.Error(DomainError.Unknown)`) on synchronous failure for both threshold and interval flows | `FirebaseRemoteConfigDataSourceImpl.kt#L32,L69,L102-L110` (removing `resolveRemoteConfigOrClose()`, invoking `remoteConfigProvider()` in `<init>`, or dropping `.flowOn(ioDispatcher)` on either flow) | `KEEP` |
+
+*(Test budget unchanged: `0` net added `@Test` in Round #2; `4` total across the feature, `<= 2/class`, `0` MockK, `0` Robolectric, `0` KDoc in `*Test.kt`.)*
+
+### 3.2 Verification & Edge-Case Audit (SHA `a8acf4d`)
+
+| Check / Mechanical Trace Probed | Verification Type | Result | Concise Evidence |
+| :--- | :---: | :---: | :--- |
+| `static-audit.mjs --base feature/defer-app-startup-di-graph` | `Executed` | `PASS` | `STATIC_AUDIT_STATUS=PASS`, `HEAD_SHA=a8acf4d`, `FILES_AUDITED=2`, `ADDED_LINES=20`, `ADDED_TESTS=0`, `BLOCKERS=0`, `WARNINGS=0`, `PRE_EXISTING_INFO=0`, `PITEST_REQUIRED=false`, `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`, `ROOM_MIGRATION_CHANGED=false` |
+| `[Phase 3A · Trace 1 — Untouched-Caller Ripple Trace]` | `Inspected` | `PASS` | On synchronous `remoteConfigProvider()` failure, `resolveRemoteConfigOrClose()` emits `Result.Error` once and calls `close()`. `RemoteConfigRepositoryImpl.thresholdFlow` maps to `DEFAULT_THRESHOLD` (`30.0`) inside `shareIn(scope, SharingStarted.Lazily, replay = 1)` without crashing `@ApplicationScope`, so `combine`, `CityWeatherViewModel.startMonitoring()`, and `TemperatureCheckCoordinator.execute()` receive a valid default. `WorkScheduler.observeIntervalAndSchedule()` (`WorkScheduler.kt:95-102`) receives `DEFAULT_INTERVAL` (`60L`), enqueues periodic work once, and exits cleanly while keeping the auth observer alive for logout cleanup. |
+| `[Phase 3A · Trace 2 — SDK Callback & Failure-Path Trace]` | `Inspected` | `PASS` | `safeSyncCall` (`ExceptionMapper.kt:80-89`) catches `Exception` only and rethrows `CancellationException`; `AndroidErrorMapper.map` (`AndroidErrorMapper.kt:35-39`) also rethrows wrapped `CancellationException`s. Inside `callbackFlow`, `resolveRemoteConfigOrClose()` runs before any `Log.d` or listener registration; `trySend` buffers on `Channel.BUFFERED` (64) and `close()` marks `isClosedForSend == true`, so returning without `awaitClose` is safe and downstream receives `Result.Error` before completion. |
+| `[Phase 3A · Trace 3 — State/Data Continuity & Preview Trace]` | `N/A` | `N/A` | Zero Room, `SavedStateHandle`, or UI/`@Preview` changes (`ROOM_MIGRATION_CHANGED=false`); `Inspected` continuity across `replay = 1` preserved because `Result.Error` is emitted before `close()`. |
+| Forced `--rerun-tasks` (`FirebaseRemoteConfigDataSourceImplTest`, `RemoteConfigRepositoryImplTest`, JDK 21) | `Executed` | `PASS` | `.\gradlew :app:testPreDebugUnitTest --tests "...FirebaseRemoteConfigDataSourceImplTest" --tests "...RemoteConfigRepositoryImplTest" --rerun-tasks --no-daemon`: `BUILD SUCCESSFUL in 1m 24s` (`50/50` tasks executed); `RemoteConfigRepositoryImplTest` `1/1` (`0.439s`, `0` failures/errors/skipped), `FirebaseRemoteConfigDataSourceImplTest` `1/1` (`0.049s`, `0` failures/errors/skipped) @ `a8acf4d` |
+| Lint XML Audit (`app/build/reports/lint-results-preDebug.xml`) | `Inspected` | `PASS` | `0` issues matched across `FirebaseRemoteConfigDataSourceImpl.kt` and `FirebaseRemoteConfigDataSourceImplTest.kt` (`SIZE=43685`, `MTIME=2026-12-24T19:11:52`, generated prior to commit `a8acf4d` at `19:14:30+01:00`) |
+| Scoped Mutation Testing (`PITEST_REQUIRED=false`) | `N/A` | `N/A` | `static-audit.mjs` reported `PITEST_REQUIRED=false` (`0` pure Kotlin/JVM `:domain`/`:usecases`/`:data` production files changed) |
+| Roborazzi Visual Snapshot Audit (`SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`) | `Carried forward` | `PASS` | `Carried forward from 6e2cb2f` (`72/72` Roborazzi snapshots green; `0` UI/snapshot files touched in Round #2) |
+| Level 4 Runtime, Activity Recreation & Process Death (`Probes 4A & 4B` + Cold-Start Stress + Auth Round-Trip) | `Carried forward` | `PASS` | `Carried forward from 6e2cb2f` (Fast Path eligible: bounded Round #2 2-file `review-fix` delta with `0` navigation, persistable state, Room migration, or visual UI changes; prior Level 4 @ `6e2cb2f` `Executed` & `PASS` with `CRASHES: 0`, `ANRS: 0`, `DROPBOX_DELTA: 0`) |
+| Read-Only Worktree Verification | `Executed` | `PASS` | `git rev-parse HEAD` == `a8acf4db603091011ff9d6e359ad542ff4a651c8`; `git status --porcelain` = `0` lines |
+
+### 3.3 Level 4 Process Death & Recreation Matrix (Round #2)
+`Carried forward from 6e2cb2f` (`Fast Path` — prior Round 0 Level 4 Probes 4A & 4B on `CityWeatherScreen`, `FavoritesScreen`, and `LoginScreen` were `Executed` with `PASS`, `PID_AFTER != PID_BEFORE`, `CRASHES: 0`, `ANRS: 0`; Round #2 delta touches zero navigation/routes, persistable state, Room migrations, or visual UI layouts).
+
+---
+
+**ROUND #2 VERDICT: ACCEPT (`VALIDATED_SHA=a8acf4d`)**
