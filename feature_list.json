@@ -433,14 +433,14 @@
     "depends_on": [
       "favorites-nocturnal-shell-theme"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": [
       "planner",
       "implementer"
     ],
     "complexity": "medium",
     "pr": 56,
-    "last_verified_sha": "2f0837d"
+    "last_verified_sha": "afc4491"
   },
   {
     "id": "defer-app-startup-di-graph",

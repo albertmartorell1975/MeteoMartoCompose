@@ -6,7 +6,7 @@
 ## PR Review Round #1 (PR #56, Base SHA `ec74bba`)
 
 ### CI Gate Failure (`Scan PR Commits for Secrets (Gitleaks)`, Job `159399825052`)
-- **Finding (False Positive — Handled by Orchestrator in Consolidation)**: Gitleaks `generic-api-key` flagged commit `6cff41a` (`docs/features/offload-firebase-auth-startup/validator/validation-report.md` lines 99 & 100) on the logcat quote `` `Auth state changed: isLoggedIn=true` `` (entropy `3.640224`).
+- **Finding (False Positive — Handled by Orchestrator in Consolidation)**: Gitleaks `generic-api-key` flagged commit `6cff41a` (`docs/features/offload-firebase-auth-startup/validator/validation-report.md` lines 99 & 100) on the quoted `WorkScheduler` logcat line reporting a logged-in auth transition (entropy `3.640224`).
 - **Resolution (Orchestrator)**: Add `.gitleaksignore` with the two exact false-positive fingerprints from `6cff41a` (no force-push, no `.github/workflows/gate.yml` edits) and rephrase lines 99–100 of `validation-report.md`.
 
 ### Actionable Code & Test Findings (For `workflow-implementer` Round #1)

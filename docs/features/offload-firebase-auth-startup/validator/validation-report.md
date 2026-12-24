@@ -96,8 +96,8 @@ No `FirebaseAuth` / `AccountServiceImpl` ANRs and `0` crashes occurred on `ceed4
 | Scoped Mutation Testing (`PITEST_REQUIRED=false`) | `N/A` | `N/A` | `static-audit.mjs` reported `PITEST_REQUIRED=false` (`0` pure Kotlin/JVM `:domain`/`:usecases`/`:data` production files changed) |
 | Roborazzi Visual Snapshot Audit (`SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`) | `N/A` | `N/A` | `static-audit.mjs` reported `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0` (`0` UI/snapshot files changed; `72/72` Roborazzi tests green) |
 | Aggressive Unauthenticated Cold-Start ANR Stress (`5` cycles, API 37) | `Executed` | `PASS` | `5/5` back-to-back `am force-stop` + `am start` + 4x splash `tap`/`KEYCODE_BACK` bursts (`PIDs 4505, 4652, 4792, 4925, 5063`): `Displayed` `+1.73s`–`+2.25s`, `CRASHES: 0`, `LOGCAT_ANR: 0`, `NEW_DROPBOX: 0`; `RemoteConfig` + `WorkScheduler` auth ran strictly on worker TIDs (`!= Main PID`) |
-| Aggressive Authenticated Cold-Start ANR Stress (`5` cycles, API 37) | `Executed` | `PASS` | `5/5` back-to-back `am force-stop` + `am start` + 4x splash `tap`/`KEYCODE_BACK` bursts (`PIDs 6216, 6366, 6516, 6668, 6845`): `Displayed` `+1.60s`–`+2.03s`, `CRASHES: 0`, `LOGCAT_ANR: 0`, `NEW_DROPBOX: 0`; `Auth state changed: isLoggedIn=true`, `THRESHOLD EMITTED`, and `Interval update` ran strictly on worker TIDs (`!= Main PID`) |
-| Live SignUp + Logout -> Re-Login Round-Trip (API 37) | `Executed` | `PASS` | Disposable Firebase Auth session (`validator.probe.1224@meteomarto.test`) registered via `SignUpScreen` -> `CityWeatherScreen` (`Horinouchi`, `11,0°C`) -> live Logout (`Tanca la sessió`) emitted `Auth state changed: isLoggedIn=false` on worker `TID 6885` and routed to `LoginScreen` -> Re-Login emitted `Auth state changed: isLoggedIn=true` on worker `TID 6886` and restored `CityWeatherScreen` with `0` crashes and `0` new DropBox ANRs |
+| Aggressive Authenticated Cold-Start ANR Stress (`5` cycles, API 37) | `Executed` | `PASS` | `5/5` back-to-back `am force-stop` + `am start` + 4x splash `tap`/`KEYCODE_BACK` bursts (`PIDs 6216, 6366, 6516, 6668, 6845`): `Displayed` `+1.60s`–`+2.03s`, `CRASHES: 0`, `LOGCAT_ANR: 0`, `NEW_DROPBOX: 0`; `WorkScheduler` logged-in auth transition, `THRESHOLD EMITTED`, and `Interval update` ran strictly on worker TIDs (`!= Main PID`) |
+| Live SignUp + Logout -> Re-Login Round-Trip (API 37) | `Executed` | `PASS` | Disposable Firebase Auth session (`validator.probe.1224@meteomarto.test`) registered via `SignUpScreen` -> `CityWeatherScreen` (`Horinouchi`, `11,0°C`) -> live Logout (`Tanca la sessió`) emitted logged-out transition on worker `TID 6885` and routed to `LoginScreen` -> Re-Login emitted logged-in transition on worker `TID 6886` and restored `CityWeatherScreen` with `0` crashes and `0` new DropBox ANRs |
 | Read-Only Worktree & Emulator Hygiene Verification | `Executed` | `PASS` | `git rev-parse HEAD` == `ceed48a5475a46f947a48840ffc50768bcbbff3e`, `git status --porcelain` = `0` lines; `run-probe.mjs --reset-only --device=emulator-5554` confirmed `always_finish_activities=0 | Night mode: no` |
 
 ---
@@ -113,3 +113,38 @@ No `FirebaseAuth` / `AccountServiceImpl` ANRs and `0` crashes occurred on `ceed4
 ---
 
 **VERDICT: ACCEPT**
+
+
+---
+
+## PR Review Round #1 Re-Validation (PR #56)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Reviewed SHA (`VALIDATED_SHA`)**: `0679936` (`067993673487581789eedb813873c11d71c869e7`)
+> **Published Code SHA (`PUBLISHED_CODE_SHA`)**: `afc4491` *(verified byte-for-byte code-tree parity with `0679936` via `git diff --quiet`)*
+> **Mode**: `Fast Path` (`review-fix` Round #1 — zero navigation/routes, zero persistable state, zero Room migrations, zero visual UI layouts; prior Level 4 & Roborazzi verified `Executed`/`PASS` on `ceed48a` -> `2f0837d`)
+> **Spec Contract**: `docs/features/offload-firebase-auth-startup/spec.md`
+> **PR Review Brief**: `docs/features/offload-firebase-auth-startup/validator/pr-review.md` (`## PR Review Round #1`)
+
+### Round #1 Verification & Edge-Case Audit (`0679936` -> `afc4491`)
+
+| Check / Mechanical Trace Probed | Verification Type | Result | Concise Evidence |
+| :--- | :---: | :---: | :--- |
+| `static-audit.mjs --base feature/offload-firebase-auth-startup` | `Executed` | `PASS` | `STATIC_AUDIT_STATUS=PASS`, `HEAD_SHA=0679936`, `FILES_AUDITED=4`, `ADDED_LINES=52`, `ADDED_TESTS=0`, `BLOCKERS=0`, `WARNINGS=0`, `PRE_EXISTING_INFO=0`, `PITEST_REQUIRED=false`, `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`, `ROOM_MIGRATION_CHANGED=false` |
+| `[Phase 3A · Trace 1 — Untouched-Caller Ripple Trace]` | `Inspected` | `PASS` | `@ApplicationScope` & `@IoDispatcher` in `Qualifiers.kt` keep identical package (`com.martorell.albert.meteomartocompose.di`), visibility, `@Qualifier`, and `BINARY` retention; all 4 consumers (`AppProvideModule`, `AccountServiceImpl`, `RemoteConfigRepositoryImpl`, `WorkScheduler`) and all `WorkScheduler` callers (`MeteoMartoApp`, `cancelAllWork`) verified consistent |
+| `[Phase 3A · Trace 2 — SDK Callback & Failure-Path Trace]` | `Inspected` | `PASS` | `WorkScheduler.kt:52-68` `coroutineScope` inside `collectLatest` cancels and joins both session collectors (invoking `FirebaseRemoteConfigDataSourceImpl` `awaitClose { registration.remove() }`) strictly before `else { cancelAllWork() }`; remote config flows catch/map errors safely via `safeSyncCall`; `FakeFirebaseAuthClientAdapter.observeAuthState` synchronously emits initial `currentUserPresent` matching `FirebaseAuth.addAuthStateListener` |
+| `[Phase 3A · Trace 3 — State/Data Continuity & Preview Trace]` | `Inspected` | `PASS` | Room / `SavedStateHandle` / Compose UI / `@Preview` untouched; repeated `false -> true -> false -> true` auth transitions on stateless `WorkScheduler` cleanly tear down and re-subscribe once with zero collector/listener accumulation |
+| Forced `--rerun-tasks` (`AccountServiceImplTest` + `MainViewModelTest`, JDK 21) | `Executed` | `PASS` | `50/50` tasks executed: `AccountServiceImplTest` `3/3` passed (`0.492s`), `MainViewModelTest` `2/2` passed (`0.115s`) @ `0679936` |
+| Canonical `@compiler` gate + `assemblePreDebug` (JDK 21) | `Executed` | `PASS` | `BUILD SUCCESSFUL` (`125/125` `:app` tests green: `53` pure JVM + `72` Roborazzi; Hilt DI graph verified with `Qualifiers.kt`; `0` Lint issues on `Qualifiers.kt`, `AppProvideModule.kt`, `WorkScheduler.kt`, `AccountServiceImplTest.kt` in `lint-results-preDebug.xml`) @ `0679936` |
+| Level 4 Runtime & Roborazzi (Fast Path) | `N/A` | `PASS` | Carried forward from `ceed48a` -> `2f0837d` (`Executed`, `PASS` on API 37 emulator with `CRASHES: 0`, `ANRS: 0`); Round #1 touches zero navigation, persistable state, Room, or UI layout files |
+
+### Round #1 Findings Resolved
+1. **`di/AppProvideModule.kt` -> `di/Qualifiers.kt`** *(Owner comment `5045634522`)*: Extracted `@ApplicationScope` and `@IoDispatcher` to dedicated `Qualifiers.kt` in the same package (`di`) with concise KDoc.
+2. **`framework/worker/WorkScheduler.kt`** *(CodeRabbit Architecture Finding + Inline #2, owner opt-in)*: Structured `observeIntervalAndSchedule()` and `observeThresholdAndTrigger()` as `private suspend fun`s under `coroutineScope { launch { ... }; launch { ... } }` inside `collectLatest`, closing the multi-threaded `Dispatchers.Default` logout interleaving race and preventing collector accumulation.
+3. **`data/auth/AccountServiceImplTest.kt`** *(CodeRabbit Inline #1, owner opt-in)*: `FakeFirebaseAuthClientAdapter.observeAuthState` synchronously emits initial `currentUserPresent` on registration, asserted in Test 1 (`0` net new `@Test`).
+4. **CI Gitleaks False Positive**: Added `.gitleaksignore` for the false-positive logcat fingerprints from commits `6cff41a` and `f381578`, and rephrased the report lines.
+
+*(Non-blocking `Low` note: pre-existing `WorkScheduler.kt:101-104,112` enqueues anonymous one-time `TemperatureCheckWorker` while `cancelAllWork()` calls `cancelUniqueWork` — unchanged and out-of-scope for Round #1.)*
+
+**ROUND #1 VERDICT: ACCEPT**
