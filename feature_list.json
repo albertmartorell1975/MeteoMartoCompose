@@ -433,14 +433,14 @@
     "depends_on": [
       "favorites-nocturnal-shell-theme"
     ],
-    "status": "in_progress",
+    "status": "accepted",
     "require_review_after": [
       "planner",
       "implementer"
     ],
     "complexity": "medium",
     "pr": null,
-    "last_verified_sha": null
+    "last_verified_sha": "2f0837d"
   },
   {
     "id": "city-startup-cache-first-loading",

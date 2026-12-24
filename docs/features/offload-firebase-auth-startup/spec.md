@@ -6,7 +6,7 @@
 * **`id`:** `offload-firebase-auth-startup`
 * **`area`:** `auth-startup-performance`
 * **`depends_on`:** `["favorites-nocturnal-shell-theme"]`
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Tightly scoped code delta (`2` production Kotlin files + `3` pure-JVM test/fake files), but resolves a real cold-start API 37 `data_app_anr` by changing Hilt singleton coroutine dispatchers (`@ApplicationScope` + `@IoDispatcher`) and `FirebaseAuth` startup threading across `WorkScheduler` and `MainViewModel`/SplashScreen gating, requiring deterministic pure-JVM dispatcher verification plus full Level 4 runtime verification (Probes 4A & 4B with `run-probe.mjs` DropBox ANR detection on the API 37 emulator; never Fast Path).
 * **Execution Model Guidance (Stages 2–5):** Because `require_review_after: ["planner", "implementer"]` (3-Block mode) is configured in `feature_list.json`, `workflow-implementer` can run cleanly on `Medium` or `High`, while `workflow-validator` MUST run on **`High`** with full Level 4 emulator verification (`run-probe.mjs` Probes 4A & 4B + DropBox ANR check on API 37).
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -147,12 +147,12 @@ No persistence changes required. Room database schema (`v5`), entities, DAOs, an
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `hilt/SKILL.md`, and `kotlin-coroutines-structured-concurrency/SKILL.md`. Remember JDK 21 (`jbr-21`) and `pre` product flavor (`compilePreDebugKotlin`, `assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`).
-- [ ] **DI Wiring (`:app` — `di/AppProvideModule.kt`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `hilt/SKILL.md`, and `kotlin-coroutines-structured-concurrency/SKILL.md`. Remember JDK 21 (`jbr-21`) and `pre` product flavor (`compilePreDebugKotlin`, `assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`).
+- [x] **DI Wiring (`:app` — `di/AppProvideModule.kt`):**
   - Add `@Qualifier @Retention(AnnotationRetention.BINARY) annotation class IoDispatcher` with concise 1-line KDoc alongside `@ApplicationScope`.
   - Add `@Provides @Singleton @IoDispatcher fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO`.
   - Update `provideApplicationScope()` from `CoroutineScope(SupervisorJob() + Dispatchers.Main)` to `CoroutineScope(SupervisorJob() + Dispatchers.Default)` (with concise KDoc on `@ApplicationScope`).
-- [ ] **Data / Auth Implementation (`:app` — `data/auth/AccountServiceImpl.kt`):**
+- [x] **Data / Auth Implementation (`:app` — `data/auth/AccountServiceImpl.kt`):**
   - Define co-located `internal interface FirebaseAuthClientAdapter` (with concise KDoc) exposing `observeAuthState(onAuthStateChanged: (Boolean) -> Unit): () -> Unit`, `hasCurrentUser(): Boolean`, `suspend fun signUp(email: String, password: String): UserDomain?`, `suspend fun logIn(email: String, password: String): UserDomain?`, and `fun signOut()`.
   - Implement `private class DefaultFirebaseAuthClientAdapter : FirebaseAuthClientAdapter` delegating to `Firebase.auth` (resolving `Firebase.auth` lazily inside each method, NEVER in a constructor or property initializer).
   - Add `internal constructor(authErrorMapper: AuthErrorMapper, ioDispatcher: CoroutineDispatcher, authClient: FirebaseAuthClientAdapter)` and `@Inject constructor(authErrorMapper: AuthErrorMapper, @IoDispatcher ioDispatcher: CoroutineDispatcher) : this(authErrorMapper, ioDispatcher, DefaultFirebaseAuthClientAdapter())`.
@@ -160,8 +160,8 @@ No persistence changes required. Room database schema (`v5`), entities, DAOs, an
   - Wrap `hasUser()`, `singUp(...)`, and `logIn(...)` in `withContext(ioDispatcher)` (keeping `safeCall(mapper = authErrorMapper::map)` intact for `singUp`/`logIn` so `CancellationException` is always rethrown).
   - Keep `signOut()` synchronous (`authClient.signOut()`) to preserve the `CityWeatherViewModel` -> `goToLogin()` contract without `viewModelScope` cancellation races.
   - Add concise English KDoc on `AccountServiceImpl` and `FirebaseAuthClientAdapter` (zero KDoc on `DefaultFirebaseAuthClientAdapter`).
-- [ ] **Domain / UseCases / Persistence / UI Assets:** `0` changes required (`:domain`, `:usecases`, `:data` interfaces, `MainViewModel`, `MainActivity`, `MeteoMartoApp`, `WorkScheduler`, Room schemas, and drawables stay untouched).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Domain / UseCases / Persistence / UI Assets:** `0` changes required (`:domain`, `:usecases`, `:data` interfaces, `MainViewModel`, `MainActivity`, `MeteoMartoApp`, `WorkScheduler`, Room schemas, and drawables stay untouched).
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: `3` net new `@Test` methods total (`<= 3/class`, `<= 6/feature`; pure JVM only with Manual Fakes & `StandardTestDispatcher`; zero MockK; zero Robolectric; zero KDoc inside `*Test.kt`).
   - *Planned `*Test.kt` files*:
     1. **Create `app/src/test/java/com/martorell/albert/meteomartocompose/data/auth/AccountServiceImplTest.kt`** (`3` `@Test` methods, using a local `private class TrackingDispatcher` wrapping `StandardTestDispatcher(testScheduler)` and `private class FakeFirebaseAuthClientAdapter`):
@@ -171,7 +171,7 @@ No persistence changes required. Room database schema (`v5`), entities, DAOs, an
     2. **Modify `app/src/test/java/com/martorell/albert/meteomartocompose/testutil/fakes/FakeAuthSources.kt`**: Add optional `var onUserLogged: (suspend () -> Boolean)? = null` on `FakeAuthRepository` (delegated from `userLogged()`).
     3. **Strengthen `app/src/test/java/com/martorell/albert/meteomartocompose/ui/MainViewModelTest.kt`** (`0` net new `@Test` methods; stays at `2` total): Strengthen `passive startup stays Loading until subscribed and delivers buffered alert temperature once` with a `CompletableDeferred<Boolean>` via `authRepository.onUserLogged`, asserting `viewModel.state.value == MainUiState.Loading` while suspended (proving SplashScreen stays visible during async IO resolution), buffering alert deep links while suspended, and confirming transition to `MainUiState.Authenticated` + one-shot alert delivery upon completion.
   - *Zero tests planned for*: `AppProvideModule` (Hilt provider wiring verified by `assemblePreDebug`), `AuthRepositoryImpl` (already tested), `UserLoggedUseCase` (1:1 pass-through).
-- [ ] **Static Audit & Compiler Self-Verification:**
+- [x] **Static Audit & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/offload-firebase-auth-startup` (zero blockers).
   - Run `./gradlew assemblePreDebug` (verifies full Hilt DI graph including `@IoDispatcher` and `@ApplicationScope`).
   - Run canonical `@compiler` gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21) and forced `--rerun-tasks` on `AccountServiceImplTest` and `MainViewModelTest`.
@@ -179,9 +179,9 @@ No persistence changes required. Room database schema (`v5`), entities, DAOs, an
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `offload-firebase-auth-startup` scope (`WIP=1`, `5` reviewable files), minimizes accepted complexity (anti-slop), and obeys `CONSTRAINTS.md` (especially #7 pure JVM tests and #16 injected `CoroutineDispatcher`).
-- [ ] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: `Firebase.auth` is never resolved in constructors or on `Dispatchers.Main`, and `@ApplicationScope` uses `Dispatchers.Default`.
-- [ ] `static-audit.mjs --base feature/offload-firebase-auth-startup` passes with `BLOCKERS=0`; Architecture/SOLID invariants, Hilt structural module isolation, structured concurrency (`CancellationException` rethrow), KDoc accuracy/anti-bloat, and Security checks pass.
-- [ ] `@compiler` gate (`testPreDebugUnitTest lintPreDebug`), `assemblePreDebug`, and forced `--rerun-tasks` on `AccountServiceImplTest` + `MainViewModelTest` pass on JDK 21; pure JVM tests verify real `ioDispatcher` offloading within the strict Test Budget (`3` net new `@Test` total, `<= 3/class`, zero MockK, zero Robolectric, zero watermelon tests).
-- [ ] **Full Level 4 Validation (Mandatory — `complexity: medium`, `UI Involved: yes`, Fast Path = `false`)**: On `emulator-5554` (API 37) with freshly assembled `app-pre-debug.apk`, execute `run-probe.mjs --mode=both` (Probes 4A & 4B with `PID_AFTER != PID_BEFORE`) across `CityWeatherScreen`, `FavoritesScreen`, and `LoginScreen`, verify cold-start SplashScreen input responsiveness + Logout/Login round-trip, and confirm **`CRASHES: 0`** and **`ANRS: 0`** (zero new DropBox `data_app_anr` entries; recorded in Validation Report §2.4 & §3.3).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/offload-firebase-auth-startup/validator/validation-report.md`.
+- [x] Implementation stays strictly within `offload-firebase-auth-startup` scope (`WIP=1`, `5` reviewable files), minimizes accepted complexity (anti-slop), and obeys `CONSTRAINTS.md` (especially #7 pure JVM tests and #16 injected `CoroutineDispatcher`).
+- [x] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: `Firebase.auth` is never resolved in constructors or on `Dispatchers.Main`, and `@ApplicationScope` uses `Dispatchers.Default`.
+- [x] `static-audit.mjs --base feature/offload-firebase-auth-startup` passes with `BLOCKERS=0`; Architecture/SOLID invariants, Hilt structural module isolation, structured concurrency (`CancellationException` rethrow), KDoc accuracy/anti-bloat, and Security checks pass.
+- [x] `@compiler` gate (`testPreDebugUnitTest lintPreDebug`), `assemblePreDebug`, and forced `--rerun-tasks` on `AccountServiceImplTest` + `MainViewModelTest` pass on JDK 21; pure JVM tests verify real `ioDispatcher` offloading within the strict Test Budget (`3` net new `@Test` total, `<= 3/class`, zero MockK, zero Robolectric, zero watermelon tests).
+- [x] **Full Level 4 Validation (Mandatory — `complexity: medium`, `UI Involved: yes`, Fast Path = `false`)**: On `emulator-5554` (API 37) with freshly assembled `app-pre-debug.apk`, execute `run-probe.mjs --mode=both` (Probes 4A & 4B with `PID_AFTER != PID_BEFORE`) across `CityWeatherScreen`, `FavoritesScreen`, and `LoginScreen`, verify cold-start SplashScreen input responsiveness + Logout/Login round-trip, and confirm **`CRASHES: 0`** and **`ANRS: 0`** (zero new DropBox `data_app_anr` entries; recorded in Validation Report §2.4 & §3.3).
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/offload-firebase-auth-startup/validator/validation-report.md`.
