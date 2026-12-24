@@ -14,6 +14,7 @@ Root cause in the startup DI graph:
 - Remove eager `WorkScheduler` / `RemoteConfigRepositoryImpl` / `FirebaseRemoteConfig.getInstance()` / `MeteoMartoDatabase` construction from the main thread during `MeteoMartoApp.onCreate()`.
 - Defer `WorkScheduler` resolution via `dagger.Lazy<WorkScheduler>` (or `@ApplicationScope` startup initialization off the main thread) while preserving `Configuration.Provider` (`HiltWorkerFactory`) safety and session-reactive WorkManager scheduling.
 - Evaluate switching `RemoteConfigRepositoryImpl.thresholdFlow` or deferring its initialization cleanly without losing live threshold/interval updates for `WorkScheduler` and `CityWeatherViewModel`.
+- Tag threshold-triggered one-time `TemperatureCheckWorker` requests in `WorkScheduler.observeThresholdAndTrigger()` (`THRESHOLD_CHECK_TAG`) and cancel them in `WorkScheduler.cancelAllWork()` via `cancelAllWorkByTag(THRESHOLD_CHECK_TAG)` so a pending one-time check cannot fire after logout (PR #56 CodeRabbit Round #2 & Phase 3A follow-up).
 - Verify with pure JVM tests (`<= 3/class`, zero MockK/Robolectric) and Level 4 API 37 cold-start + Probe 4A/4B verification (`ANRS: 0`, `CRASHES: 0`).
 
 ## Technical Context & Complexity Note
