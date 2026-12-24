@@ -2,18 +2,18 @@
 
 ## Current State
 
-- Repository root: `.` (base: `feature/MM-02-design-system` @ `3584df9`, PR #57 merged)
+- Repository root: `.` (base: `feature/MM-02-design-system` @ `12cd337`; active branch: `feature/favorites-detail-hero-transition`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `city-startup-cache-first-loading` (`not_started`; also queued: `favorites-detail-hero-transition`)
+- Active feature: `favorites-detail-hero-transition` (`complexity: medium`, `spec.md` ready for planner checkpoint review; queued: `city-startup-cache-first-loading`)
 - Open PRs / blockers: None (PR #57 merged into `feature/MM-02-design-system`)
-- Last verified: `2026-12-24 @ 3584df9`
+- Last verified: `2026-12-24 @ 12cd337`
 
 ## Active Handoff
 
-- Goal: Push `hilt` `v1.3.0` (`../android-ai-workflow-foundation` @ `f92f455`) once confirmed, then start `city-startup-cache-first-loading` (followed by `favorites-detail-hero-transition`).
-- In-flight notes / pending decisions: Foundation `develop` @ `f92f455` adds `hilt` `v1.3.0` (`dagger.Lazy` in `@Provides` -> `() -> T`, Kotlin 2.2 `@param:`/`@field:` targets, eager `HiltWorkerFactory` note) and `skills-lock.json` is synced.
-- Next step: Confirm push of `../android-ai-workflow-foundation` (`develop` @ `f92f455`), then start `city-startup-cache-first-loading` on a fresh branch from `feature/MM-02-design-system`.
+- Goal: Human checkpoint review of `docs/features/favorites-detail-hero-transition/spec.md`, then launch `workflow-implementer` in `.worktrees/impl-favorites-detail-hero-transition`.
+- In-flight notes / pending decisions: `spec.md` specifies a 4-anchor `SharedTransitionLayout` container transform (`CONTAINER`, `TITLE`, `ICON`, `TEMPERATURE`) wrapped inside `MmNavigation` with `420ms` `FastOutSlowInEasing` sync, zero new dependencies, and zero Roborazzi snapshot churn (`72/72` preserved).
+- Next step: Approve `docs/features/favorites-detail-hero-transition/spec.md` to proceed to Stage 2 (`workflow-implementer`, checkpoint configured after `planner` and `implementer`).
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
