@@ -12,6 +12,7 @@ import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.utils.AppConstants
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -28,7 +29,7 @@ class FirebaseRemoteConfigDataSourceImpl(
 ) : RemoteConfigDataSource {
 
     override fun getTemperatureThreshold(): Flow<Result<Double, DomainError>> = callbackFlow {
-        val remoteConfig = remoteConfigProvider()
+        val remoteConfig = resolveRemoteConfigOrClose() ?: return@callbackFlow
         Log.d(TAG, "[RemoteConfig] Starting threshold flow...")
         trySend(
             safeSyncCall(mapper = errorMapper::map) {
@@ -65,7 +66,7 @@ class FirebaseRemoteConfigDataSourceImpl(
     }.flowOn(ioDispatcher)
 
     override fun getWeatherCheckInterval(): Flow<Result<Long, DomainError>> = callbackFlow {
-        val remoteConfig = remoteConfigProvider()
+        val remoteConfig = resolveRemoteConfigOrClose() ?: return@callbackFlow
         trySend(
             safeSyncCall(mapper = errorMapper::map) {
                 remoteConfig.getLong(WEATHER_CHECK_INTERVAL_KEY)
@@ -97,6 +98,16 @@ class FirebaseRemoteConfigDataSourceImpl(
             registration.remove()
         }
     }.flowOn(ioDispatcher)
+
+    private fun <T> ProducerScope<Result<T, DomainError>>.resolveRemoteConfigOrClose(): FirebaseRemoteConfig? =
+        when (val resolved = safeSyncCall(mapper = errorMapper::map) { remoteConfigProvider() }) {
+            is Result.Success -> resolved.data
+            is Result.Error -> {
+                trySend(resolved)
+                close()
+                null
+            }
+        }
 
     companion object {
         private const val TAG = AppConstants.DEBUG_TAG
