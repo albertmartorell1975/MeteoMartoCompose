@@ -6,7 +6,7 @@
 * **`id`:** `defer-app-startup-di-graph`
 * **`area`:** `startup-performance-di`
 * **`depends_on`:** `["offload-firebase-auth-startup"]`
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Cohesive single-PR slice (`5` production Kotlin files + `3` pure-JVM test files with `4` `@Test` methods) spanning Hilt lazy graph wiring (`dagger.Lazy`, `@field:ApplicationScope`, `Configuration.Provider`/`HiltWorkerFactory`), `SharedFlow` startup semantics (`SharingStarted.Lazily`), `@IoDispatcher` offloading for `FirebaseRemoteConfig`, lazy Room injection in `AuthRoomDataSource`, and `WorkManager` logout tag cancellation (`THRESHOLD_CHECK_TAG`); resolves a real Crashlytics / API 37 cold-start ANR (`RemoteConfigRepositoryImpl.<init>`), requiring deterministic pure-JVM unit verification plus full Level 4 API 37 runtime verification (cold-start stress + Probes 4A & 4B + DropBox ANR check; never Fast Path).
 * **Execution Model Guidance (Stages 2–5):** Because `require_review_after: ["planner", "implementer"]` (3-Block mode) is configured in `feature_list.json`, `workflow-implementer` can run cleanly on **`Medium`** or **`High`**, while `workflow-validator` MUST run on **`High`** with full Level 4 emulator verification (`run-probe.mjs` Probes 4A & 4B + cold-start stress + DropBox `data_app_anr` audit on API 37).
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -146,30 +146,30 @@ No persistence schema changes required. Room database schema (`v5`), entities, D
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `hilt/SKILL.md` (v1.2.0), and `kotlin-coroutines-structured-concurrency/SKILL.md`. Remember JDK 21 (`jbr-21`) and `pre` product flavor (`compilePreDebugKotlin`, `assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`).
-- [ ] **Application Startup DI (`:app` — `MeteoMartoApp.kt`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `hilt/SKILL.md` (v1.2.0), and `kotlin-coroutines-structured-concurrency/SKILL.md`. Remember JDK 21 (`jbr-21`) and `pre` product flavor (`compilePreDebugKotlin`, `assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`).
+- [x] **Application Startup DI (`:app` — `MeteoMartoApp.kt`):**
   - Keep `@Inject internal lateinit var workerFactory: HiltWorkerFactory` eagerly injected for `Configuration.Provider` safety.
   - Inject `@Inject @field:ApplicationScope internal lateinit var applicationScope: CoroutineScope` and `@Inject internal lateinit var workScheduler: Lazy<WorkScheduler>` (explicitly `import dagger.Lazy`).
   - In `onCreate()`, after `super.onCreate()`, launch `applicationScope.launch { workScheduler.get().schedulePeriodicTemperatureCheck() }`.
   - Add concise 1–2 sentence English KDoc on `MeteoMartoApp`.
-- [ ] **Lazy Remote Config Repository (`:app` — `data/remoteconfig/RemoteConfigRepositoryImpl.kt`):**
+- [x] **Lazy Remote Config Repository (`:app` — `data/remoteconfig/RemoteConfigRepositoryImpl.kt`):**
   - Replace eager `SharingStarted.Eagerly` property initializer with `private val thresholdFlow: Flow<Double> by lazy { remoteConfigDataSource.getTemperatureThreshold().map { result -> mapper.mapToThreshold(result.getOrNull()) }.shareIn(scope, SharingStarted.Lazily, replay = 1) }`.
   - Add concise 1–2 sentence English KDoc on `RemoteConfigRepositoryImpl`.
-- [ ] **Lazy & Off-Main Remote Config DataSource (`:app` — `framework/remoteconfig/FirebaseRemoteConfigDataSourceImpl.kt`):**
+- [x] **Lazy & Off-Main Remote Config DataSource (`:app` — `framework/remoteconfig/FirebaseRemoteConfigDataSourceImpl.kt`):**
   - Change constructor parameter `firebaseRemoteConfig` to `private val firebaseRemoteConfig: Lazy<FirebaseRemoteConfig>` (`import dagger.Lazy`) and inject `@param:IoDispatcher private val ioDispatcher: CoroutineDispatcher`.
   - Resolve `val remoteConfig = firebaseRemoteConfig.get()` inside `callbackFlow` in both `getTemperatureThreshold()` and `getWeatherCheckInterval()`, and apply `.flowOn(ioDispatcher)` to both flows.
   - Add concise 1–2 sentence English KDoc on `FirebaseRemoteConfigDataSourceImpl`.
-- [ ] **Lazy Auth Room DataSource (`:app` — `data/auth/AuthRoomDataSource.kt`):**
+- [x] **Lazy Auth Room DataSource (`:app` — `data/auth/AuthRoomDataSource.kt`):**
   - Replace eager `db: MeteoMartoDatabase` + `private val userDao = db.userDao()` with `private val db: Lazy<MeteoMartoDatabase>` (`import dagger.Lazy`), calling `db.get().userDao().insertUser(user.toRoom())` inside `newUser()`.
   - Add concise 1-line English KDoc on `AuthRoomDataSource`.
-- [ ] **WorkScheduler Logout Tag Cancellation & Test Seam (`:app` — `framework/worker/WorkScheduler.kt`):**
+- [x] **WorkScheduler Logout Tag Cancellation & Test Seam (`:app` — `framework/worker/WorkScheduler.kt`):**
   - Add `const val THRESHOLD_CHECK_TAG = "TemperatureThresholdCheck"` in `WorkScheduler.companion object`.
   - Define co-located `internal interface TemperatureWorkClient` (with concise 1-line KDoc) exposing `enqueueUniquePeriodic(workName: String, intervalMinutes: Long)`, `enqueueExpeditedThresholdCheck(tag: String)`, and `cancelAll(workName: String, tag: String)`.
   - Implement `private class AndroidWorkManagerClient(private val context: Context) : TemperatureWorkClient` resolving `WorkManager.getInstance(context)` lazily inside each method (never in `<init>`), adding `.addTag(tag)` to `OneTimeWorkRequestBuilder<TemperatureCheckWorker>()`, and calling both `cancelUniqueWork(workName)` and `cancelAllWorkByTag(tag)` in `cancelAll(...)`.
   - Add `internal constructor(remoteConfigRepository, authRepository, scope, workClient)` and `@Inject constructor(@param:ApplicationContext context: Context, remoteConfigRepository: RemoteConfigRepository, authRepository: AuthRepository, @param:ApplicationScope scope: CoroutineScope)` delegating to `AndroidWorkManagerClient(context)`.
   - Update `observeIntervalAndSchedule()`, `observeThresholdAndTrigger()`, and `cancelAllWork()` to delegate to `workClient` using `TemperatureCheckWorker.WORK_NAME` and `THRESHOLD_CHECK_TAG`, and update `cancelAllWork()` KDoc concisely.
-- [ ] **Domain / UseCases / Persistence / UI Assets:** `0` changes required (`:domain`, `:usecases`, `:data` interfaces, `RemoteConfigProvideModule`, `MainActivity`, `MainViewModel`, `CityWeatherViewModel`, `AndroidManifest.xml`, Room schemas, and drawables stay untouched).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Domain / UseCases / Persistence / UI Assets:** `0` changes required (`:domain`, `:usecases`, `:data` interfaces, `RemoteConfigProvideModule`, `MainActivity`, `MainViewModel`, `CityWeatherViewModel`, `AndroidManifest.xml`, Room schemas, and drawables stay untouched).
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: `4` net new `@Test` methods total across `3` new test classes (`<= 2/class`, `<= 6/feature`; pure JVM only with Manual Fakes & `StandardTestDispatcher`; zero MockK; zero Robolectric; zero KDoc inside `*Test.kt`).
   - *Planned `*Test.kt` files*:
     1. **Create `app/src/test/java/com/martorell/albert/meteomartocompose/data/remoteconfig/RemoteConfigRepositoryImplTest.kt`** (`1` `@Test` method, with a local `FakeRemoteConfigDataSource` tracking `thresholdFlowAccessCount` and `thresholdCollectionCount`):
@@ -180,7 +180,7 @@ No persistence schema changes required. Room database schema (`v5`), entities, D
        - `` `authenticated session schedules unique periodic work and tagged expedited threshold checks while deduplicating intervals` `` — verifies `false -> true` auth transition schedules `TemperatureCheckWorker.WORK_NAME` with interval updates (deduplicating identical values via `distinctUntilChanged`) and enqueues expedited threshold checks tagged with `WorkScheduler.THRESHOLD_CHECK_TAG`.
        - `` `logout cancels structured collectors and cancels both unique periodic work and tagged threshold checks without leaks across re-login` `` — verifies `true -> false` transition cancels both interval and threshold collectors (post-logout emissions enqueue `0` work), invokes `cancelAll(TemperatureCheckWorker.WORK_NAME, WorkScheduler.THRESHOLD_CHECK_TAG)`, and verifies a subsequent `false -> true` re-login attaches exactly one set of collectors without duplicate enqueues.
   - *Zero tests planned for*: `MeteoMartoApp` (Hilt Android `Application`, verified by `assemblePreDebug` + Level 4 API 37 probes), `AuthRoomDataSource` (1-line lazy wrapper around abstract Room DB, verified by `assemblePreDebug` + live auth round-trip), `RemoteConfigMapper` (already tested in `RemoteConfigMapperTest`).
-- [ ] **Static Audit & Compiler Self-Verification:**
+- [x] **Static Audit & Compiler Self-Verification:**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/defer-app-startup-di-graph` (zero blockers).
   - Run `./gradlew assemblePreDebug` (verifies full Hilt KSP DI graph with `dagger.Lazy`, `@field:ApplicationScope`, `@param:IoDispatcher`, and `HiltWorkerFactory`).
   - Run canonical `@compiler` gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21) and forced `--rerun-tasks` on `RemoteConfigRepositoryImplTest`, `FirebaseRemoteConfigDataSourceImplTest`, and `WorkSchedulerTest`.
@@ -188,9 +188,9 @@ No persistence schema changes required. Room database schema (`v5`), entities, D
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `defer-app-startup-di-graph` scope (`WIP=1`, `8` reviewable files), minimizes accepted complexity (anti-slop), and obeys `CONSTRAINTS.md` (#7 pure JVM tests, #16 injected `CoroutineDispatcher`).
-- [ ] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: zero eager `WorkScheduler` / `RemoteConfigRepositoryImpl` / `FirebaseRemoteConfig` / `MeteoMartoDatabase` construction on Main Thread during startup, `HiltWorkerFactory` happens-before preserved for `Configuration.Provider`, and `THRESHOLD_CHECK_TAG` cancelled on logout.
-- [ ] `static-audit.mjs --base feature/defer-app-startup-di-graph` passes with `BLOCKERS=0`; Architecture/SOLID invariants, Hilt v1.2.0 (`dagger.Lazy`, `@field:`/`@param:` targets, `Qualifiers.kt`), structured concurrency, KDoc accuracy/anti-bloat, and Security checks pass.
-- [ ] `@compiler` gate (`testPreDebugUnitTest lintPreDebug`), `assemblePreDebug`, and forced `--rerun-tasks` on the 3 new test classes pass on JDK 21; pure JVM tests verify real lazy/dispatcher/cancellation behavior within the strict Test Budget (`4` net new `@Test` total, `<= 2/class`, zero MockK, zero Robolectric, zero cross-layer redundancy, zero watermelon tests).
-- [ ] **Full Level 4 Validation (Mandatory — `complexity: medium`, `UI Involved: yes`, Fast Path = `false`)**: On `emulator-5554` (API 37) with freshly assembled `app-pre-debug.apk`, execute `run-probe.mjs --mode=both` (Probes 4A & 4B with `PID_AFTER != PID_BEFORE`) across `LoginScreen`, `CityWeatherScreen`, and `FavoritesScreen`, execute cold-start stress cycles + live Logout/Re-Login round-trip verifying off-main `WorkScheduler`/`RemoteConfig` TIDs and zero unauthenticated RemoteConfig init, and confirm **`CRASHES: 0`** and **`ANRS: 0`** (zero new DropBox `data_app_anr` entries; recorded in Validation Report §2.4 & §3.3).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/defer-app-startup-di-graph/validator/validation-report.md`.
+- [x] Implementation stays strictly within `defer-app-startup-di-graph` scope (`WIP=1`, `8` reviewable files), minimizes accepted complexity (anti-slop), and obeys `CONSTRAINTS.md` (#7 pure JVM tests, #16 injected `CoroutineDispatcher`).
+- [x] All 4 Acceptance Scenarios (`Given/When/Then`) are satisfied with real behavior: zero eager `WorkScheduler` / `RemoteConfigRepositoryImpl` / `FirebaseRemoteConfig` / `MeteoMartoDatabase` construction on Main Thread during startup, `HiltWorkerFactory` happens-before preserved for `Configuration.Provider`, and `THRESHOLD_CHECK_TAG` cancelled on logout.
+- [x] `static-audit.mjs --base feature/defer-app-startup-di-graph` passes with `BLOCKERS=0`; Architecture/SOLID invariants, Hilt v1.2.0 (`dagger.Lazy`, `@field:`/`@param:` targets, `Qualifiers.kt`), structured concurrency, KDoc accuracy/anti-bloat, and Security checks pass.
+- [x] `@compiler` gate (`testPreDebugUnitTest lintPreDebug`), `assemblePreDebug`, and forced `--rerun-tasks` on the 3 new test classes pass on JDK 21; pure JVM tests verify real lazy/dispatcher/cancellation behavior within the strict Test Budget (`4` net new `@Test` total, `<= 2/class`, zero MockK, zero Robolectric, zero cross-layer redundancy, zero watermelon tests).
+- [x] **Full Level 4 Validation (Mandatory — `complexity: medium`, `UI Involved: yes`, Fast Path = `false`)**: On `emulator-5554` (API 37) with freshly assembled `app-pre-debug.apk`, execute `run-probe.mjs --mode=both` (Probes 4A & 4B with `PID_AFTER != PID_BEFORE`) across `LoginScreen`, `CityWeatherScreen`, and `FavoritesScreen`, execute cold-start stress cycles + live Logout/Re-Login round-trip verifying off-main `WorkScheduler`/`RemoteConfig` TIDs and zero unauthenticated RemoteConfig init, and confirm **`CRASHES: 0`** and **`ANRS: 0`** (zero new DropBox `data_app_anr` entries; recorded in Validation Report §2.4 & §3.3).
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/defer-app-startup-di-graph/validator/validation-report.md`.
