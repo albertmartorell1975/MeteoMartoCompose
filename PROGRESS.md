@@ -2,18 +2,18 @@
 
 ## Current State
 
-- Repository root: `.` (base: `feature/MM-02-design-system` @ `bb56a1a`, PR #56 merged)
+- Repository root: `.` (base: `feature/MM-02-design-system` @ `38f0444`, active branch: `feature/defer-app-startup-di-graph`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `defer-app-startup-di-graph` (`not_started`; also queued: `city-startup-cache-first-loading`, `favorites-detail-hero-transition`)
+- Active / next ready feature: `defer-app-startup-di-graph` (`not_started`, `complexity: medium`, Stage 1 `spec.md` ready for planner checkpoint review)
 - Open PRs / blockers: None (PR #56 merged into `feature/MM-02-design-system`)
-- Last verified: `2026-12-24 @ bb56a1a`
+- Last verified: `2026-12-24 @ 38f0444`
 
 ## Active Handoff
 
-- Goal: Start a clean thread on `feature/MM-02-design-system` to plan/execute `defer-app-startup-di-graph` (followed by `city-startup-cache-first-loading` and `favorites-detail-hero-transition`).
-- In-flight notes / pending decisions: Foundation skills promoted locally (`hilt` v1.2.0 & `workflow-validator` v3.4.2 committed to `../android-ai-workflow-foundation` @ `f95345e`, awaiting push confirmation) and `skills-lock.json` synced; `defer-app-startup-di-graph/brief.md` includes `WorkScheduler` `THRESHOLD_CHECK_TAG` logout cancellation.
-- Next step: Confirm push of `../android-ai-workflow-foundation` (`develop` @ `f95345e`), then open a fresh thread and start `defer-app-startup-di-graph`.
+- Goal: Review and approve `docs/features/defer-app-startup-di-graph/spec.md` (`require_review_after: ["planner", "implementer"]`) before Stage 2 Implementer runs in `.worktrees/impl-defer-app-startup-di-graph`.
+- In-flight notes / pending decisions: Single-PR slice (`5` `:app` prod files + `3` pure-JVM test files, `4` `@Test`s) deferring `WorkScheduler`, `RemoteConfigRepositoryImpl`, `FirebaseRemoteConfig`, and `AuthRoomDataSource` off Main Thread while adding `THRESHOLD_CHECK_TAG` logout cancellation.
+- Next step: Approve `spec.md` (Implementer: `Medium`/`High`; Validator: **`High`** with full Level 4 API 37 probes & DropBox ANR check).
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
