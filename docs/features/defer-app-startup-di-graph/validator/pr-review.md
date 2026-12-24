@@ -28,3 +28,17 @@
 - **`@coderabbitai[bot]` Architecture Finding (`TemperatureCheckCoordinator` auth check at execution time)**: Out of scope (`spec.md` §2 Non-Goals explicitly excludes modifying `TemperatureCheckWorker` and `TemperatureCheckCoordinator`).
 - **`@coderabbitai[bot]` `MainDispatcherRule` in `RemoteConfigRepositoryImplTest`, `FirebaseRemoteConfigDataSourceImplTest`, `WorkSchedulerTest`**: Skipped — none of these classes use `Dispatchers.Main`; adding unused rules would introduce dead test boilerplate (consistent with `AccountServiceImplTest` and `TemperatureCheckCoordinatorTest`).
 - **`@coderabbitai[bot]` `AndroidWorkManagerClient` adapter coverage & `FirebaseRemoteConfig` sentinel**: Skipped — testing Android framework / final Firebase SDK internals directly would require MockK, Robolectric, or `androidTest`, prohibited by `CONSTRAINTS.md` #5 and #7.
+
+---
+
+## PR Review Round #2
+
+- **PR**: `#57` (`feature/defer-app-startup-di-graph` -> `feature/MM-02-design-system`)
+- **Base SHA Reviewed**: `beef5b8` (`PUBLISHED_CODE_SHA`: `d9e1567`)
+- **Reviewed Source**: Explicitly approved `@coderabbitai[bot]` review (`6499601881`). All Round #1 inline comments resolved (`SKIPPED_RESOLVED_COUNT=6`, `0` new inline comments).
+
+### Actionable Findings To Apply (Confirmed By Owner)
+
+1. **Wrap lazy `remoteConfigProvider()` resolution inside `safeSyncCall` (`@coderabbitai[bot]` Architecture Finding — Minor)**
+   - **`app/src/main/java/com/martorell/albert/meteomartocompose/framework/remoteconfig/FirebaseRemoteConfigDataSourceImpl.kt`**: Currently `val remoteConfig = remoteConfigProvider()` executes outside `safeSyncCall` in both `getTemperatureThreshold()` and `getWeatherCheckInterval()`. If `FirebaseRemoteConfig.getInstance()` throws synchronously on first collection, the exception escapes unhandled, terminating `WorkScheduler`'s session observer (preventing logout cleanup) and leaving `RemoteConfigRepositoryImpl.thresholdFlow`'s `shareIn` upstream dead without emitting a default threshold or error. Wrap `remoteConfigProvider()` with `safeSyncCall(mapper = errorMapper::map)` (rethrowing `CancellationException` via `safeSyncCall` contract); on `Result.Error`, emit it via `trySend(...)`, call `close()`, and `return@callbackFlow` so `RemoteConfigRepositoryImpl` falls back to `DEFAULT_THRESHOLD` / `DEFAULT_INTERVAL` and `WorkScheduler` stays alive. Reuse a tiny private helper to avoid duplicating the check across both flows.
+   - **`app/src/test/java/com/martorell/albert/meteomartocompose/framework/remoteconfig/FirebaseRemoteConfigDataSourceImplTest.kt`**: Update the existing test (still `1` `@Test`, zero MockK, zero Robolectric) to assert that when `remoteConfigProvider` throws a synchronous exception, both `getTemperatureThreshold().first()` and `getWeatherCheckInterval().first()` execute on `@IoDispatcher`, increment `lazyGetCount` only on collection (`0 -> 1 -> 2`), and emit `Result.Error` instead of propagating an uncaught exception.
