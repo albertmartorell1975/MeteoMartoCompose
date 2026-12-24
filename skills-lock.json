@@ -148,8 +148,8 @@
       "sourceType": "github"
     },
     "hilt": {
-      "commit": "92d19dfda543b5cc2ab12390f4446645d1a3308f",
-      "computedHash": "0f20833e3885a3f267cf51593539fca7d84697b7f954d625fd18a14fa19b0c6e",
+      "commit": "f95345e587de5b1169d579c486a0cf1e7aa07cbf",
+      "computedHash": "1054eea09b39fcf759a38e3f426ff2e2cb2674454e1ff8a07aba85399477a375",
       "skillPath": ".agents/skills/hilt/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
@@ -246,8 +246,8 @@
       "sourceType": "github"
     },
     "workflow-validator": {
-      "commit": "c5e6b964ad1bf59cd187c0562c180cc0d64bd987",
-      "computedHash": "ebb8407238c587574f7448d678f539625c413d69b41fad1d7a136fb78c2c125a",
+      "commit": "f95345e587de5b1169d579c486a0cf1e7aa07cbf",
+      "computedHash": "7b6cccfde06bdc3285cb073a028d972685edace4ae083f2637cc71003866dfc8",
       "skillPath": ".agents/skills/workflow-validator/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"

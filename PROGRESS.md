@@ -12,8 +12,8 @@
 ## Active Handoff
 
 - Goal: Start a clean thread on `feature/MM-02-design-system` to plan/execute `defer-app-startup-di-graph` (followed by `city-startup-cache-first-loading` and `favorites-detail-hero-transition`).
-- In-flight notes / pending decisions: Local skill updates applied (`hilt` v1.2.0 dedicated `Qualifiers.kt` rule; `workflow-validator` v3.4.2 Contract/Guarantee Shift causality acid test in `Trace 1` — ready to sync to Foundation via `@foundation-evolve` when desired); `defer-app-startup-di-graph/brief.md` includes `WorkScheduler` `THRESHOLD_CHECK_TAG` logout cancellation.
-- Next step: Open a fresh thread and start `defer-app-startup-di-graph` (or sync updated skills to Foundation first).
+- In-flight notes / pending decisions: Foundation skills promoted locally (`hilt` v1.2.0 & `workflow-validator` v3.4.2 committed to `../android-ai-workflow-foundation` @ `f95345e`, awaiting push confirmation) and `skills-lock.json` synced; `defer-app-startup-di-graph/brief.md` includes `WorkScheduler` `THRESHOLD_CHECK_TAG` logout cancellation.
+- Next step: Confirm push of `../android-ai-workflow-foundation` (`develop` @ `f95345e`), then open a fresh thread and start `defer-app-startup-di-graph`.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
