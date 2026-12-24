@@ -60,6 +60,7 @@ class FakeAuthRepository : AuthRepository {
         Result.Success(UserDomain(uid = "1", email = "test@test.com", name = "Test User"))
     var onSignUp: (suspend (String, String) -> Result<UserDomain?, DomainError>)? = null
     var isLoggedIn: Boolean = false
+    var onUserLogged: (suspend () -> Boolean)? = null
     var userLoggedCallCount: Int = 0
     var logOutCallCount: Int = 0
     val logInCalls = mutableListOf<Pair<String, String>>()
@@ -80,7 +81,7 @@ class FakeAuthRepository : AuthRepository {
 
     override suspend fun userLogged(): Boolean {
         userLoggedCallCount++
-        return isLoggedIn
+        return onUserLogged?.invoke() ?: isLoggedIn
     }
 
     override fun logOut() {
