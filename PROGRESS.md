@@ -5,7 +5,7 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `38f0444`, active branch: `feature/defer-app-startup-di-graph`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `defer-app-startup-di-graph` (`not_started`, `complexity: medium`, Stage 1 `spec.md` ready for planner checkpoint review)
+- Active / next ready feature: `defer-app-startup-di-graph` (`in_progress`, `complexity: medium`, Stage 2 Implementer running in `.worktrees/impl-defer-app-startup-di-graph`)
 - Open PRs / blockers: None (PR #56 merged into `feature/MM-02-design-system`)
 - Last verified: `2026-12-24 @ 38f0444`
 
