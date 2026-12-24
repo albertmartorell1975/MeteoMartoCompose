@@ -433,6 +433,21 @@
     "depends_on": [
       "favorites-nocturnal-shell-theme"
     ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 56,
+    "last_verified_sha": "afc4491"
+  },
+  {
+    "id": "defer-app-startup-di-graph",
+    "title": "Defer eager WorkScheduler, RemoteConfig, and Room DI graph construction off the main thread in MeteoMartoApp",
+    "depends_on": [
+      "offload-firebase-auth-startup"
+    ],
     "status": "not_started",
     "require_review_after": [
       "planner",

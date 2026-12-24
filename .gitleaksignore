@@ -1,0 +1,4 @@
+# False-positive Gitleaks fingerprints for logcat text ("Auth state changed: ...") quoted in PR #56 markdown reports.
+6cff41a8d264e1a30d5f42cd22426a87fd8ffc86:docs/features/offload-firebase-auth-startup/validator/validation-report.md:generic-api-key:99
+6cff41a8d264e1a30d5f42cd22426a87fd8ffc86:docs/features/offload-firebase-auth-startup/validator/validation-report.md:generic-api-key:100
+f38157885b87d828ba3499c5b8b287d6654f8fb0:docs/features/offload-firebase-auth-startup/validator/pr-review.md:generic-api-key:9

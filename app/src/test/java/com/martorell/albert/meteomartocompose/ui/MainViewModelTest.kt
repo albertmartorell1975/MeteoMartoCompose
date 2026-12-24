@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import com.martorell.albert.meteomartocompose.testutil.MainDispatcherRule
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeAuthRepository
 import com.martorell.albert.meteomartocompose.usecases.splash.UserLoggedUseCase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -27,20 +28,30 @@ class MainViewModelTest {
     @Test
     fun `passive startup stays Loading until subscribed and delivers buffered alert temperature once`() =
         runTest(mainDispatcherRule.testDispatcher) {
-            val authRepository = FakeAuthRepository().apply { isLoggedIn = true }
+            val loggedInDeferred = CompletableDeferred<Boolean>()
+            val authRepository = FakeAuthRepository().apply {
+                onUserLogged = { loggedInDeferred.await() }
+            }
             val viewModel = createViewModel(authRepository)
 
             assertEquals(0, authRepository.userLoggedCallCount)
             assertEquals(MainUiState.Loading, viewModel.state.value)
 
-            viewModel.onAlertDeepLinkReceived(36.0)
-            viewModel.onAlertDeepLinkReceived(38.5)
-
             viewModel.state.test {
                 assertEquals(MainUiState.Loading, awaitItem())
                 runCurrent()
-                assertEquals(MainUiState.Authenticated, awaitItem())
                 assertEquals(1, authRepository.userLoggedCallCount)
+                assertEquals(MainUiState.Loading, viewModel.state.value)
+
+                viewModel.onAlertDeepLinkReceived(36.0)
+                viewModel.onAlertDeepLinkReceived(38.5)
+                expectNoEvents()
+
+                loggedInDeferred.complete(true)
+                runCurrent()
+
+                assertEquals(MainUiState.Authenticated, awaitItem())
+                assertEquals(MainUiState.Authenticated, viewModel.state.value)
             }
 
             viewModel.pendingAlertTemperatures.test {
