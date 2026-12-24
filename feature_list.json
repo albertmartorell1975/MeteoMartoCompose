@@ -448,14 +448,14 @@
     "depends_on": [
       "offload-firebase-auth-startup"
     ],
-    "status": "not_started",
+    "status": "accepted",
     "require_review_after": [
       "planner",
       "implementer"
     ],
-    "complexity": null,
-    "pr": null,
-    "last_verified_sha": null
+    "complexity": "medium",
+    "pr": 57,
+    "last_verified_sha": "7ff2714"
   },
   {
     "id": "city-startup-cache-first-loading",
