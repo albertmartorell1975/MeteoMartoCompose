@@ -1,8 +1,10 @@
 package com.martorell.albert.meteomartocompose.framework.worker
 
+import com.martorell.albert.meteomartocompose.data.remoteconfig.RemoteConfigRepository
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeAuthRepository
-import com.martorell.albert.meteomartocompose.testutil.fakes.FakeRemoteConfigRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -16,7 +18,7 @@ class WorkSchedulerTest {
     fun `authenticated session schedules unique periodic work and tagged expedited threshold checks while deduplicating intervals`() =
         runTest {
             val authRepository = FakeAuthRepository()
-            val remoteConfigRepository = FakeRemoteConfigRepository(
+            val remoteConfigRepository = ReplayableRemoteConfigRepository(
                 initialThreshold = 30.0,
                 initialInterval = 60L,
             )
@@ -48,12 +50,12 @@ class WorkSchedulerTest {
                 workClient.expeditedTags,
             )
 
-            remoteConfigRepository.intervalFlow.value = 60L
+            remoteConfigRepository.emitInterval(60L)
             runCurrent()
             assertEquals(1, workClient.periodicCalls.size)
 
-            remoteConfigRepository.intervalFlow.value = 30L
-            remoteConfigRepository.thresholdFlow.value = 35.0
+            remoteConfigRepository.emitInterval(30L)
+            remoteConfigRepository.emitThreshold(35.0)
             runCurrent()
             assertEquals(
                 listOf(
@@ -75,7 +77,7 @@ class WorkSchedulerTest {
     fun `logout cancels structured collectors and cancels both unique periodic work and tagged threshold checks without leaks across re-login`() =
         runTest {
             val authRepository = FakeAuthRepository()
-            val remoteConfigRepository = FakeRemoteConfigRepository(
+            val remoteConfigRepository = ReplayableRemoteConfigRepository(
                 initialThreshold = 30.0,
                 initialInterval = 60L,
             )
@@ -101,8 +103,8 @@ class WorkSchedulerTest {
                 workClient.cancelCalls,
             )
 
-            remoteConfigRepository.intervalFlow.value = 45L
-            remoteConfigRepository.thresholdFlow.value = 40.0
+            remoteConfigRepository.emitInterval(45L)
+            remoteConfigRepository.emitThreshold(40.0)
             runCurrent()
             assertEquals(1, workClient.periodicCalls.size)
             assertEquals(1, workClient.expeditedTags.size)
@@ -124,8 +126,8 @@ class WorkSchedulerTest {
                 workClient.expeditedTags,
             )
 
-            remoteConfigRepository.intervalFlow.value = 20L
-            remoteConfigRepository.thresholdFlow.value = 33.0
+            remoteConfigRepository.emitInterval(20L)
+            remoteConfigRepository.emitThreshold(33.0)
             runCurrent()
             assertEquals(
                 listOf(
@@ -144,6 +146,30 @@ class WorkSchedulerTest {
                 workClient.expeditedTags,
             )
         }
+
+    private class ReplayableRemoteConfigRepository(
+        initialThreshold: Double,
+        initialInterval: Long,
+    ) : RemoteConfigRepository {
+        private val thresholdFlow = MutableSharedFlow<Double>(replay = 1).apply {
+            tryEmit(initialThreshold)
+        }
+        private val intervalFlow = MutableSharedFlow<Long>(replay = 1).apply {
+            tryEmit(initialInterval)
+        }
+
+        override fun getTemperatureThreshold(): Flow<Double> = thresholdFlow
+
+        override fun getWeatherCheckInterval(): Flow<Long> = intervalFlow
+
+        suspend fun emitThreshold(value: Double) {
+            thresholdFlow.emit(value)
+        }
+
+        suspend fun emitInterval(value: Long) {
+            intervalFlow.emit(value)
+        }
+    }
 
     private class FakeTemperatureWorkClient : TemperatureWorkClient {
         val periodicCalls = mutableListOf<Pair<String, Long>>()

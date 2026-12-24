@@ -1,8 +1,6 @@
 package com.martorell.albert.meteomartocompose.framework.remoteconfig
 
-import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.martorell.albert.meteomartocompose.data.error.AndroidErrorMapper
-import dagger.Lazy
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
@@ -26,13 +24,12 @@ class FirebaseRemoteConfigDataSourceImplTest {
             val sentinel = IllegalStateException("stop after lazy resolution")
             var lazyGetCount = 0
             val ranOnIoDispatcher = mutableListOf<Boolean>()
-            val lazyRemoteConfig = Lazy<FirebaseRemoteConfig> {
-                lazyGetCount++
-                ranOnIoDispatcher += ioDispatcher.isActiveOnCurrentThread
-                throw sentinel
-            }
             val dataSource = FirebaseRemoteConfigDataSourceImpl(
-                firebaseRemoteConfig = lazyRemoteConfig,
+                remoteConfigProvider = {
+                    lazyGetCount++
+                    ranOnIoDispatcher += ioDispatcher.isActiveOnCurrentThread
+                    throw sentinel
+                },
                 errorMapper = AndroidErrorMapper(),
                 ioDispatcher = ioDispatcher,
             )
