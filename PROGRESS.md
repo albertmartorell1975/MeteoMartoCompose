@@ -5,8 +5,8 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `38f0444`, active branch: `feature/defer-app-startup-di-graph` @ `4becca3`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `defer-app-startup-di-graph` (`accepted`, PR #57 open; next queued: `city-startup-cache-first-loading`, `favorites-detail-hero-transition`)
-- Open PRs / blockers: PR #57 (`feature/defer-app-startup-di-graph` -> `feature/MM-02-design-system`) awaiting human review & merge
+- Active / next ready feature: `defer-app-startup-di-graph` (`in_progress`, PR #57 `review-fix` Round #1)
+- Open PRs / blockers: PR #57 (`feature/defer-app-startup-di-graph` -> `feature/MM-02-design-system`) running `review-fix` Round #1
 - Last verified: `2026-12-24 @ 4becca3`
 
 ## Active Handoff
