@@ -4,13 +4,15 @@ import com.martorell.albert.meteomartocompose.data.auth.sources.AuthLocalDataSou
 import com.martorell.albert.meteomartocompose.domain.auth.UserDomain
 import com.martorell.albert.meteomartocompose.framework.db.MeteoMartoDatabase
 import com.martorell.albert.meteomartocompose.utils.toRoom
+import dagger.Lazy
 import javax.inject.Inject
 
-class AuthRoomDataSource @Inject constructor(db: MeteoMartoDatabase) : AuthLocalDataSource {
-
-    private val userDao = db.userDao()
+/** Local auth data source that injects `MeteoMartoDatabase` lazily to keep Room off the cold-start path. */
+class AuthRoomDataSource @Inject constructor(
+    private val db: Lazy<MeteoMartoDatabase>,
+) : AuthLocalDataSource {
 
     override suspend fun newUser(user: UserDomain) {
-        userDao.insertUser(user.toRoom())
+        db.get().userDao().insertUser(user.toRoom())
     }
 }

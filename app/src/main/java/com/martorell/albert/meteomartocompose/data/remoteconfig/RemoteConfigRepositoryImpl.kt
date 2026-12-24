@@ -12,6 +12,10 @@ import kotlinx.coroutines.flow.shareIn
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Repository implementation that lazily shares temperature threshold updates via
+ * `SharingStarted.Lazily` with `replay = 1` on `@ApplicationScope`, avoiding eager startup work.
+ */
 @Singleton
 class RemoteConfigRepositoryImpl @Inject constructor(
     private val remoteConfigDataSource: RemoteConfigDataSource,
@@ -19,11 +23,11 @@ class RemoteConfigRepositoryImpl @Inject constructor(
     @param:ApplicationScope private val scope: CoroutineScope
 ) : RemoteConfigRepository {
 
-    // We use 'Eagerly' so the Firebase listener never closes,
-    // even if the Scheduler is suspended for a moment in the background.
-    private val thresholdFlow = remoteConfigDataSource.getTemperatureThreshold()
-        .map { result -> mapper.mapToThreshold(result.getOrNull()) }
-        .shareIn(scope, SharingStarted.Eagerly, replay = 1)
+    private val thresholdFlow: Flow<Double> by lazy {
+        remoteConfigDataSource.getTemperatureThreshold()
+            .map { result -> mapper.mapToThreshold(result.getOrNull()) }
+            .shareIn(scope, SharingStarted.Lazily, replay = 1)
+    }
 
     override fun getTemperatureThreshold(): Flow<Double> = thresholdFlow
 
