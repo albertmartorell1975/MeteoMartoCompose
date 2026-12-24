@@ -148,8 +148,8 @@
       "sourceType": "github"
     },
     "hilt": {
-      "commit": "f95345e587de5b1169d579c486a0cf1e7aa07cbf",
-      "computedHash": "1054eea09b39fcf759a38e3f426ff2e2cb2674454e1ff8a07aba85399477a375",
+      "commit": "f92f455391a7c9321090eed5811300b13647751e",
+      "computedHash": "b8fccebd49824bec867ef8cffee9f65ac2d6691c04dfd4df0f3e471465ca72bf",
       "skillPath": ".agents/skills/hilt/SKILL.md",
       "source": "albertmartorell1975/android-ai-workflow-foundation",
       "sourceType": "github"
