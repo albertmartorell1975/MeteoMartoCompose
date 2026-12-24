@@ -8,30 +8,27 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfigException
 import com.martorell.albert.meteomartocompose.data.remoteconfig.sources.RemoteConfigDataSource
 import com.martorell.albert.meteomartocompose.data.util.ErrorMapper
 import com.martorell.albert.meteomartocompose.data.util.safeSyncCall
-import com.martorell.albert.meteomartocompose.di.IoDispatcher
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.utils.AppConstants
-import dagger.Lazy
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flowOn
-import javax.inject.Inject
 
 /**
- * Firebase Remote Config data source that defers `FirebaseRemoteConfig` resolution via `dagger.Lazy`
- * and executes initial reads and listener registration on `@IoDispatcher`.
+ * Firebase Remote Config data source that resolves FirebaseRemoteConfig lazily on demand
+ * and runs initial reads and listener registration on the supplied IO dispatcher.
  */
-class FirebaseRemoteConfigDataSourceImpl @Inject constructor(
-    private val firebaseRemoteConfig: Lazy<FirebaseRemoteConfig>,
+class FirebaseRemoteConfigDataSourceImpl(
+    private val remoteConfigProvider: () -> FirebaseRemoteConfig,
     private val errorMapper: ErrorMapper,
-    @param:IoDispatcher private val ioDispatcher: CoroutineDispatcher,
+    private val ioDispatcher: CoroutineDispatcher,
 ) : RemoteConfigDataSource {
 
     override fun getTemperatureThreshold(): Flow<Result<Double, DomainError>> = callbackFlow {
-        val remoteConfig = firebaseRemoteConfig.get()
+        val remoteConfig = remoteConfigProvider()
         Log.d(TAG, "[RemoteConfig] Starting threshold flow...")
         trySend(
             safeSyncCall(mapper = errorMapper::map) {
@@ -68,7 +65,7 @@ class FirebaseRemoteConfigDataSourceImpl @Inject constructor(
     }.flowOn(ioDispatcher)
 
     override fun getWeatherCheckInterval(): Flow<Result<Long, DomainError>> = callbackFlow {
-        val remoteConfig = firebaseRemoteConfig.get()
+        val remoteConfig = remoteConfigProvider()
         trySend(
             safeSyncCall(mapper = errorMapper::map) {
                 remoteConfig.getLong(WEATHER_CHECK_INTERVAL_KEY)

@@ -6,12 +6,15 @@ import androidx.room.Room
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.martorell.albert.meteomartocompose.BuildConfig
+import com.martorell.albert.meteomartocompose.data.auth.AuthRoomDataSource
+import com.martorell.albert.meteomartocompose.data.auth.sources.AuthLocalDataSource
 import com.martorell.albert.meteomartocompose.data.city.CityWeatherServerDataSource
 import com.martorell.albert.meteomartocompose.data.server.APIKeyInterceptor
 import com.martorell.albert.meteomartocompose.framework.db.MIGRATION_2_3
 import com.martorell.albert.meteomartocompose.framework.db.MIGRATION_3_4
 import com.martorell.albert.meteomartocompose.framework.db.MIGRATION_4_5
 import com.martorell.albert.meteomartocompose.framework.db.MeteoMartoDatabase
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -41,6 +44,12 @@ object AppProvideModule {
         ROOM_DATABASE,
     ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
         .build()
+
+    @Provides
+    @Singleton
+    fun provideAuthLocalDataSource(
+        db: Lazy<MeteoMartoDatabase>,
+    ): AuthLocalDataSource = AuthRoomDataSource(db::get)
 
     @Provides
     @Singleton
