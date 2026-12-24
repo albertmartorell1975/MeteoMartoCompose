@@ -1,6 +1,8 @@
 package com.martorell.albert.meteomartocompose.framework.remoteconfig
 
 import com.martorell.albert.meteomartocompose.data.error.AndroidErrorMapper
+import com.martorell.albert.meteomartocompose.domain.model.DomainError
+import com.martorell.albert.meteomartocompose.domain.model.Result
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Runnable
@@ -18,7 +20,7 @@ import kotlin.coroutines.CoroutineContext
 class FirebaseRemoteConfigDataSourceImplTest {
 
     @Test
-    fun `defers FirebaseRemoteConfig resolution until collection and resolves on ioDispatcher for threshold and interval flows`() =
+    fun `defers FirebaseRemoteConfig resolution until collection on ioDispatcher and emits error on synchronous failure`() =
         runTest {
             val ioDispatcher = TrackingDispatcher(testScheduler)
             val sentinel = IllegalStateException("stop after lazy resolution")
@@ -43,25 +45,15 @@ class FirebaseRemoteConfigDataSourceImplTest {
             assertEquals(0, lazyGetCount)
             assertEquals(0, ioDispatcher.dispatchCount)
 
-            val thresholdFailure = try {
-                thresholdFlow.first()
-                null
-            } catch (e: IllegalStateException) {
-                e
-            }
-            assertEquals(sentinel.message, thresholdFailure?.message)
+            val thresholdResult = thresholdFlow.first()
+            assertEquals(Result.Error(DomainError.Unknown), thresholdResult)
             assertEquals(1, lazyGetCount)
             assertEquals(listOf(true), ranOnIoDispatcher)
             assertTrue(ioDispatcher.dispatchCount > 0)
             assertFalse(ioDispatcher.isActiveOnCurrentThread)
 
-            val intervalFailure = try {
-                intervalFlow.first()
-                null
-            } catch (e: IllegalStateException) {
-                e
-            }
-            assertEquals(sentinel.message, intervalFailure?.message)
+            val intervalResult = intervalFlow.first()
+            assertEquals(Result.Error(DomainError.Unknown), intervalResult)
             assertEquals(2, lazyGetCount)
             assertEquals(listOf(true, true), ranOnIoDispatcher)
             assertFalse(ioDispatcher.isActiveOnCurrentThread)
