@@ -52,8 +52,8 @@ class AccountServiceImplTest {
             runCurrent()
             assertTrue(ioDispatcher.dispatchCount > 0)
             assertEquals(listOf(true), fakeClient.observeRanOnIoDispatcher)
+            assertEquals(listOf(false), emitted)
 
-            fakeClient.emitAuthState(false)
             fakeClient.emitAuthState(true)
             fakeClient.emitAuthState(false)
             runCurrent()
@@ -214,6 +214,7 @@ class AccountServiceImplTest {
         override fun observeAuthState(onAuthStateChanged: (Boolean) -> Unit): () -> Unit {
             observeRanOnIoDispatcher += ioDispatcher.isActiveOnCurrentThread
             authListener = onAuthStateChanged
+            onAuthStateChanged(currentUserPresent)
             return {
                 unregisterCallCount++
                 unregisterRanOnIoDispatcher += ioDispatcher.isActiveOnCurrentThread
