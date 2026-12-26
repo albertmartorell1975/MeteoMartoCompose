@@ -13,6 +13,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -111,6 +112,9 @@ fun FavoritesContent(
             }
 
             is FavoritesViewModel.FavoritesContent.Success -> {
+                val uniqueHeroKeys = remember(content.cities) {
+                    FavoriteHeroKeys.uniqueCityKeys(content.cities.map { it.cityKey })
+                }
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -131,6 +135,9 @@ fun FavoritesContent(
                             modifier = Modifier
                                 .widthIn(max = dimensions.maxContentWidth)
                                 .fillMaxWidth(),
+                            heroKey = FavoriteHeroKeys
+                                .normalize(item.cityKey)
+                                ?.takeIf { it in uniqueHeroKeys },
                         )
                     }
                 }

@@ -2,6 +2,7 @@ package com.martorell.albert.meteomartocompose.ui.screens.favorites
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,7 +50,8 @@ import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 /**
  * Weather-themed atmospheric diagonal gradient `MmCard` scoped to `city.palette`, displaying a favorite city's
  * name, weather condition, temperature, and accessible delete action. Elevates `NightPalette` cards via
- * `surfaceContainerHigh` to `primaryContainer` so they remain distinct over the nocturnal shell.
+ * `surfaceContainerHigh` to `primaryContainer` so they remain distinct over the nocturnal shell, and attaches
+ * shared-element hero anchors when `heroKey` is provided.
  */
 @Composable
 fun FavoriteItem(
@@ -57,6 +59,7 @@ fun FavoriteItem(
     onClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
+    heroKey: String? = null,
 ) {
     val isInspectionMode = LocalInspectionMode.current
 
@@ -68,6 +71,10 @@ fun FavoriteItem(
         MmCard(
             onClick = onClick,
             modifier = modifier
+                .favoriteHeroContainer(
+                    cityKey = heroKey,
+                    shape = shapes.card,
+                )
                 .shadow(
                     elevation = spacing.extraSmall,
                     shape = shapes.card,
@@ -89,14 +96,19 @@ fun FavoriteItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                MmText.TitleLarge(
-                    text = city.cityName,
-                    color = colors.onSurface,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+                Box(
                     modifier = Modifier.weight(1f),
-                )
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    MmText.TitleLarge(
+                        text = city.cityName,
+                        color = colors.onSurface,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.favoriteHeroTitle(heroKey),
+                    )
+                }
 
                 IconButton(onClick = onDeleteClick) {
                     Icon(
@@ -124,7 +136,9 @@ fun FavoriteItem(
                         .build(),
                     contentDescription = stringResource(R.string.weather_icon_description),
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(spacing.extraLarge + spacing.medium),
+                    modifier = Modifier
+                        .favoriteHeroIcon(heroKey)
+                        .size(spacing.extraLarge + spacing.medium),
                 )
 
                 MmText.BodyMedium(
@@ -142,6 +156,7 @@ fun FavoriteItem(
                     color = colors.onSurface,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
+                    modifier = Modifier.favoriteHeroTemperature(heroKey),
                 )
             }
         }
