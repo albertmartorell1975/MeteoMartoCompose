@@ -6,7 +6,7 @@
 * **`id`:** `favorites-detail-hero-transition`
 * **`area`:** `ui-navigation-motion`
 * **`depends_on`:** `["favorites-nocturnal-shell-theme"]` *(accepted, PR #55 merged)*
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Bounded single-flow Jetpack Compose `SharedTransitionLayout` choreography spanning `NavigationShell`, `HomeNavGraph`, `NavTransitions`, `FndMotion`, `FavoritesScreen`/`FavoriteItem`, `FavoritesDetailScreen`, `ForecastSuccessBody`, and `MmWeatherInfo` with zero new dependencies, zero ViewModel/DB/API changes, and zero Roborazzi snapshot churn, but requiring careful `LookaheadScope`/z-order/backdrop timing and live API 37 emulator verification (day/night shells, predictive back, RTL, `200%` font scale, and Probes 4A/4B).
 * **Execution Model Guidance (Stages 2–5):** With 3-Block checkpoints configured (`require_review_after: ["planner", "implementer"]`), **`workflow-implementer`** can run on `Medium` (or `High`) while **`workflow-validator`** MUST run on **`High`** to audit Compose `SharedTransitionLayout`/`LookaheadScope` stability, `72/72` Roborazzi preservation, and live API 37 visual/motion + Process Death verification.
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -151,12 +151,12 @@ No persistence changes required.
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `compose-modifier-and-layout-style`, and `compose-navigation-architecture`. Do NOT modify `libs.versions.toml`, `app/build.gradle.kts`, `MmNavigation.kt`, `TopAppBarCustom.kt`, or ViewModels.
-- [ ] **Database / Models (`:data` / `:app` Room):** No changes required.
-- [ ] **Domain (`:domain`):** No changes required.
-- [ ] **UseCase (`:usecases`):** No changes required.
-- [ ] **Data (`:data`):** No changes required.
-- [ ] **UI / Presentation (`:app`):**
+- [x] **MANDATORY Pre-Check:** Consult `AGENTS.md`, `CONSTRAINTS.md`, `compose-modifier-and-layout-style`, and `compose-navigation-architecture`. Do NOT modify `libs.versions.toml`, `app/build.gradle.kts`, `MmNavigation.kt`, `TopAppBarCustom.kt`, or ViewModels.
+- [x] **Database / Models (`:data` / `:app` Room):** No changes required.
+- [x] **Domain (`:domain`):** No changes required.
+- [x] **UseCase (`:usecases`):** No changes required.
+- [x] **Data (`:data`):** No changes required.
+- [x] **UI / Presentation (`:app`):**
   1. **`FndMotion.kt`**: Add `HERO_BOUNDS_DURATION_MS = 420`, `HERO_FADE_ENTER_DURATION_MS = 360`, `HERO_FADE_ENTER_DELAY_MS = 60` (`60 + 360 == 420` so NavHost exit lifecycle aligns with `HeroBoundsSpec`), and `HERO_FADE_EXIT_DURATION_MS = 200` (each with a concise inline rationale comment), plus `HeroBoundsSpec = tween<Rect>(...)`, `HeroFadeEnterSpec`, and `HeroFadeExitSpec` using `FastOutSlowInEasing`.
   2. **`FavoriteHeroTransition.kt` (`ui/screens/favorites/`)**:
      - Define `internal val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }` and `internal val LocalNavAnimatedVisibilityScope = compositionLocalOf<AnimatedVisibilityScope?> { null }` (scoped with `@OptIn(ExperimentalSharedTransitionApi::class)`).
@@ -179,15 +179,15 @@ No persistence changes required.
   8. **`NavTransitions.kt`**: Add `internal fun heroContainerEnter(): EnterTransition = fadeIn(animationSpec = FndMotion.HeroFadeEnterSpec)` and `internal fun heroContainerExit(): ExitTransition = fadeOut(animationSpec = FndMotion.HeroFadeExitSpec)` (keeping all existing "Brisa i Boira" v2 functions untouched).
   9. **`Navigation.kt`**: Inside `MmNavigation { ... }`, wrap `NavHost` in `@OptIn(ExperimentalSharedTransitionApi::class) SharedTransitionLayout(modifier = Modifier.fillMaxSize())` and provide `CompositionLocalProvider(LocalSharedTransitionScope provides this)`.
   10. **`HomeNavGraph.kt`**: Provide `CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this)` around `FavoritesDetailScreen` (passing `heroCityKey = route.cityName`) and around `FavoritesScreen` (guarding `goToDetail` with `backStackEntry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)`). Update `dashboardEnterTransition()` / `dashboardExitTransition()` so `HIERARCHICAL_PUSH` and `HIERARCHICAL_POP` use `heroContainerEnter()` / `heroContainerExit()`, while `FADE_THROUGH` keeps `fadeThroughEnter()` / `fadeThroughExit()`.
-- [ ] **UI Design Assets & Folders:** None required (`docs/features/favorites-detail-hero-transition/ui/{screens,resources}` and `validator/` already exist).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **UI Design Assets & Folders:** None required (`docs/features/favorites-detail-hero-transition/ui/{screens,resources}` and `validator/` already exist).
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: Max `1–3` `@Test` per class and `0–6` `@Test` total across the feature (pure JVM only; zero `MockK`, zero `RobolectricTestRunner`, zero screen tests).
   - *Planned `*Test.kt` files*:
     - `:domain`, `:data`, `:usecases`: `0 tests` (no changes in these layers).
     - `app/src/test/java/com/martorell/albert/meteomartocompose/ui/screens/favorites/FavoriteHeroKeysTest.kt`:
       1. `` `normalize keyFor and uniqueCityKeys trim whitespace reject blanks produce distinct per-anchor keys and drop duplicate colliding keys` `` — verifies `FavoriteHeroKeys.normalize`, `keyFor` distinctness across cities & all 4 `FavoriteHeroAnchor` values, blank/null rejection, and duplicate trimmed-key exclusion so `SharedTransitionScope` cannot collide.
     - Existing `AppShellStateTest`, `FavoritesViewModelTest`, and `FavoritesDetailViewModelTest` remain untouched and must pass `100%`.
-- [ ] **Static Audit & Compiler Self-Verification:** Run:
+- [x] **Static Audit & Compiler Self-Verification:** Run:
   1. `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/favorites-detail-hero-transition` (zero blockers, zero unexplained timing warnings).
   2. `./gradlew assemblePreDebug testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21).
   3. `./gradlew :app:verifyRoborazziPreDebug --no-daemon` (`72/72` Design System snapshots green with zero snapshot churn).
@@ -195,14 +195,14 @@ No persistence changes required.
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `favorites-detail-hero-transition` scope (`WIP=1`), minimizes accepted complexity (zero new dependencies, zero `MmNavigation` / ViewModel churn, zero `@ExperimentalSharedTransitionApi` leaks in public signatures), and respects `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real `SharedTransitionLayout` behavior (no fake stubs).
-- [ ] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants (incl. Trigger #18 Process Death), KDoc accuracy/anti-bloat, Security (`android-intent-security`), and Compose Performance/Lookahead checks (`skipToLookaheadSize`, `zIndexInOverlay`, `remember(content.cities)` unique key calculation, zero allocations in draw) pass.
-- [ ] `@compiler` verification evidence is present and valid (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, and `:app:verifyRoborazziPreDebug` `72/72` green with zero snapshot diffs); pure JVM unit tests stay within the strict Test Budget (`1` new `@Test`, zero `MockK`, zero `RobolectricTestRunner`).
-- [ ] On an active API 37 emulator, Level 4 verifies:
+- [x] Implementation stays strictly within `favorites-detail-hero-transition` scope (`WIP=1`), minimizes accepted complexity (zero new dependencies, zero `MmNavigation` / ViewModel churn, zero `@ExperimentalSharedTransitionApi` leaks in public signatures), and respects `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (`Given/When/Then`) are satisfied with real `SharedTransitionLayout` behavior (no fake stubs).
+- [x] `static-audit.mjs` passes with zero blockers; Architecture/SOLID invariants (incl. Trigger #18 Process Death), KDoc accuracy/anti-bloat, Security (`android-intent-security`), and Compose Performance/Lookahead checks (`skipToLookaheadSize`, `zIndexInOverlay`, `remember(content.cities)` unique key calculation, zero allocations in draw) pass.
+- [x] `@compiler` verification evidence is present and valid (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, and `:app:verifyRoborazziPreDebug` `72/72` green with zero snapshot diffs); pure JVM unit tests stay within the strict Test Budget (`1` new `@Test`, zero `MockK`, zero `RobolectricTestRunner`).
+- [x] On an active API 37 emulator, Level 4 verifies:
   1. Forward & reverse Hero container transform in both daytime (`DayBaselinePalette`) and nocturnal (`NightPalette`) shells (smooth morph, zero white flash, zero TopAppBar overlap, clean system-bar polarity sync).
   2. Predictive back swipe (completed + canceled) and `TopAppBarCustom` Back button.
   3. Non-hero transitions (`CityForecast ↔ Favorites` fade-through) preserved.
   4. RTL (`ar` / Force RTL) and `200%` font scale legibility with zero text clipping.
   5. Mandatory Probes 4A (Activity recreation) & 4B (OS LMK Process Death `PID_AFTER != PID_BEFORE`) on `FavoritesDetailScreen` followed by Back to `FavoritesScreen`, and on `FavoritesScreen` (including pending delete dialog).
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/favorites-detail-hero-transition/validator/validation-report.md`.
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/favorites-detail-hero-transition/validator/validation-report.md`.
