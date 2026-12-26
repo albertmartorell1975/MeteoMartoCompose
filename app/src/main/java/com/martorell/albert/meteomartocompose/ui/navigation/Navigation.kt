@@ -1,6 +1,8 @@
 package com.martorell.albert.meteomartocompose.ui.navigation
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,6 +18,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -45,6 +48,7 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMa
 import com.martorell.albert.meteomartocompose.ui.navigation.shared.TopAppBarCustom
 import com.martorell.albert.meteomartocompose.ui.screens.city.CityWeatherViewModel
 import com.martorell.albert.meteomartocompose.ui.screens.favorites.FavoritesDetailViewModel
+import com.martorell.albert.meteomartocompose.ui.screens.favorites.LocalSharedTransitionScope
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -82,7 +86,7 @@ fun Navigation(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
 @Composable
 private fun NavigationShell(
     appState: AppState,
@@ -267,24 +271,28 @@ private fun NavigationShell(
                     )
                 },
             ) {
-                NavHost(
-                    navController = appState.navController,
-                    startDestination = startDestination,
-                    modifier = Modifier.fillMaxSize(),
-                    enterTransition = { fadeThroughEnter() },
-                    exitTransition = { fadeThroughExit() },
-                    popEnterTransition = { fadeThroughEnter() },
-                    popExitTransition = { fadeThroughExit() },
-                ) {
-                    authSubGraph(
-                        appState = appState,
-                    )
+                SharedTransitionLayout(modifier = Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+                        NavHost(
+                            navController = appState.navController,
+                            startDestination = startDestination,
+                            modifier = Modifier.fillMaxSize(),
+                            enterTransition = { fadeThroughEnter() },
+                            exitTransition = { fadeThroughExit() },
+                            popEnterTransition = { fadeThroughEnter() },
+                            popExitTransition = { fadeThroughExit() },
+                        ) {
+                            authSubGraph(
+                                appState = appState,
+                            )
 
-                    dashboardGraph(
-                        appState = appState,
-                        nestedScrollConnection = scrollBehavior.nestedScrollConnection,
-                        isTopBarCollapsed = isTopBarCollapsed,
-                    )
+                            dashboardGraph(
+                                appState = appState,
+                                nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                                isTopBarCollapsed = isTopBarCollapsed,
+                            )
+                        }
+                    }
                 }
             }
 

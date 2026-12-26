@@ -11,8 +11,8 @@ import kotlin.math.roundToInt
 
 /**
  * Centralized navigation transitions backed by [FndMotion] "Brisa i Boira" v2 tokens, providing
- * rising/settling mist fade-through for peer/root switches and RTL-aware `FastOutSlowIn` horizontal
- * shared-axis glides for push/pop flows.
+ * rising/settling mist fade-through for peer/root switches, RTL-aware `FastOutSlowIn` horizontal
+ * shared-axis glides for auth flows, and synchronized crossfades for hero container transforms.
  */
 internal fun AnimatedContentTransitionScope<NavBackStackEntry>.fadeThroughEnter(): EnterTransition =
     fadeIn(animationSpec = FndMotion.FadeThroughEnterSpec) +
@@ -69,3 +69,9 @@ internal fun AnimatedContentTransitionScope<NavBackStackEntry>.popSlideExit(): E
             (fullWidth * FndMotion.NAVIGATION_SLIDE_FRACTION).roundToInt()
         },
     ) + fadeOut(animationSpec = FndMotion.SlideFadeExitSpec)
+
+internal fun heroContainerEnter(): EnterTransition =
+    fadeIn(animationSpec = FndMotion.HeroFadeEnterSpec)
+
+internal fun heroContainerExit(): ExitTransition =
+    fadeOut(animationSpec = FndMotion.HeroFadeExitSpec)

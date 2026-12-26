@@ -32,6 +32,9 @@ internal fun ForecastSuccessBody(
     titleFontWeight: FontWeight = FontWeight.Normal,
     showBottomFabClearance: Boolean = false,
     isTopBarCollapsed: () -> Boolean = { false },
+    titleModifier: Modifier = Modifier,
+    iconModifier: Modifier = Modifier,
+    temperatureModifier: Modifier = Modifier,
     actionButton: (@Composable () -> Unit)? = null,
 ) {
     val scrollState = rememberScrollState()
@@ -69,6 +72,9 @@ internal fun ForecastSuccessBody(
                 forecast = forecast,
                 titleFontWeight = titleFontWeight,
                 modifier = Modifier.fillMaxWidth(),
+                titleModifier = titleModifier,
+                iconModifier = iconModifier,
+                temperatureModifier = temperatureModifier,
             )
 
             if (actionButton != null) {

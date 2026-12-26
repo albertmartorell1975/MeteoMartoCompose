@@ -47,12 +47,18 @@ import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
  * @param forecast Formatted, unit-free forecast model providing display metrics, icon URL, and alert state.
  * @param modifier Modifier applied to the root vertical layout.
  * @param titleFontWeight Font weight override applied to the city display heading.
+ * @param titleModifier Modifier applied first to the city display heading.
+ * @param iconModifier Modifier applied first to the weather condition icon.
+ * @param temperatureModifier Modifier applied first to the current temperature label.
  */
 @Composable
 fun MmWeatherInfo(
     forecast: CityForecastUiModel,
     modifier: Modifier = Modifier,
     titleFontWeight: FontWeight = FontWeight.Normal,
+    titleModifier: Modifier = Modifier,
+    iconModifier: Modifier = Modifier,
+    temperatureModifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier,
@@ -62,6 +68,7 @@ fun MmWeatherInfo(
             text = forecast.cityName,
             textAlign = TextAlign.Center,
             fontWeight = titleFontWeight,
+            modifier = titleModifier,
         )
 
         Spacer(Modifier.height(MeteoMartoTheme.spacing.medium))
@@ -69,7 +76,7 @@ fun MmWeatherInfo(
         val isInspectionMode = LocalInspectionMode.current
         val isDarkPalette = !MeteoMartoTheme.colors.isLight
         val haloColor = MeteoMartoTheme.colors.onSurface
-        val iconModifier = Modifier
+        val resolvedIconModifier = iconModifier
             .size(MeteoMartoTheme.dimensions.weatherIconSize)
             .then(
                 if (isDarkPalette) {
@@ -101,7 +108,7 @@ fun MmWeatherInfo(
                 .crossfade(enable = !isInspectionMode)
                 .build(),
             contentDescription = stringResource(R.string.weather_icon_description),
-            modifier = iconModifier,
+            modifier = resolvedIconModifier,
             contentScale = ContentScale.Crop,
         )
 
@@ -128,6 +135,7 @@ fun MmWeatherInfo(
                         forecast.temperature,
                     ),
                     textAlign = TextAlign.Center,
+                    modifier = temperatureModifier,
                 )
                 if (forecast.isHighTempAlertActive) {
                     Spacer(Modifier.width(MeteoMartoTheme.spacing.small))

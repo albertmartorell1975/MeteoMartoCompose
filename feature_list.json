@@ -478,13 +478,13 @@
     "depends_on": [
       "favorites-nocturnal-shell-theme"
     ],
-    "status": "not_started",
+    "status": "accepted",
     "require_review_after": [
       "planner",
       "implementer"
     ],
-    "complexity": null,
-    "pr": null,
-    "last_verified_sha": null
+    "complexity": "medium",
+    "pr": 58,
+    "last_verified_sha": "e41e8ca"
   }
 ]

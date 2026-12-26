@@ -36,13 +36,14 @@ import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
 /**
  * Stateful entry point for the Favorite City Detail screen.
- * Collects [FavoritesDetailViewModel.state] lifecycle-aware, wires optional top-bar nested scrolling, and triggers passive startup via [LaunchedEffect].
+ * Collects [FavoritesDetailViewModel.state] lifecycle-aware, wires optional top-bar nested scrolling and shared-element hero anchoring via `heroCityKey`, and triggers passive startup via [LaunchedEffect].
  */
 @Composable
 fun FavoritesDetailScreen(
     modifier: Modifier = Modifier,
     nestedScrollConnection: NestedScrollConnection? = null,
     isTopBarCollapsed: () -> Boolean = { false },
+    heroCityKey: String? = null,
     viewModel: FavoritesDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.state.collectAsStateWithLifecycle()
@@ -60,13 +61,15 @@ fun FavoritesDetailScreen(
         drawOwnBackdrop = false,
         showLoadingOverlay = false,
         isTopBarCollapsed = isTopBarCollapsed,
+        heroCityKey = heroCityKey,
     )
 }
 
 /**
  * Stateless UI content for the Favorite City Detail screen, wrapped in `MeteoMartoTheme(palette = state.palette)`.
  * Renders the shared atmospheric forecast detail layout and neutral `DayBaselinePalette` error retry,
- * drawing its own backdrop and loading scrim when `drawOwnBackdrop` and `showLoadingOverlay` are enabled outside the shared navigation shell.
+ * drawing its own backdrop and loading scrim when `drawOwnBackdrop` and `showLoadingOverlay` are enabled outside the shared navigation shell,
+ * and attaching shared-element hero anchors when `heroCityKey` is provided.
  */
 @Composable
 fun FavoritesDetailContent(
@@ -76,10 +79,16 @@ fun FavoritesDetailContent(
     drawOwnBackdrop: Boolean = true,
     showLoadingOverlay: Boolean = true,
     isTopBarCollapsed: () -> Boolean = { false },
+    heroCityKey: String? = null,
 ) {
     MeteoMartoTheme(palette = state.palette) {
         MmScaffold(
-            modifier = modifier.fillMaxSize(),
+            modifier = modifier
+                .fillMaxSize()
+                .favoriteHeroContainer(
+                    cityKey = heroCityKey,
+                    shape = MeteoMartoTheme.shapes.card,
+                ),
             containerColor = if (drawOwnBackdrop) {
                 MeteoMartoTheme.colors.background
             } else {
@@ -111,8 +120,13 @@ fun FavoritesDetailContent(
                             forecast = content.forecast,
                             isOffline = state.isOffline,
                             titleFontWeight = FontWeight.Bold,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .favoriteHeroContentSkipLookahead(),
                             isTopBarCollapsed = isTopBarCollapsed,
+                            titleModifier = Modifier.favoriteHeroTitle(heroCityKey),
+                            iconModifier = Modifier.favoriteHeroIcon(heroCityKey),
+                            temperatureModifier = Modifier.favoriteHeroTemperature(heroCityKey),
                         )
                     }
                 }
