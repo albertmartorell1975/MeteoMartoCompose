@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.IntOffset
 
@@ -30,6 +31,10 @@ object FndMotion {
     private const val SLIDE_FADE_EXIT_DURATION_MS = 300 // Exiting screen softens slightly faster than incoming.
     private const val SURFACE_COLOR_DURATION_MS = 480 // Smooth dusk/dawn palette wash on shell background.
     private const val SURFACE_FADE_DURATION_MS = 340 // Unhurried fade for backdrop, loading scrim, and alert modal.
+    private const val HERO_BOUNDS_DURATION_MS = 420 // Calm shared-element container morph synchronized with NavHost fade lifecycle.
+    private const val HERO_FADE_ENTER_DURATION_MS = 360 // Staggered enter fade completes with HeroBoundsSpec (60 + 360 == 420ms).
+    private const val HERO_FADE_ENTER_DELAY_MS = 60 // Brief stagger prevents heavy overlap before incoming content arrives.
+    private const val HERO_FADE_EXIT_DURATION_MS = 200 // Quick fade clears outgoing non-shared details during container morph.
 
     val SpringExpressiveInt = spring<Int>(
         dampingRatio = SPRING_DAMPING,
@@ -80,6 +85,22 @@ object FndMotion {
 
     val SurfaceFadeSpec = tween<Float>(
         durationMillis = SURFACE_FADE_DURATION_MS,
+        easing = FastOutSlowInEasing,
+    )
+
+    val HeroBoundsSpec = tween<Rect>(
+        durationMillis = HERO_BOUNDS_DURATION_MS,
+        easing = FastOutSlowInEasing,
+    )
+
+    val HeroFadeEnterSpec = tween<Float>(
+        durationMillis = HERO_FADE_ENTER_DURATION_MS,
+        delayMillis = HERO_FADE_ENTER_DELAY_MS,
+        easing = FastOutSlowInEasing,
+    )
+
+    val HeroFadeExitSpec = tween<Float>(
+        durationMillis = HERO_FADE_EXIT_DURATION_MS,
         easing = FastOutSlowInEasing,
     )
 
