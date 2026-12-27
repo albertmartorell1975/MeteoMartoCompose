@@ -5,15 +5,15 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `4fff123`; active branch: `feature/city-startup-cache-first-loading`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `city-startup-cache-first-loading` (`in_progress` — Stage 2 Implementer in `.worktrees/impl-city-startup-cache-first-loading`)
+- Active / next ready feature: `city-startup-cache-first-loading` (`passing` — paused at `"implementer"` checkpoint @ `af9fe06`)
 - Open PRs / blockers: None (PR #58 `favorites-detail-hero-transition` merged into `feature/MM-02-design-system` @ `4fff123`)
-- Last verified: `2026-12-26 @ 4fff123`
+- Last verified: `2026-12-27 @ af9fe06 (unit/lint/roborazzi; Level 4 pending)`
 
 ## Active Handoff
 
-- Goal: Implement `city-startup-cache-first-loading` per `docs/features/city-startup-cache-first-loading/spec.md` (`2f186e4`).
-- In-flight notes / pending decisions: Option A (`isRefreshing` + top `LinearProgressIndicator`), active Favorite FAB, `onLogOutClicked()` job cancellation, 200 ms Splash exit fade-out, zero `values-night`/`isSystemInDarkTheme`.
-- Next step: Complete Stage 2 Implementer -> pause at `"implementer"` checkpoint (`require_review_after: ["planner", "implementer"]`) before Stage 3 Validator.
+- Goal: Review Stage 2 implementation (`af9fe06` in `.worktrees/impl-city-startup-cache-first-loading`) before Stage 3 Validator (Phase 3A `bug-hunt` + Phase 3B `qa-verify`).
+- In-flight notes / pending decisions: `5` files (`+486/-33`), `static-audit` PASS (`0` blockers, `4` benign warnings), `133/133` unit tests, `0` new lint warnings, `72/72` Roborazzi passing (`0` PNG diffs).
+- Next step: Approve `"implementer"` checkpoint (`require_review_after: ["planner", "implementer"]`) and switch to / keep `High` model for Stage 3 Validator.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
