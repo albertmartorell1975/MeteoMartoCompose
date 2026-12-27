@@ -463,7 +463,7 @@
     "depends_on": [
       "favorites-nocturnal-shell-theme"
     ],
-    "status": "accepted",
+    "status": "in_progress",
     "require_review_after": [
       "planner",
       "implementer"
