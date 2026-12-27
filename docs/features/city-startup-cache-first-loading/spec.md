@@ -6,7 +6,7 @@
 * **`id`:** `city-startup-cache-first-loading`
 * **`area`:** `city-weather-startup`
 * **`depends_on`:** `["favorites-nocturnal-shell-theme"]`
-* **`status`:** `not_started`
+* **`status`:** `accepted`
 * **`complexity`:** `medium` — Bounded presentation/startup slice across `CityWeatherViewModel`, `CityWeatherScreen`, and `MainActivity` with concurrency/lifecycle invariants (cache-first SWR vs. blocking refresh, active FAB + deterministic logout cancellation during background refresh, deferred `ExtremeAlert`, permissions/GPS/offline guards, `KEY_IS_NIGHT` Process Death restoration, and smooth Splash exit fade-out) plus API 37 live verification, with zero `:domain`/`:data`/`:usecases`, Room schema, `AppShellState`/`Navigation`, `values-night`, or Design System/Roborazzi changes.
 * **Execution Model Guidance (Stages 2–5):** This feature uses 3-Block mode (`require_review_after: ["planner", "implementer"]`). Safe to run `workflow-implementer` (Stage 2) on `Medium` or `High`, then switch to / keep **`High`** before approving `workflow-validator` (Stage 3) to audit concurrency guards, logout cancellation, `ExtremeAlert` deferral, and live API 37 cold-start + Probes 4A/4B behavior.
 * **`module_topology`:** `Layer-Based (:domain, :usecases, :data, :app)`
@@ -148,9 +148,9 @@ No persistence changes required (reuses existing Room `CityDao.getAll()` `Flow` 
 
 ## 6. Actionable Implementation Checklist (For `workflow-implementer`)
 
-- [ ] **MANDATORY Pre-Check:** Read `AGENTS.md`, `CONSTRAINTS.md`, and `DESIGN.md`. Keep `WIP=1` strictly within `city-startup-cache-first-loading`: do NOT modify `:domain`, `:data`, `:usecases`, `ui/designsystem/**`, `AppShellState.kt`, `Navigation.kt`, `values-night/`, `strings.xml`, or `app/src/test/snapshots/**`.
-- [ ] **Database / Domain / Data / UseCase:** `N/A` — zero changes required.
-- [ ] **UI / Presentation — `CityWeatherViewModel.kt` (`:app`):**
+- [x] **MANDATORY Pre-Check:** Read `AGENTS.md`, `CONSTRAINTS.md`, and `DESIGN.md`. Keep `WIP=1` strictly within `city-startup-cache-first-loading`: do NOT modify `:domain`, `:data`, `:usecases`, `ui/designsystem/**`, `AppShellState.kt`, `Navigation.kt`, `values-night/`, `strings.xml`, or `app/src/test/snapshots/**`.
+- [x] **Database / Domain / Data / UseCase:** `N/A` — zero changes required.
+- [x] **UI / Presentation — `CityWeatherViewModel.kt` (`:app`):**
   - Add `val isRefreshing: Boolean = false` to `CityWeatherViewModel.UiState`.
   - Update `UiState.palette` getter:
     - `CityContent.Success` -> `content.forecast.palette`
@@ -169,14 +169,14 @@ No persistence changes required (reuses existing Room `CityDao.getAll()` `Flow` 
   - Update `onFavoriteClicked()` guard to `if (favoriteToggleJob?.isActive == true || (loadJob?.isActive == true && !_state.value.isRefreshing)) return` so favorite toggling remains active during non-blocking SWR startup while staying ignored during blocking `onRefresh()`.
   - Update `onLogOutClicked()` to explicitly cancel `loadJob` and `monitoringJob` (setting both to `null`), call `clearCurrentCityObservation()`, remove `KEY_LOGOUT_DIALOG_VISIBLE`, reset `_state` (`content = CityContent.Initial, isLoading = false, isRefreshing = false, showFab = false, isLogoutDialogVisible = false, isHighTempAlertActive = false, isOffline = false, persistedIsNight = false`), and then invoke `cityWeatherInteractors.logOutUseCase()`.
   - Update concise KDoc on `CityWeatherViewModel`, `UiState`, and `onStart()`.
-- [ ] **UI / Presentation — `CityWeatherScreen.kt` (`:app`):**
+- [x] **UI / Presentation — `CityWeatherScreen.kt` (`:app`):**
   - Inside `CityWeatherContent` -> `CityContent.Success`:
     - Disable `MmPrimaryButton` ("Update forecast") with `enabled = !state.isLoading && !state.isRefreshing`.
     - Overlay `AnimatedVisibility(visible = state.isRefreshing, enter = fadeIn(FndMotion.SurfaceFadeSpec), exit = fadeOut(FndMotion.SurfaceFadeSpec), modifier = Modifier.align(Alignment.TopCenter).fillMaxWidth(), label = REFRESH_INDICATOR_LABEL)` hosting Material 3 `LinearProgressIndicator` (`color = MeteoMartoTheme.colors.primary`, `trackColor = MeteoMartoTheme.colors.surfaceContainerHigh`, `semantics { contentDescription = stringResource(R.string.loading_content_description) }`).
   - Add private `@MmPreview` `CityWeatherNightRefreshingPreview` demonstrating cached `NightPalette` with `isRefreshing = true`.
-- [ ] **Splash Exit Fade-Out — `MainActivity.kt` (`:app`):**
+- [x] **Splash Exit Fade-Out — `MainActivity.kt` (`:app`):**
   - Register `splashScreen.setOnExitAnimationListener { splashScreenView -> ... }` using `ObjectAnimator.ofFloat(splashScreenView.view, View.ALPHA, 1f, 0f)` with `duration = SPLASH_EXIT_FADE_DURATION_MS` (`200L`), `interpolator = AccelerateInterpolator()`, and an `AnimatorListenerAdapter` guarding single-fire `splashScreenView.remove()` on both `onAnimationEnd` and `onAnimationCancel` (never capturing `MainActivity` or skipping `remove()` when animations are disabled).
-- [ ] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
+- [x] **Testing & Integration (Pragmatic High-Value Testing & Closed Test Plan):**
   - *Budget*: **3 new `@Test` methods total** (within `0–6` feature budget and `1–3` per-class cap; pure JVM with Manual Fakes & `MainDispatcherRule`, zero MockK, zero Robolectric UI tests).
   - *Planned `*Test.kt` files*:
     1. `CityWeatherStartupCacheTest.kt` (**create**, 3 `@Test` methods):
@@ -184,7 +184,7 @@ No persistence changes required (reuses existing Room `CityDao.getAll()` `Flow` 
        - `` `onStart with empty cache shows blocking loading overlay and mid-refresh logout cancels in-flight jobs cleanly` `` — covers empty-DB cold start (`isLoading == true`, `isRefreshing == false`, `CityContent.Initial` -> `Success`) AND verifying `onLogOutClicked()` during an active `isRefreshing` startup cancels the in-flight refresh and leaves clean logged-out `Initial` state without post-logout overwrites.
        - `` `onStart cached startup falls back to offline staleness on timeout and clears cache on non-connectivity error` `` — covers cache-seeded `Timeout` -> `isOffline == true` + `isRefreshing == false`, and `Unauthorized` -> `CityContent.Error` + `DayBaselinePalette` + `showFab == false` + `isNight == false`.
     2. `CityWeatherViewModelTest.kt` (**modify**, 0 new `@Test` methods): update test #1's cached `onStart()` mid-flight assertions (`isRefreshing == true`, `isLoading == false`, cached `Success`) and test #3's `recreatedNightAlert.state.value.palette` assertion (`NightPalette`).
-- [ ] **Static Audit & Compiler Self-Verification (JDK 21):**
+- [x] **Static Audit & Compiler Self-Verification (JDK 21):**
   - Run `node .agents/skills/workflow-validator/scripts/static-audit.mjs --base feature/city-startup-cache-first-loading` (zero blockers).
   - Run `./gradlew assemblePreDebug --no-daemon`.
   - Run `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (all unit tests green, `0` lint warnings).
@@ -193,9 +193,9 @@ No persistence changes required (reuses existing Room `CityDao.getAll()` `Flow` 
 
 ## 7. Validator Checklist (For `workflow-validator`)
 
-- [ ] Implementation stays strictly within `city-startup-cache-first-loading` scope (`WIP=1`), minimizes accepted complexity (anti-slop), leaves `:domain`/`:data`/`:usecases`, `AppShellState.kt`, `Navigation.kt`, `values-night/`, and `ui/designsystem/**` untouched, and respects `CONSTRAINTS.md`.
-- [ ] All Acceptance Scenarios (Scenarios 1–6) are satisfied with real behavior: cache-first SWR startup on cached DB (Option A `LinearProgressIndicator`, active Favorite FAB), blocking `MmLoadingOverlay` on empty DB & manual `onRefresh()`, deferred `ExtremeAlert` until fresh load, deterministic `onLogOutClicked()` cancellation during `isRefreshing`, permissions/GPS/offline/non-connectivity error guards, `KEY_IS_NIGHT` `SavedStateHandle` `NightPalette` continuity, and 200 ms Splash exit fade-out in `MainActivity.kt`.
-- [ ] `static-audit.mjs` passes with zero blockers; Passive Initialization Mandate, main-safe Room call (zero redundant `withContext(Dispatchers.IO)`), `CancellationException` rethrow, concise KDoc, and `android-intent-security` checks pass.
-- [ ] `@compiler` verification evidence (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, `verifyRoborazziPreDebug`) passes on JDK 21 with `72/72` unchanged Roborazzi snapshots and strict Test Budget adherence (3 new `@Test` methods total, pure JVM Manual Fakes).
-- [ ] On an active API 37 emulator, verify Level 4 live cold starts (nighttime with cached Room city -> smooth splash fade-out, zero 2.5s white flash, subtle top progress bar, active FAB; daytime; manual "Update forecast" -> full-screen overlay) plus Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) on `CityWeatherScreen` (night cached state & Logout dialog) and `FavoritesScreen`/`FavoritesDetailScreen`, or record Level 4 as `SKIPPED (headless)`.
-- [ ] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/city-startup-cache-first-loading/validator/validation-report.md`.
+- [x] Implementation stays strictly within `city-startup-cache-first-loading` scope (`WIP=1`), minimizes accepted complexity (anti-slop), leaves `:domain`/`:data`/`:usecases`, `AppShellState.kt`, `Navigation.kt`, `values-night/`, and `ui/designsystem/**` untouched, and respects `CONSTRAINTS.md`.
+- [x] All Acceptance Scenarios (Scenarios 1–6) are satisfied with real behavior: cache-first SWR startup on cached DB (Option A `LinearProgressIndicator`, active Favorite FAB), blocking `MmLoadingOverlay` on empty DB & manual `onRefresh()`, deferred `ExtremeAlert` until fresh load, deterministic `onLogOutClicked()` cancellation during `isRefreshing`, permissions/GPS/offline/non-connectivity error guards, `KEY_IS_NIGHT` `SavedStateHandle` `NightPalette` continuity, and 200 ms Splash exit fade-out in `MainActivity.kt`.
+- [x] `static-audit.mjs` passes with zero blockers; Passive Initialization Mandate, main-safe Room call (zero redundant `withContext(Dispatchers.IO)`), `CancellationException` rethrow, concise KDoc, and `android-intent-security` checks pass.
+- [x] `@compiler` verification evidence (`assemblePreDebug`, `testPreDebugUnitTest`, `lintPreDebug`, `verifyRoborazziPreDebug`) passes on JDK 21 with `72/72` unchanged Roborazzi snapshots and strict Test Budget adherence (3 new `@Test` methods total, pure JVM Manual Fakes).
+- [x] On an active API 37 emulator, verify Level 4 live cold starts (nighttime with cached Room city -> smooth splash fade-out, zero 2.5s white flash, subtle top progress bar, active FAB; daytime; manual "Update forecast" -> full-screen overlay) plus Probes 4A & 4B (`PID_AFTER != PID_BEFORE`) on `CityWeatherScreen` (night cached state & Logout dialog) and `FavoritesScreen`/`FavoritesDetailScreen`, or record Level 4 as `SKIPPED (headless)`.
+- [x] Structured validation report with SHA-tied verification table returned to `workflow-orchestrator` for persistence at `docs/features/city-startup-cache-first-loading/validator/validation-report.md`.

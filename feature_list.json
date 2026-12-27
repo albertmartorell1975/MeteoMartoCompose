@@ -463,14 +463,14 @@
     "depends_on": [
       "favorites-nocturnal-shell-theme"
     ],
-    "status": "passing",
+    "status": "accepted",
     "require_review_after": [
       "planner",
       "implementer"
     ],
     "complexity": "medium",
     "pr": null,
-    "last_verified_sha": null
+    "last_verified_sha": "b829edb"
   },
   {
     "id": "favorites-detail-hero-transition",
