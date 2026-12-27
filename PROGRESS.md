@@ -5,15 +5,15 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `4fff123`; active branch: `feature/city-startup-cache-first-loading`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `city-startup-cache-first-loading` (`not_started`, paused at `"planner"` checkpoint awaiting `spec.md` approval)
+- Active / next ready feature: `city-startup-cache-first-loading` (`in_progress` — Stage 2 Implementer in `.worktrees/impl-city-startup-cache-first-loading`)
 - Open PRs / blockers: None (PR #58 `favorites-detail-hero-transition` merged into `feature/MM-02-design-system` @ `4fff123`)
 - Last verified: `2026-12-26 @ 4fff123`
 
 ## Active Handoff
 
-- Goal: `spec.md` finalized and approved (Option A non-blocking `LinearProgressIndicator`, active Favorite FAB, `onLogOutClicked()` job cancellation, 200 ms Splash exit fade-out, zero `values-night`/`isSystemInDarkTheme`); paused for chat model switch before Stage 2 (`workflow-implementer`).
-- In-flight notes / pending decisions: `complexity: "medium"`, `UI Involved: yes`, 3 production files (`CityWeatherViewModel.kt`, `CityWeatherScreen.kt`, `MainActivity.kt`), 3 new pure JVM `@Test` methods, `72/72` Roborazzi preserved.
-- Next step: Developer switches model and signals resume -> commit spec (done), create `.worktrees/impl-city-startup-cache-first-loading`, and launch `workflow-implementer`.
+- Goal: Implement `city-startup-cache-first-loading` per `docs/features/city-startup-cache-first-loading/spec.md` (`2f186e4`).
+- In-flight notes / pending decisions: Option A (`isRefreshing` + top `LinearProgressIndicator`), active Favorite FAB, `onLogOutClicked()` job cancellation, 200 ms Splash exit fade-out, zero `values-night`/`isSystemInDarkTheme`.
+- Next step: Complete Stage 2 Implementer -> pause at `"implementer"` checkpoint (`require_review_after: ["planner", "implementer"]`) before Stage 3 Validator.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
