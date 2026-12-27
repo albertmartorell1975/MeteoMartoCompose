@@ -5,15 +5,15 @@
 - Repository root: `.` (base: `feature/MM-02-design-system` @ `4fff123`; active branch: `feature/city-startup-cache-first-loading` @ `b829edb`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: `city-startup-cache-first-loading` (`in_progress` — PR #59 `review-fix` Round #1)
+- Active / next ready feature: `city-startup-cache-first-loading` (`passing` — PR #59 Round #1 paused at `"implementer"` checkpoint @ `ee73ad2`)
 - Open PRs / blockers: PR #59 (`city-startup-cache-first-loading` -> `feature/MM-02-design-system`) open, addressing CodeRabbit Round #1 (`observeCurrentCity()` during `isRefreshing`)
 - Last verified: `2026-12-27 @ b829edb`
 
 ## Active Handoff
 
-- Goal: Apply PR #59 `review-fix` Round #1 (`observeCurrentCity()` after cache seeding) in `.worktrees/impl-city-startup-cache-first-loading`, then pause at `"implementer"` checkpoint before validation.
-- In-flight notes / pending decisions: Finding #1 (`CityWeatherViewModel.kt:529`) accepted for fix; Finding #2 (multi-account Room scoping) deferred as out-of-scope architecture change.
-- Next step: `workflow-implementer` Round #1 -> pause at `status: "passing"` for model switch -> `workflow-validator` -> push Round #1 delta.
+- Goal: Review PR #59 Round #1 fix (`ee73ad2` in `.worktrees/impl-city-startup-cache-first-loading`) before Stage 3 Validator (Fast Path eligible: Phase 3A `bug-hunt` + Phase 3B `qa-verify`).
+- In-flight notes / pending decisions: `2` files (`+11`), `0` new `@Test` methods, `static-audit` PASS (`0` blockers, `0` warnings), `testPreDebugUnitTest lintPreDebug` PASS.
+- Next step: Developer switches model & approves `"implementer"` checkpoint -> launch `workflow-validator`.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 
