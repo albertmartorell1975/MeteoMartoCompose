@@ -17,6 +17,7 @@ import com.martorell.albert.meteomartocompose.testutil.fakes.FakeRemoteConfigRep
 import com.martorell.albert.meteomartocompose.testutil.fakes.FakeSystemService
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
 import com.martorell.albert.meteomartocompose.ui.mappers.CityForecastUiMapper
 import com.martorell.albert.meteomartocompose.usecases.cityweather.CheckLocationPermissionsUseCase
@@ -120,7 +121,12 @@ class CityWeatherViewModelTest {
             cityWeatherRepository.onLoadCurrentWeather = { _, _ -> initialLoadGate.await() }
 
             viewModel.onStart()
-            assertTrue(viewModel.state.value.isLoading)
+            assertFalse(viewModel.state.value.isLoading)
+            assertTrue(viewModel.state.value.isRefreshing)
+            val cachedMidFlight = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
+            assertEquals("Barcelona", cachedMidFlight.forecast.cityName)
+            assertEquals(formatDefault(25.0), cachedMidFlight.forecast.temperature)
+            assertEquals(SunnyPalette, cachedMidFlight.forecast.palette)
             assertEquals(1, locationRepository.loadCurrentLocationCallCount)
             assertEquals(listOf("41.38" to "2.17"), cityWeatherRepository.loadCurrentWeatherCalls)
 
@@ -134,6 +140,7 @@ class CityWeatherViewModelTest {
 
             val loadedContent = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
             assertFalse(viewModel.state.value.isLoading)
+            assertFalse(viewModel.state.value.isRefreshing)
             assertEquals("Barcelona", loadedContent.forecast.cityName)
             assertEquals(formatDefault(25.0), loadedContent.forecast.temperature)
             assertEquals(SunnyPalette, loadedContent.forecast.palette)
@@ -386,7 +393,7 @@ class CityWeatherViewModelTest {
 
                 val recreatedNightAlert = createViewModel(savedStateHandle)
                 assertEquals(CityWeatherViewModel.CityContent.Initial, recreatedNightAlert.state.value.content)
-                assertEquals(DayBaselinePalette, recreatedNightAlert.state.value.palette)
+                assertEquals(NightPalette, recreatedNightAlert.state.value.palette)
                 assertTrue(recreatedNightAlert.state.value.isNight)
 
                 viewModel.onHighTempAlertDelivered(event.cityName)
@@ -443,6 +450,8 @@ class CityWeatherViewModelTest {
                     ),
                 ),
             )
+            assertFalse(createViewModel(savedStateHandle).state.value.isNight)
+            viewModel.onStart()
             assertTrue(createViewModel(savedStateHandle).state.value.isNight)
             permissionRepository.gpsEnabled = false
             viewModel.onRefresh()
