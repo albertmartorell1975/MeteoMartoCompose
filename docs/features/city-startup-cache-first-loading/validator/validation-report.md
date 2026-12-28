@@ -93,3 +93,37 @@ None.
 | `CityWeatherScreen` with Logout Confirmation Dialog open (`KEY_LOGOUT_DIALOG_VISIBLE`) | `PASS` | `PASS` | `0` crashes, `0` new ANRs; `PID 18054 -> 18054` (4A) and `PID 18054 -> killed=true -> 18401` (4B); `UI_AFTER` preserved exact dialog hierarchy (`"Tanca la sessió"`, `"Segur que vols tancar la sessió?"`, `"Cancel·la"`, `"Continua"`). |
 | `FavoritesScreen` (`DashboardScreens.Favorites` — structural backstack & nocturnal shell continuity canary) | `PASS` | `PASS` | `0` crashes, `0` new ANRs; `PID 18401 -> 18401` (4A) and `PID 18401 -> killed=true -> 18718` (4B); `UI_AFTER` restored `"Ciutats Favorites"` with `"Tokyo"` (`6,1°C`) and `"Horinouchi"` (`1,5°C`). |
 | `FavoritesDetailScreen` (`DashboardScreens.CityForecast(cityName = "Tokyo")` — structural backstack & `SavedStateHandle("cityName")` canary) | `PASS` | `PASS` | `0` crashes, `0` new ANRs; `PID 18718 -> 18718` (4A) and `PID 18718 -> killed=true -> 19030` (4B); `UI_AFTER` restored `"Tokyo"`, `"Temps de la ciutat"`, `"pluja intensa"`, `"Temperatura: 6,1°C"`, `"Pluja última hora: 5,6 mm"`, and `"Enrere"`. |
+
+---
+
+# PR Review Round #1 Validation Addendum (PR #59 · Fast Path)
+
+> 🟢 **Validator**: `[VALIDATOR · workflow-validator]`
+> **Verdict**: `accept`
+> **Reviewed SHA**: `ee73ad2` (`ee73ad25284c16fcf053c0165e95e14ce05a9000`)
+> **Published Code SHA**: `cae4164` *(code-tree parity verified against `ee73ad2`)*
+> **Prior Validated SHA**: `e8667c3` *(published code-tree parity `b829edb`)*
+> **Mode**: `Fast Path` (`bounded review-fix` — PR #59 Review Round #1)
+> **Spec Contract**: `docs/features/city-startup-cache-first-loading/spec.md` & `docs/features/city-startup-cache-first-loading/validator/pr-review.md` (`Round #1`)
+
+## Round #1 4-Level Validation Matrix
+
+| Validation Level | Status | Summary & Evidence |
+| :--- | :---: | :--- |
+| **1. Spec Contract, Behavior & Anti-Slop** | `PASS` | Resolves `pr-review.md` Round #1 Finding #1 (`+1` line in `CityWeatherViewModel.kt#L536` calling `observeCurrentCity()` inside `seedCachedCurrentCityIfInitial()`, plus `+10` lines strengthening test #1 in `CityWeatherStartupCacheTest.kt#L138-L147`, `0` new `@Test` methods). External Room favorite mutations during SWR `isRefreshing` propagate immediately while keeping `startMonitoring()` strictly deferred (`isHighTempAlertActive == false`). Finding #2 (out-of-scope multi-account Room isolation) and `spec.md` remain untouched. |
+| **2. Security & Scope Discipline** | `PASS` | Strictly 2 files (`CityWeatherViewModel.kt`, `CityWeatherStartupCacheTest.kt`, `+11 / -0`). Zero changes to `:domain`, `:data`, `:usecases`, `AndroidManifest.xml`, `MainActivity.kt`, `CityWeatherScreen.kt`, `Navigation.kt`, `AppShellState.kt`, Room schema/migrations, `values-night/`, or `ui/designsystem/**`. |
+| **3. `static-audit`, Compiler/Tests, Architecture, Perf & Memory** | `PASS` | `static-audit.mjs` `PASS` (`0` blockers, `0` warnings, `ADDED_TESTS=0`, `PITEST_REQUIRED=false`, `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`, `ROOM_MIGRATION_CHANGED=false` @ `ee73ad2`). JDK 21 targeted `--rerun` passed `8/8` pure JVM tests (`CityWeatherStartupCacheTest` 3/3, `CityWeatherViewModelTest` 3/3, `CityWeatherOfflineFallbackTest` 2/2) and `:app:lintPreDebug` (`0` issues on touched files). Roborazzi (`72/72`) carried forward from `e8667c3` (`b829edb`). |
+| **4. Runtime, Activity Recreation & Process Death** | `FAST-PATH` | `Carried forward from e8667c3 (parity b829edb)` — Round #1 delta touches zero navigation/routes, zero persistable state (`SavedStateHandle`/`rememberSaveable`/Room schema/migrations), and zero visual UI layouts. Prior Level 4 (`4/4` Probes 4A/4B on API 37 `emulator-5554` + live SWR visual check) was `Executed` and `PASS` on `e8667c3`. |
+
+## Round #1 Verification & Mechanical Trace Table (SHA `ee73ad2`, Parity `cae4164`)
+
+| Check / Mechanical Trace Probed | Verification Type | Result | Concise Evidence |
+| :--- | :---: | :---: | :--- |
+| `static-audit.mjs --base feature/city-startup-cache-first-loading` | `Executed` | `PASS` | `0` blockers, `0` warnings, `ADDED_TESTS=0`, `PITEST_REQUIRED=false`, `SNAPSHOT_VISUAL_AUDIT_REQUIRED=0`, `ROOM_MIGRATION_CHANGED=false` @ `ee73ad2`. |
+| `[Phase 3A · Trace 1 — Untouched-Caller Ripple Trace]` | `Inspected` | `PASS` | `loadCityWeather` active-job guard avoids duplicate collectors; non-connectivity errors cancel cleanly via `clearCurrentCityObservation`; `startMonitoring` stays deferred; `FavoritesViewModel` `removeCityAsFavorite` immediately updates `ShellFavoriteFab`; untouched test suites clean @ `ee73ad2`. |
+| `[Phase 3A · Trace 2 — SDK Callback & Failure-Path Trace]` | `Inspected` | `PASS` | Room `Flow.catch` during `isRefreshing` leaves no stuck spinner and cleanly re-subscribes on recovery; `Timeout`/`NoInternet`/`Unauthorized`/location errors cancel cleanly; `CityRoomDataSource.refreshCity` `withTransaction` avoids intermediate `justAdded = 0` @ `ee73ad2`. |
+| `[Phase 3A · Trace 3 — State/Data Continuity & Preview Trace]` | `Inspected` | `PASS` | `observeCurrentCity()` preserves `isLoading == false`, `isRefreshing == true`, `isOffline == false`, `isHighTempAlertActive == false`; `KEY_IS_NIGHT` stays in lockstep with `persistedIsNight`; UI/preview layer untouched @ `ee73ad2`. |
+| Targeted unit-test `--rerun` (`CityWeatherStartupCacheTest`, `CityWeatherViewModelTest`, `CityWeatherOfflineFallbackTest`) | `Executed` | `PASS` | JDK 21 (`jbr-21.0.11`): `8/8` passed, `0` failures, `0` skipped @ `ee73ad2`. |
+| Android Lint (`:app:lintPreDebug` + `lint-results-preDebug.xml`) | `Executed` | `PASS` | `BUILD SUCCESSFUL`; `0` issues in `CityWeatherViewModel.kt` or `CityWeatherStartupCacheTest.kt` @ `ee73ad2`. |
+| Roborazzi & Level 4 Probes 4A/4B | `Inspected` | `FAST-PATH` | `Carried forward from e8667c3 (parity b829edb)` (`72/72` Roborazzi, `4/4` Probes 4A/4B API 37, `0` new ANRs; 5 historical `2026-12-24` DropBox entries remain out-of-scope). |
+| Read-Only Integrity & Consolidation Parity | `Executed` | `PASS` | `HEAD == ee73ad2` clean; `git diff --quiet ee73ad2 cae4164` verified exact code-tree parity. |
