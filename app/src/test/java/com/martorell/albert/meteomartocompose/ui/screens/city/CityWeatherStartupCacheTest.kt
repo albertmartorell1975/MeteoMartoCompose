@@ -135,6 +135,16 @@ class CityWeatherStartupCacheTest {
             val toggledSuccess = viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
             assertTrue(toggledSuccess.forecast.isFavorite)
 
+            cityWeatherRepository.removeCityAsFavorite("Sabadell")
+            val externallyUnfavoritedSuccess =
+                viewModel.state.value.content as CityWeatherViewModel.CityContent.Success
+            assertFalse(externallyUnfavoritedSuccess.forecast.isFavorite)
+            assertFalse(viewModel.state.value.isLoading)
+            assertTrue(viewModel.state.value.isRefreshing)
+            assertFalse(viewModel.state.value.isHighTempAlertActive)
+            assertTrue(cityWeatherRepository.updatedAlertStatuses.isEmpty())
+            assertTrue(appLogger.debugLogs.isEmpty())
+
             cityWeatherRepository.setCities(
                 listOf(
                     cachedHotNightCity.copy(
