@@ -2,18 +2,18 @@
 
 ## Current State
 
-- Repository root: `.` (base: `develop` @ `5b59331`; active branch: `feature/MM-02-design-system` @ `5a9d55b`)
+- Repository root: `.` (base: `develop` @ `b413b6a`)
 - Canonical verification gate: `./gradlew testPreDebugUnitTest lintPreDebug --parallel --build-cache --configuration-cache` (JDK 21)
 - Design System visual gate: `./gradlew :app:verifyRoborazziPreDebug --no-daemon`
-- Active / next ready feature: None — all `38/38` features in `feature_list.json` are `accepted` and merged into `feature/MM-02-design-system`
-- Open PRs / blockers: Opening final epic PR (`feature/MM-02-design-system` -> `develop`), awaiting human review & merge
-- Last verified: `2026-12-28 @ 5a9d55b` (`143/143` tests across `:domain`/`:data`/`:usecases`/`:app`, `72/72` Roborazzi snapshots, `0` Lint errors)
+- Active / next ready feature: None — all `38/38` features in `feature_list.json` are `accepted` and merged into `develop` via PR #60
+- Open PRs / blockers: None (only housekeeping PR `chore/post-mm02-develop-baseline` -> `develop`)
+- Last verified: `2026-12-28 @ b413b6a` (`143/143` tests across `:domain`/`:data`/`:usecases`/`:app`, `72/72` Roborazzi snapshots, `0` Lint errors; GitHub Actions green on PR #60)
 
 ## Active Handoff
 
-- Goal: Human review and merge of final epic PR (`feature/MM-02-design-system` -> `develop`) delivering all 38 modernization features plus Foundation `v3.5.0` sync.
-- In-flight notes / pending decisions: PR #59 (`city-startup-cache-first-loading`) merged at `34fbd37`; Foundation synced to `v3.5.0` (`android-cli`, triage gate, hooks, `.aiexclude`) at `5a9d55b`; final local verification gates green on JDK 21.
-- Next step: Review & merge the `feature/MM-02-design-system` -> `develop` PR, then sync `develop` and prune merged feature branches.
+- Goal: Baseline `develop` @ `b413b6a` is clean and ready for the next product backlog or release wave.
+- In-flight notes / pending decisions: PR #60 (`feature/MM-02-design-system` -> `develop`) merged via merge commit at `b413b6a`; all 10 merged remote `feature/*` branches pruned; Foundation synced to `v3.5.0`.
+- Next step: Merge housekeeping PR `chore/post-mm02-develop-baseline` -> `develop`, then define the next feature wave (`@build-brief` / `feature_list.json`) or prepare a release branch from `develop`.
 
 ## Recent Milestones (Last 5 — Rolling FIFO)
 

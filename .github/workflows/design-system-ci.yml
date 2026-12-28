@@ -9,7 +9,7 @@ on:
       - 'gradle/libs.versions.toml'
       - '.github/workflows/design-system-ci.yml'
   pull_request:
-    branches: [ main, develop, 'feature/MM-02-design-system' ]
+    branches: [ main, develop ]
     paths:
       - 'app/src/main/java/com/martorell/albert/meteomartocompose/ui/designsystem/**'
       - 'app/src/test/snapshots/**'
