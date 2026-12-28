@@ -7,6 +7,7 @@ model: inherit
 skills:
   - workflow-implementer
   - compiler
+  - android-cli
   - kotlin-style
   - kotlin-coroutines-structured-concurrency
   - kotlin-flow-state-event-modeling
