@@ -9,6 +9,7 @@ import com.martorell.albert.meteomartocompose.domain.cityweather.TemperatureAler
 import com.martorell.albert.meteomartocompose.domain.model.DomainError
 import com.martorell.albert.meteomartocompose.domain.model.Result
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleWeatherPalette
 import com.martorell.albert.meteomartocompose.ui.mappers.CityForecastUiMapper
 import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
@@ -30,10 +31,10 @@ import javax.inject.Inject
 
 /**
  * ViewModel for the Current Location weather forecast screen.
- * Follows the Passive Initialization Mandate (zero coroutines in `init`), persists logout dialog visibility in
- * [SavedStateHandle], falls back to the cached Room city on offline startup or connectivity errors, and uses
- * Main-Thread `Job`/UDF concurrency guards (`loadJob`, `citiesObservationJob`, `monitoringJob`, `connectivityJob`,
- * `favoriteToggleJob`) to isolate loads, Room observation, alert monitoring, connectivity, and favorite toggles.
+ * Follows the Passive Initialization Mandate (zero coroutines in `init`), performs cache-first Stale-While-Revalidate
+ * startup (`isRefreshing` vs. blocking `isLoading`), persists night continuity and logout dialog visibility in
+ * [SavedStateHandle], falls back to cached Room data on offline/connectivity errors, and cancels in-flight load,
+ * observation, connectivity, favorite, and alert-monitoring jobs deterministically on logout.
  */
 @HiltViewModel
 class CityWeatherViewModel @Inject constructor(
@@ -59,13 +60,14 @@ class CityWeatherViewModel @Inject constructor(
     private var hasOfflineFallback: Boolean = false
 
     /**
-     * Current Location forecast UI state exposing offline staleness, [palette] derived from [CityContent.Success]
-     * (or [DayBaselinePalette]), and [isNight] (`Success -> forecast.isNight`, `Initial -> persistedIsNight` from
-     * `SavedStateHandle`, `NeedsLocation`/`Error -> false`).
+     * Current Location forecast UI state separating blocking [isLoading] from non-blocking background [isRefreshing]
+     * during cache-first startup. Derives [palette] from [CityContent.Success], [NightPalette] on [CityContent.Initial]
+     * when [persistedIsNight] is restored from `SavedStateHandle`, and [DayBaselinePalette] otherwise.
      */
     data class UiState(
         val content: CityContent = CityContent.Initial,
         val isLoading: Boolean = false,
+        val isRefreshing: Boolean = false,
         val showGPSDialog: Boolean = false,
         val locationChecked: Boolean = false,
         val showRationale: Boolean = false,
@@ -78,7 +80,13 @@ class CityWeatherViewModel @Inject constructor(
         val persistedIsNight: Boolean = false,
     ) {
         val palette: SimpleWeatherPalette
-            get() = (content as? CityContent.Success)?.forecast?.palette ?: DayBaselinePalette
+            get() = when (content) {
+                is CityContent.Success -> content.forecast.palette
+                is CityContent.Initial -> if (persistedIsNight) NightPalette else DayBaselinePalette
+                is CityContent.NeedsLocation,
+                is CityContent.Error,
+                -> DayBaselinePalette
+            }
 
         val isNight: Boolean
             get() = when (content) {
@@ -100,12 +108,16 @@ class CityWeatherViewModel @Inject constructor(
 
     // --- Public Functions ---
 
-    /** Triggers initial Current Location loading idempotently once from [CityContent.Initial]; alert monitoring starts after load succeeds. */
+    /**
+     * Triggers idempotent cache-first startup loading once from [CityContent.Initial].
+     * Seeds cached Room data with [UiState.isRefreshing] when available while deferring temperature alert monitoring
+     * until fresh telemetry succeeds, falling back to blocking [UiState.isLoading] only when the cache is empty.
+     */
     fun onStart() {
         if (loadJob?.isActive == true || _state.value.content !is CityContent.Initial) return
 
         loadJob = viewModelScope.launch {
-            performCurrentLocationLoad()
+            performCurrentLocationLoad(isStartup = true)
         }
     }
 
@@ -114,12 +126,12 @@ class CityWeatherViewModel @Inject constructor(
         if (loadJob?.isActive == true) return
 
         loadJob = viewModelScope.launch {
-            performCurrentLocationLoad()
+            performCurrentLocationLoad(isStartup = false)
         }
     }
 
     fun onFavoriteClicked() {
-        if (favoriteToggleJob?.isActive == true || loadJob?.isActive == true) return
+        if (favoriteToggleJob?.isActive == true || (loadJob?.isActive == true && !_state.value.isRefreshing)) return
         val city = currentCityDomain ?: return
 
         favoriteToggleJob = viewModelScope.launch {
@@ -146,12 +158,21 @@ class CityWeatherViewModel @Inject constructor(
     }
 
     fun onLogOutClicked() {
+        loadJob?.cancel()
+        loadJob = null
+        monitoringJob?.cancel()
+        monitoringJob = null
+        clearCurrentCityObservation()
         savedStateHandle.remove<Boolean>(KEY_LOGOUT_DIALOG_VISIBLE)
-        persistIsNight(false)
         _state.update {
             it.copy(
                 content = CityContent.Initial,
+                isLoading = false,
+                isRefreshing = false,
+                showFab = false,
                 isLogoutDialogVisible = false,
+                isHighTempAlertActive = false,
+                isOffline = false,
                 persistedIsNight = false,
             )
         }
@@ -301,14 +322,25 @@ class CityWeatherViewModel @Inject constructor(
         }
     }
 
-    private suspend fun performCurrentLocationLoad() {
-        _state.update {
-            it.copy(
-                isLoading = true,
-                locationChecked = false,
-                showGPSDialog = false,
-                showRationale = false,
-            )
+    private suspend fun performCurrentLocationLoad(isStartup: Boolean) {
+        if (isStartup) {
+            _state.update {
+                it.copy(
+                    locationChecked = false,
+                    showGPSDialog = false,
+                    showRationale = false,
+                )
+            }
+        } else {
+            _state.update {
+                it.copy(
+                    isLoading = true,
+                    isRefreshing = false,
+                    locationChecked = false,
+                    showGPSDialog = false,
+                    showRationale = false,
+                )
+            }
         }
 
         try {
@@ -352,6 +384,10 @@ class CityWeatherViewModel @Inject constructor(
                     )
                 }
                 return
+            }
+
+            if (isStartup && _state.value.content is CityContent.Initial) {
+                seedCachedCurrentCityIfInitial()
             }
 
             when (val currentLocation = cityWeatherInteractors.currentLocationUseCase()) {
@@ -422,7 +458,7 @@ class CityWeatherViewModel @Inject constructor(
                 }
             }
         } finally {
-            _state.update { it.copy(isLoading = false) }
+            _state.update { it.copy(isLoading = false, isRefreshing = false) }
         }
     }
 
@@ -470,15 +506,46 @@ class CityWeatherViewModel @Inject constructor(
         false
     }
 
-    private suspend fun fallbackToCachedCity(fallbackError: DomainError) {
-        val cachedCities = try {
-            cityWeatherInteractors.getAllCitiesUseCase().firstOrNull()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
+    private suspend fun readCachedCurrentCity(): CityWeatherDomain? = try {
+        cityWeatherInteractors.getAllCitiesUseCase().firstOrNull()?.find { it.justAdded }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun seedCachedCurrentCityIfInitial() {
+        val cachedCity = readCachedCurrentCity()
+        if (cachedCity != null) {
+            currentCityDomain = cachedCity
+            val forecast = cityForecastUiMapper.map(
+                city = cachedCity,
+                isCurrentLocation = true,
+                isHighTempAlertActive = false,
+            )
+            persistIsNight(forecast.isNight)
+            _state.update { current ->
+                current.copy(
+                    content = CityContent.Success(forecast),
+                    isLoading = false,
+                    isRefreshing = true,
+                    showFab = true,
+                    persistedIsNight = forecast.isNight,
+                )
+            }
+            observeCurrentCity()
+        } else {
+            _state.update { current ->
+                current.copy(
+                    isLoading = true,
+                    isRefreshing = false,
+                )
+            }
         }
-        val cachedCity = cachedCities?.find { it.justAdded }
+    }
+
+    private suspend fun fallbackToCachedCity(fallbackError: DomainError) {
+        val cachedCity = readCachedCurrentCity()
         if (cachedCity != null) {
             hasOfflineFallback = true
             currentCityDomain = cachedCity

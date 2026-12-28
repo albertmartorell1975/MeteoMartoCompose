@@ -1,5 +1,8 @@
 package com.martorell.albert.meteomartocompose.ui.screens.city
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -14,12 +18,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -46,6 +53,7 @@ import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmTerti
 import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmText
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndMotion
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
 import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.RainPalette
@@ -201,13 +209,32 @@ fun CityWeatherContent(
                             actionButton = {
                                 MmPrimaryButton(
                                     onClick = onRefresh,
-                                    enabled = !state.isLoading,
+                                    enabled = !state.isLoading && !state.isRefreshing,
                                     modifier = Modifier.widthIn(min = MeteoMartoTheme.dimensions.buttonMinWidth),
                                 ) {
                                     MmText.LabelLarge(text = stringResource(R.string.update_forecast))
                                 }
                             },
                         )
+
+                        val loadingDescription = stringResource(R.string.loading_content_description)
+                        AnimatedVisibility(
+                            visible = state.isRefreshing,
+                            enter = fadeIn(FndMotion.SurfaceFadeSpec),
+                            exit = fadeOut(FndMotion.SurfaceFadeSpec),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth(),
+                            label = REFRESH_INDICATOR_LABEL,
+                        ) {
+                            LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { contentDescription = loadingDescription },
+                                color = MeteoMartoTheme.colors.primary,
+                                trackColor = MeteoMartoTheme.colors.surfaceContainerHigh,
+                            )
+                        }
                     }
                 }
 
@@ -336,6 +363,7 @@ private fun PreviewCityWeatherSuccess(
     description: String = "broken clouds",
     isHighTempAlertActive: Boolean = false,
     isOffline: Boolean = false,
+    isRefreshing: Boolean = false,
     lastUpdatedTimestamp: String? = null,
 ) {
     val state = CityWeatherViewModel.UiState(
@@ -349,6 +377,7 @@ private fun PreviewCityWeatherSuccess(
         ),
         isHighTempAlertActive = isHighTempAlertActive,
         isOffline = isOffline,
+        isRefreshing = isRefreshing,
     )
 
     MeteoMartoTheme(palette = palette) {
@@ -403,6 +432,16 @@ private fun CityWeatherNightPreview() {
     PreviewCityWeatherSuccess(
         palette = NightPalette,
         description = "clear night",
+    )
+}
+
+@MmPreview
+@Composable
+private fun CityWeatherNightRefreshingPreview() {
+    PreviewCityWeatherSuccess(
+        palette = NightPalette,
+        description = "clear night",
+        isRefreshing = true,
     )
 }
 
@@ -536,3 +575,5 @@ private fun LogoutDialogPalettesPreview() {
         }
     }
 }
+
+private const val REFRESH_INDICATOR_LABEL = "RefreshIndicatorAnimation"
