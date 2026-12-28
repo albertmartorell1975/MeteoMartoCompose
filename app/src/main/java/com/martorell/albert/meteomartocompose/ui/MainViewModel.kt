@@ -1,36 +1,59 @@
 package com.martorell.albert.meteomartocompose.ui
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.martorell.albert.meteomartocompose.usecases.splash.SplashInteractors
+import com.martorell.albert.meteomartocompose.usecases.splash.UserLoggedUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
+/** Represents the startup session resolution state used to select the root navigation graph. */
+@Immutable
+sealed interface MainUiState {
+    data object Loading : MainUiState
+    data object Authenticated : MainUiState
+    data object Unauthenticated : MainUiState
+}
+
+/**
+ * Passively resolves the startup authentication session via [state] using `SharingStarted.Lazily` and buffers
+ * incoming high-temperature alert deep links via [pendingAlertTemperatures].
+ * Backs `installSplashScreen().setKeepOnScreenCondition` so the system splash remains visible only while [state] is [MainUiState.Loading].
+ */
 @HiltViewModel
 class MainViewModel @Inject constructor(
-    private val splashInteractors: SplashInteractors,
+    private val userLoggedUseCase: UserLoggedUseCase,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(UiState())
-    val state = _state.asStateFlow()
+    private val _pendingAlertTemperatures = Channel<Double>(Channel.CONFLATED)
 
-    data class UiState(
-        val isLoading: Boolean = true,
-        val isLoggedIn: Boolean = false
+    /** Conflated one-shot stream of validated alert temperatures in degrees Celsius awaiting navigation consumption. */
+    val pendingAlertTemperatures: Flow<Double> = _pendingAlertTemperatures.receiveAsFlow()
+
+    val state: StateFlow<MainUiState> = flow {
+        val isLoggedIn = userLoggedUseCase()
+        emit(
+            if (isLoggedIn) {
+                MainUiState.Authenticated
+            } else {
+                MainUiState.Unauthenticated
+            },
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Lazily,
+        initialValue = MainUiState.Loading,
     )
 
-    fun checkAuthStatus(skipDelay: Boolean = false) {
-        viewModelScope.launch {
-            val loggedIn = splashInteractors.userLoggedUseCase()
-            if (!skipDelay) {
-                delay(timeMillis = 2000)
-            }
-            _state.update { it.copy(isLoading = false, isLoggedIn = loggedIn) }
-        }
+    /** Buffers a validated alert [temperature] in degrees Celsius for one-shot delivery via [pendingAlertTemperatures]. */
+    fun onAlertDeepLinkReceived(temperature: Double) {
+        _pendingAlertTemperatures.trySend(temperature)
     }
 }

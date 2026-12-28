@@ -1,17 +1,33 @@
 package com.martorell.albert.meteomartocompose.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import com.martorell.albert.meteomartocompose.ui.theme.MeteoMartoComposeTheme
+import androidx.compose.ui.Modifier
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
 
 /**
- * Its goal is to apply the project them and "inflates" a composable class
- * @param content it is a composable class, usually a Scaffold one
+ * Root app layout wrapper applying MeteoMartoTheme with DayBaselinePalette over a full-screen
+ * background surface.
  */
 @Composable
-fun MeteoMartoComposeLayout(content: @Composable () -> Unit) {
+fun MeteoMartoComposeLayout(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
 
-    MeteoMartoComposeTheme {
-        content()
+    MeteoMartoTheme(
+        palette = DayBaselinePalette,
+    ) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .background(MeteoMartoTheme.colors.background),
+        ) {
+            content()
+        }
     }
 
 }

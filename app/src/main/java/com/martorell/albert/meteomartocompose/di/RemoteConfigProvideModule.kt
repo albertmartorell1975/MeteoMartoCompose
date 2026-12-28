@@ -5,11 +5,16 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.remoteConfigSettings
 import com.martorell.albert.meteomartocompose.R
 import com.martorell.albert.meteomartocompose.data.remoteconfig.mappers.RemoteConfigMapper
+import com.martorell.albert.meteomartocompose.data.remoteconfig.sources.RemoteConfigDataSource
+import com.martorell.albert.meteomartocompose.data.util.ErrorMapper
+import com.martorell.albert.meteomartocompose.framework.remoteconfig.FirebaseRemoteConfigDataSourceImpl
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.CoroutineDispatcher
 import javax.inject.Singleton
 
 @Module
@@ -47,4 +52,16 @@ object RemoteConfigProvideModule {
         remoteConfig.fetchAndActivate()
         return remoteConfig
     }
+
+    @Provides
+    @Singleton
+    fun provideRemoteConfigDataSource(
+        firebaseRemoteConfig: Lazy<FirebaseRemoteConfig>,
+        errorMapper: ErrorMapper,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher,
+    ): RemoteConfigDataSource = FirebaseRemoteConfigDataSourceImpl(
+        remoteConfigProvider = firebaseRemoteConfig::get,
+        errorMapper = errorMapper,
+        ioDispatcher = ioDispatcher,
+    )
 }

@@ -1,112 +1,124 @@
 package com.martorell.albert.meteomartocompose.ui.navigation
 
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavHostController
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
 import androidx.navigation.navDeepLink
 import androidx.navigation.navigation
 import androidx.navigation.toRoute
-import com.martorell.albert.meteomartocompose.R
-import com.martorell.albert.meteomartocompose.ui.navigation.shared.ProvideAppBarAction
-import com.martorell.albert.meteomartocompose.ui.navigation.shared.ProvideAppBarTitle
 import com.martorell.albert.meteomartocompose.ui.screens.city.CityWeatherScreen
 import com.martorell.albert.meteomartocompose.ui.screens.city.CityWeatherViewModel
 import com.martorell.albert.meteomartocompose.ui.screens.city.HighTemperatureAlertScreen
+import com.martorell.albert.meteomartocompose.ui.screens.favorites.FavoritesDetailScreen
 import com.martorell.albert.meteomartocompose.ui.screens.favorites.FavoritesScreen
+import com.martorell.albert.meteomartocompose.ui.screens.favorites.LocalNavAnimatedVisibilityScope
+import com.martorell.albert.meteomartocompose.utils.AppConstants
 
 fun NavGraphBuilder.dashboardGraph(
-    navController: NavHostController,
+    appState: AppState,
+    nestedScrollConnection: NestedScrollConnection,
     modifier: Modifier = Modifier,
-    setFabVisibility: (isVisible: Boolean) -> Unit
+    isTopBarCollapsed: () -> Boolean = { false },
 ) {
     navigation<SubGraphs.Dashboard>(
-        startDestination = DashboardScreens.CityWeather
+        startDestination = DashboardScreens.CityForecast(),
     ) {
-
-        composable<DashboardScreens.CityWeather> { backStackEntry ->
-            val parentEntry = remember(backStackEntry) {
-                navController.getBackStackEntry(SubGraphs.Dashboard)
-            }
-            val viewModel: CityWeatherViewModel = hiltViewModel(parentEntry)
-
-            ProvideAppBarTitle {
-                Text(text = stringResource(R.string.city_top_bar_title))
-            }
-
-            ProvideAppBarAction {
-                IconButton(
-                    onClick = {
-                        viewModel.showLogOutDialog()
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Default.Logout,
-                        contentDescription = stringResource(R.string.logout_title)
+        composable<DashboardScreens.CityForecast>(
+            enterTransition = { dashboardEnterTransition() },
+            exitTransition = { dashboardExitTransition() },
+            popEnterTransition = { dashboardEnterTransition() },
+            popExitTransition = { dashboardExitTransition() },
+        ) { backStackEntry ->
+            val route = backStackEntry.toRoute<DashboardScreens.CityForecast>()
+            if (route.isFavoriteDetail) {
+                CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
+                    FavoritesDetailScreen(
+                        modifier = modifier,
+                        nestedScrollConnection = nestedScrollConnection,
+                        isTopBarCollapsed = isTopBarCollapsed,
+                        heroCityKey = route.cityName,
                     )
                 }
-            }
+            } else {
+                val parentEntry = remember(backStackEntry) {
+                    appState.dashboardBackStackEntryOrNull(backStackEntry) ?: backStackEntry
+                }
+                val viewModel: CityWeatherViewModel = hiltViewModel(parentEntry)
 
-            CityWeatherScreen(
-                modifier = modifier,
-                viewModel = viewModel,
-                goToLogin = {
-                    navController.navigate(SubGraphs.Auth) {
-                        popUpTo(SubGraphs.Dashboard) {
-                            inclusive = true
-                        }
-                    }
-                },
-                goToHighTempAlert = { temperature ->
-                    navController.navigate(DashboardScreens.HighTemperatureAlert(temperature))
-                },
-                setFabVisibility = setFabVisibility
-            )
+                CityWeatherScreen(
+                    viewModel = viewModel,
+                    modifier = modifier,
+                    nestedScrollConnection = nestedScrollConnection,
+                    isTopBarCollapsed = isTopBarCollapsed,
+                    goToLogin = appState::navigateToAuth,
+                    goToHighTempAlert = appState::navigateToHighTemperatureAlert,
+                )
+            }
         }
 
-        composable<DashboardScreens.Favorites> {
-            ProvideAppBarTitle {
-                Text(text = stringResource(R.string.favorite_top_bar_title))
+        composable<DashboardScreens.Favorites>(
+            enterTransition = { dashboardEnterTransition() },
+            exitTransition = { dashboardExitTransition() },
+            popEnterTransition = { dashboardEnterTransition() },
+            popExitTransition = { dashboardExitTransition() },
+        ) { backStackEntry ->
+            CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
+                FavoritesScreen(
+                    goToDetail = { cityName ->
+                        if (
+                            cityName.isNotBlank() &&
+                            backStackEntry.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+                        ) {
+                            appState.navigateToCityForecast(cityName)
+                        }
+                    },
+                    modifier = modifier,
+                    nestedScrollConnection = nestedScrollConnection,
+                )
             }
-
-            FavoritesScreen(
-                modifier = modifier.padding(),
-                goToDetail = {
-                    navController.navigate(SubGraphs.FavoritesGraph(cityName = it?.name))
-                }
-            )
         }
 
         dialog<DashboardScreens.HighTemperatureAlert>(
             deepLinks = listOf(
                 navDeepLink<DashboardScreens.HighTemperatureAlert>(
-                    basePath = "meteomarto://alert/high-temperature"
-                )
+                    basePath = AppConstants.DEEP_LINK_BASE,
+                ),
             ),
             dialogProperties = DialogProperties(
                 usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false
-            )
+                decorFitsSystemWindows = false,
+            ),
         ) { backStackEntry ->
             val route = backStackEntry.toRoute<DashboardScreens.HighTemperatureAlert>()
             HighTemperatureAlertScreen(
                 temperature = route.temperature,
-                onDismiss = {
-                    navController.popBackStack()
-                }
+                onDismiss = appState::navigateUp,
             )
         }
     }
 }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.dashboardEnterTransition(): EnterTransition =
+    when (AppShellState.resolveDashboardTransitionKind(initialState, targetState)) {
+        NavTransitionKind.HIERARCHICAL_PUSH -> heroContainerEnter()
+        NavTransitionKind.HIERARCHICAL_POP -> heroContainerEnter()
+        NavTransitionKind.FADE_THROUGH -> fadeThroughEnter()
+    }
+
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.dashboardExitTransition(): ExitTransition =
+    when (AppShellState.resolveDashboardTransitionKind(initialState, targetState)) {
+        NavTransitionKind.HIERARCHICAL_PUSH -> heroContainerExit()
+        NavTransitionKind.HIERARCHICAL_POP -> heroContainerExit()
+        NavTransitionKind.FADE_THROUGH -> fadeThroughExit()
+    }

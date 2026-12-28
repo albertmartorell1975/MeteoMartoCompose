@@ -3,8 +3,11 @@ package com.martorell.albert.meteomartocompose.data.server
 import com.martorell.albert.meteomartocompose.BuildConfig
 import okhttp3.Interceptor
 import okhttp3.Response
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class APIKeyInterceptor : Interceptor {
+@Singleton
+class APIKeyInterceptor @Inject constructor() : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
         val currentUrl = chain.request().url

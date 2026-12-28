@@ -6,12 +6,15 @@ import androidx.room.Room
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
 import com.martorell.albert.meteomartocompose.BuildConfig
+import com.martorell.albert.meteomartocompose.data.auth.AuthRoomDataSource
+import com.martorell.albert.meteomartocompose.data.auth.sources.AuthLocalDataSource
 import com.martorell.albert.meteomartocompose.data.city.CityWeatherServerDataSource
-import com.martorell.albert.meteomartocompose.data.city.repositories.PermissionChecker
-import com.martorell.albert.meteomartocompose.data.city.repositories.PermissionRepository
-import com.martorell.albert.meteomartocompose.data.cityweather.PermissionRepositoryImpl
 import com.martorell.albert.meteomartocompose.data.server.APIKeyInterceptor
+import com.martorell.albert.meteomartocompose.framework.db.MIGRATION_2_3
+import com.martorell.albert.meteomartocompose.framework.db.MIGRATION_3_4
+import com.martorell.albert.meteomartocompose.framework.db.MIGRATION_4_5
 import com.martorell.albert.meteomartocompose.framework.db.MeteoMartoDatabase
+import dagger.Lazy
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -21,15 +24,11 @@ import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import javax.inject.Qualifier
 import javax.inject.Singleton
-
-@Qualifier
-@Retention(AnnotationRetention.BINARY)
-annotation class ApplicationScope
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -42,9 +41,15 @@ object AppProvideModule {
     fun providesDatabase(app: Application): MeteoMartoDatabase = Room.databaseBuilder(
         app,
         MeteoMartoDatabase::class.java,
-        ROOM_DATABASE
-    ).fallbackToDestructiveMigration(true)
+        ROOM_DATABASE,
+    ).addMigrations(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
         .build()
+
+    @Provides
+    @Singleton
+    fun provideAuthLocalDataSource(
+        db: Lazy<MeteoMartoDatabase>,
+    ): AuthLocalDataSource = AuthRoomDataSource(db::get)
 
     @Provides
     @Singleton
@@ -58,10 +63,6 @@ object AppProvideModule {
         .apply {
             level = HttpLoggingInterceptor.Level.BODY
         }
-
-    @Singleton
-    @Provides
-    fun providesApiKeyInterceptor(): APIKeyInterceptor = APIKeyInterceptor()
 
     @Singleton
     @Provides
@@ -90,6 +91,11 @@ object AppProvideModule {
 
     @Provides
     @Singleton
+    @IoDispatcher
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
+
+    @Provides
+    @Singleton
     @ApplicationScope
-    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    fun provideApplicationScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 }

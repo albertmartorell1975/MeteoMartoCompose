@@ -1,363 +1,579 @@
 package com.martorell.albert.meteomartocompose.ui.screens.city
 
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS
-import android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import coil3.annotation.ExperimentalCoilApi
+import coil3.compose.LocalAsyncImagePreviewHandler
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.PermissionStatus
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.martorell.albert.meteomartocompose.R
-import com.martorell.albert.meteomartocompose.domain.cityweather.CityWeatherDomain
-import com.martorell.albert.meteomartocompose.ui.screens.shared.AlertDialogCustom
-import com.martorell.albert.meteomartocompose.ui.screens.shared.CircularProgressIndicatorCustom
-import com.martorell.albert.meteomartocompose.ui.screens.shared.CityTextView
+import com.martorell.albert.meteomartocompose.domain.cityweather.RainWindow
+import com.martorell.albert.meteomartocompose.domain.model.DomainError
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmAtmosphericBackdrop
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDevicePreview
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDialog
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmDialogPreviewLayout
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmLoadingOverlay
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPreview
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmPrimaryButton
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmScaffold
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmSecondaryButton
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmTertiaryButton
+import com.martorell.albert.meteomartocompose.ui.designsystem.components.MmText
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.DayBaselinePalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.ExtremeAlertPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.FndMotion
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.MeteoMartoTheme
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.NightPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.RainPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SimpleWeatherPalette
+import com.martorell.albert.meteomartocompose.ui.designsystem.foundation.SunnyPalette
+import com.martorell.albert.meteomartocompose.ui.mappers.toUiText
+import com.martorell.albert.meteomartocompose.ui.model.CityForecastUiModel
 import com.martorell.albert.meteomartocompose.utils.AppConstants
-import kotlinx.coroutines.launch
+import com.martorell.albert.meteomartocompose.utils.previewAsyncImageCoil
 
 /**
- * Stateful Screen Composable.
- * Responsible for wiring Hilt ViewModel, Navigation, and System Permissions.
+ * Stateful entry point for the Current Location forecast screen.
+ * Collects [CityWeatherViewModel.state] lifecycle-aware, triggers passive startup via [LaunchedEffect], and wires
+ * `STARTED`-scoped temperature alert delivery, top-bar nested scroll, and runtime permission requests.
  */
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun CityWeatherScreen(
-    modifier: Modifier = Modifier,
     viewModel: CityWeatherViewModel,
+    modifier: Modifier = Modifier,
+    nestedScrollConnection: NestedScrollConnection? = null,
+    isTopBarCollapsed: () -> Boolean = { false },
     goToLogin: () -> Unit,
     goToHighTempAlert: (Double) -> Unit,
-    setFabVisibility: (isVisible: Boolean) -> Unit,
 ) {
-    val uiState by viewModel.state.collectAsState()
-    val context = LocalContext.current
+    val uiState by viewModel.state.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestGoToHighTempAlert by rememberUpdatedState(goToHighTempAlert)
 
-    // 1. Handle Navigation Events
-    LaunchedEffect(Unit) {
-        viewModel.events.collect { alert ->
-            goToHighTempAlert(alert.currentTemperature)
+    LaunchedEffect(viewModel) {
+        viewModel.onStart()
+    }
+
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.events.collect { alert ->
+                viewModel.onHighTempAlertDelivered(alert.cityName)
+                latestGoToHighTempAlert(alert.currentTemperature)
+            }
         }
     }
 
-    // 2. Handle FAB Visibility
-    LaunchedEffect(uiState.showFab) {
-        setFabVisibility(uiState.showFab)
-    }
-
-    // 3. Handle Permissions (Hoisted from UI to Screen)
-    val permissionsToRequest = remember { viewModel.getRequiredPermissions() }
+    val permissionsToRequest = remember(viewModel) { viewModel.getRequiredPermissions() }
     val permissionState = rememberMultiplePermissionsState(permissions = permissionsToRequest)
 
-    // Sync permission state with ViewModel
-    LaunchedEffect(permissionState.allPermissionsGranted) {
-        if (permissionState.allPermissionsGranted && uiState.locationChecked && !uiState.permissionsGranted) {
-            viewModel.getCurrentLocationStarted()
+    LaunchedEffect(uiState.locationChecked, permissionState.allPermissionsGranted) {
+        if (uiState.locationChecked) {
+            if (permissionState.allPermissionsGranted) {
+                if (!uiState.permissionsGranted) {
+                    viewModel.onRefresh()
+                }
+            } else if (!uiState.showRationale && !uiState.showGPSDialog) {
+                if (permissionState.shouldShowRationale) {
+                    viewModel.rationaleDialogShowed()
+                } else {
+                    permissionState.launchMultiplePermissionRequest()
+                }
+            }
         }
+    }
+
+    val locationRationale = permissionState.permissions.any {
+        (((it.permission == AppConstants.PERMISSION_FINE_LOCATION) ||
+            (it.permission == AppConstants.PERMISSION_COARSE_LOCATION)) &&
+            ((it.status as? PermissionStatus.Denied)?.shouldShowRationale == true))
+    }
+    val notificationRationale = permissionState.permissions.any {
+        ((it.permission == AppConstants.PERMISSION_POST_NOTIFICATIONS) &&
+            ((it.status as? PermissionStatus.Denied)?.shouldShowRationale == true))
     }
 
     CityWeatherContent(
-        modifier = modifier,
         state = uiState,
-        allPermissionsGranted = permissionState.allPermissionsGranted,
-        locationRationale = permissionState.permissions.any {
-            (it.permission == AppConstants.PERMISSION_FINE_LOCATION ||
-                    it.permission == AppConstants.PERMISSION_COARSE_LOCATION) &&
-                    (it.status as? PermissionStatus.Denied)?.shouldShowRationale == true
+        locationRationale = locationRationale,
+        notificationRationale = notificationRationale,
+        onOpenSettings = viewModel::onOpenAppSettingsClicked,
+        onOpenLocationSettings = viewModel::onOpenLocationSettingsClicked,
+        onRefresh = viewModel::onRefresh,
+        onHideGpsDialog = viewModel::gpsDialogHid,
+        onHideRationale = viewModel::rationaleDialogHid,
+        onLogoutConfirm = {
+            viewModel.onLogOutClicked()
+            goToLogin()
         },
-        notificationRationale = permissionState.permissions.any {
-            it.permission == AppConstants.PERMISSION_POST_NOTIFICATIONS &&
-                    (it.status as? PermissionStatus.Denied)?.shouldShowRationale == true
-        },
-        onPermissionAction = {
-            if (permissionState.shouldShowRationale) {
-                viewModel.rationaleDialogShowed()
-            } else {
-                permissionState.launchMultiplePermissionRequest()
-            }
-        },
-        onOpenSettings = {
-            val intent = Intent(ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts(AppConstants.SCHEME_PACKAGE, context.packageName, null)
-            }
-            context.startActivity(intent)
-        },
-        onOpenLocationSettings = {
-            context.startActivity(Intent(ACTION_LOCATION_SOURCE_SETTINGS))
-        },
-        actions = CityWeatherActions(
-            onRefresh = { viewModel.getCurrentLocationStarted() },
-            onHideGpsDialog = viewModel::gpsDialogHid,
-            onHideRationale = viewModel::rationaleDialogHid,
-            onLogoutConfirm = {
-                viewModel.onLogOutClicked()
-                viewModel.hideLogOutDialog()
-                goToLogin()
-            },
-            onLogoutCancel = viewModel::hideLogOutDialog
-        )
+        onLogoutCancel = viewModel::hideLogOutDialog,
+        modifier = modifier.then(
+            if (nestedScrollConnection != null) Modifier.nestedScroll(nestedScrollConnection) else Modifier,
+        ),
+        drawOwnBackdrop = false,
+        showLoadingOverlay = false,
+        isTopBarCollapsed = isTopBarCollapsed,
     )
 }
 
 /**
- * Data class to group UI actions and avoid unnecessary parameters.
- */
-data class CityWeatherActions(
-    val onRefresh: suspend () -> Unit,
-    val onHideGpsDialog: () -> Unit,
-    val onHideRationale: () -> Unit,
-    val onLogoutConfirm: () -> Unit,
-    val onLogoutCancel: () -> Unit
-)
-
-/**
- * Pure Stateless UI Composable.
- * Responsible ONLY for rendering based on provided state and callbacks.
- * No dependency on Hilt, ViewModels, or specific Android Manifest permissions.
+ * Stateless UI content for the Current Location forecast screen, wrapped in `MeteoMartoTheme(palette = state.palette)`.
+ * Renders atmospheric forecast success, neutral [DayBaselinePalette] error/location recovery, and palette-inherited dialogs,
+ * drawing its own backdrop and loading scrim when `drawOwnBackdrop` and `showLoadingOverlay` are enabled outside the shared navigation shell.
  */
 @Composable
 fun CityWeatherContent(
-    modifier: Modifier = Modifier,
     state: CityWeatherViewModel.UiState,
-    allPermissionsGranted: Boolean,
     locationRationale: Boolean,
     notificationRationale: Boolean,
-    onPermissionAction: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit,
-    actions: CityWeatherActions
+    onRefresh: () -> Unit,
+    onHideGpsDialog: () -> Unit,
+    onHideRationale: () -> Unit,
+    onLogoutConfirm: () -> Unit,
+    onLogoutCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    drawOwnBackdrop: Boolean = true,
+    showLoadingOverlay: Boolean = true,
+    isTopBarCollapsed: () -> Boolean = { false },
 ) {
-    val coroutineScope = rememberCoroutineScope()
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        // 1. Dialogs Layer
-        if (state.logOut) {
-            AlertDialogCustom(
-                title = R.string.logout_title,
-                content = R.string.logout_explanation,
-                actionText = R.string.logout_accept,
-                dismissText = R.string.logout_cancel,
-                onDismissAction = actions.onLogoutCancel,
-                onConfirmAction = actions.onLogoutConfirm
-            )
-        }
-
-        if (state.locationChecked && state.showRationale) {
-            val titleRes = when {
-                locationRationale && notificationRationale -> R.string.generic_rationale_title
-                locationRationale -> R.string.location_rationale_title
-                notificationRationale -> R.string.notification_rationale_title
-                else -> R.string.generic_rationale_title
-            }
-            val contentRes = when {
-                locationRationale && notificationRationale -> R.string.generic_rationale_explanation
-                locationRationale -> R.string.location_rationale_explanation
-                notificationRationale -> R.string.notification_rationale_explanation
-                else -> R.string.generic_rationale_explanation
-            }
-
-            AlertDialogCustom(
-                title = titleRes,
-                content = contentRes,
-                actionText = R.string.permissions_rationale_action,
-                dismissText = R.string.location_rationale_cancel,
-                onDismissAction = actions.onHideRationale,
-                onConfirmAction = {
-                    onOpenSettings()
-                    actions.onHideRationale()
-                }
-            )
-        }
-
-        if (state.locationChecked && !allPermissionsGranted) {
-            LaunchedEffect(allPermissionsGranted) {
-                onPermissionAction()
-            }
-        } else if (state.locationChecked && state.showGPSDialog) {
-            AlertDialogCustom(
-                title = R.string.location_request_title,
-                content = R.string.location_request_explanation,
-                actionText = R.string.location_request_action,
-                dismissText = R.string.location_request_cancel,
-                onDismissAction = actions.onHideGpsDialog,
-                onConfirmAction = {
-                    onOpenLocationSettings()
-                    actions.onHideGpsDialog()
-                }
-            )
-        }
-
-        // 2. Weather Content Layer
-        if (state.loadedForecast) {
-            if (state.errorLocation != null || state.errorForecast != null) {
-                CityTextView(
-                    contentFix = stringResource(R.string.city_forecast_error),
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.Bold
-                )
+    MeteoMartoTheme(palette = state.palette) {
+        MmScaffold(
+            modifier = modifier.fillMaxSize(),
+            containerColor = if (drawOwnBackdrop) {
+                MeteoMartoTheme.colors.background
             } else {
-                state.city?.let { city ->
-                    WeatherInfo(city = city, isHighTempAlertActive = state.isHighTempAlertActive)
+                Color.Transparent
+            },
+        ) {
+            when (val content = state.content) {
+                is CityWeatherViewModel.CityContent.Initial -> Unit
+
+                is CityWeatherViewModel.CityContent.NeedsLocation -> {
+                    ForecastErrorContent(
+                        title = stringResource(R.string.location_request_title),
+                        description = stringResource(R.string.location_request_explanation),
+                        retryLabel = stringResource(R.string.update_forecast),
+                        onRetry = onRefresh,
+                        modifier = Modifier.fillMaxSize(),
+                        drawOwnBackdrop = drawOwnBackdrop,
+                        isTopBarCollapsed = isTopBarCollapsed,
+                    )
+                }
+
+                is CityWeatherViewModel.CityContent.Success -> {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        if (drawOwnBackdrop) {
+                            MmAtmosphericBackdrop(modifier = Modifier.matchParentSize())
+                        }
+
+                        ForecastSuccessBody(
+                            forecast = content.forecast,
+                            isOffline = state.isOffline,
+                            modifier = Modifier.fillMaxSize(),
+                            showBottomFabClearance = true,
+                            isTopBarCollapsed = isTopBarCollapsed,
+                            actionButton = {
+                                MmPrimaryButton(
+                                    onClick = onRefresh,
+                                    enabled = !state.isLoading && !state.isRefreshing,
+                                    modifier = Modifier.widthIn(min = MeteoMartoTheme.dimensions.buttonMinWidth),
+                                ) {
+                                    MmText.LabelLarge(text = stringResource(R.string.update_forecast))
+                                }
+                            },
+                        )
+
+                        val loadingDescription = stringResource(R.string.loading_content_description)
+                        AnimatedVisibility(
+                            visible = state.isRefreshing,
+                            enter = fadeIn(FndMotion.SurfaceFadeSpec),
+                            exit = fadeOut(FndMotion.SurfaceFadeSpec),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth(),
+                            label = REFRESH_INDICATOR_LABEL,
+                        ) {
+                            LinearProgressIndicator(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .semantics { contentDescription = loadingDescription },
+                                color = MeteoMartoTheme.colors.primary,
+                                trackColor = MeteoMartoTheme.colors.surfaceContainerHigh,
+                            )
+                        }
+                    }
+                }
+
+                is CityWeatherViewModel.CityContent.Error -> {
+                    ForecastErrorContent(
+                        title = stringResource(R.string.forecast_error_title),
+                        description = content.error.toUiText().asString(),
+                        retryLabel = stringResource(R.string.update_forecast),
+                        onRetry = onRefresh,
+                        modifier = Modifier.fillMaxSize(),
+                        drawOwnBackdrop = drawOwnBackdrop,
+                        isTopBarCollapsed = isTopBarCollapsed,
+                    )
                 }
             }
-        }
 
-        // 3. Actions Layer
-        Button(onClick = {
-            coroutineScope.launch { actions.onRefresh() }
-        }) {
-            Text(text = stringResource(R.string.update_forecast))
-        }
+            if (state.isLogoutDialogVisible) {
+                LogoutConfirmationDialog(
+                    onConfirm = { if (!state.isLoading) onLogoutConfirm() },
+                    onDismiss = onLogoutCancel,
+                )
+            }
 
-        Spacer(Modifier.height(dimensionResource(R.dimen.medium_spacer)))
+            if (state.locationChecked && state.showRationale) {
+                val titleRes = when {
+                    locationRationale && notificationRationale -> R.string.generic_rationale_title
+                    locationRationale -> R.string.location_rationale_title
+                    notificationRationale -> R.string.notification_rationale_title
+                    else -> R.string.generic_rationale_title
+                }
+                val contentRes = when {
+                    locationRationale && notificationRationale -> R.string.generic_rationale_explanation
+                    locationRationale -> R.string.location_rationale_explanation
+                    notificationRationale -> R.string.notification_rationale_explanation
+                    else -> R.string.generic_rationale_explanation
+                }
+
+                MmDialog(
+                    onDismissRequest = onHideRationale,
+                    title = {
+                        MmText.HeadlineSmall(
+                            text = stringResource(titleRes),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    },
+                    text = { MmText.BodyMedium(stringResource(contentRes)) },
+                    confirmButton = {
+                        MmSecondaryButton(
+                            onClick = {
+                                onOpenSettings()
+                                onHideRationale()
+                            },
+                        ) {
+                            MmText.LabelLarge(stringResource(R.string.permissions_rationale_action))
+                        }
+                    },
+                    dismissButton = {
+                        MmTertiaryButton(onClick = onHideRationale) {
+                            MmText.LabelLarge(stringResource(R.string.location_rationale_cancel))
+                        }
+                    },
+                )
+            }
+
+            if (state.locationChecked && state.showGPSDialog) {
+                MmDialog(
+                    onDismissRequest = onHideGpsDialog,
+                    title = {
+                        MmText.HeadlineSmall(
+                            text = stringResource(R.string.location_request_title),
+                            fontWeight = FontWeight.Bold,
+                        )
+                    },
+                    text = { MmText.BodyMedium(stringResource(R.string.location_request_explanation)) },
+                    confirmButton = {
+                        MmSecondaryButton(
+                            onClick = {
+                                onOpenLocationSettings()
+                                onHideGpsDialog()
+                            },
+                        ) {
+                            MmText.LabelLarge(stringResource(R.string.location_request_action))
+                        }
+                    },
+                    dismissButton = {
+                        MmTertiaryButton(onClick = onHideGpsDialog) {
+                            MmText.LabelLarge(stringResource(R.string.location_request_cancel))
+                        }
+                    },
+                )
+            }
+
+            if (showLoadingOverlay && state.isLoading) {
+                MmLoadingOverlay(modifier = Modifier.fillMaxSize())
+            }
+        }
     }
-
-    if (state.loading) CircularProgressIndicatorCustom()
 }
 
-/**
- * Internal helper to render the weather details.
- */
+private fun previewForecast(
+    palette: SimpleWeatherPalette,
+    description: String = "broken clouds",
+    isHighTempAlertActive: Boolean = false,
+    lastUpdatedTimestamp: String? = null,
+): CityForecastUiModel = CityForecastUiModel(
+    cityName = "Mountain View",
+    weatherDescription = description,
+    weatherIconUrl = "https://openweathermap.org/img/wn/04d@2x.png",
+    temperature = if (isHighTempAlertActive) "38.5" else "28.3",
+    temperatureMax = if (isHighTempAlertActive) "40.2" else "28.4",
+    temperatureMin = if (isHighTempAlertActive) "26.1" else "28.3",
+    pressure = "1007",
+    rain = if (palette == RainPalette) "2.4" else "0.0",
+    rainWindow = if (palette == RainPalette) RainWindow.LAST_HOUR else null,
+    isFavorite = false,
+    isNight = palette == NightPalette,
+    isHighTempAlertActive = isHighTempAlertActive,
+    palette = palette,
+    lastUpdatedTimestamp = lastUpdatedTimestamp,
+)
+
+@OptIn(ExperimentalCoilApi::class)
 @Composable
-private fun WeatherInfo(city: CityWeatherDomain, isHighTempAlertActive: Boolean) {
-    CityTextView(
-        contentFix = city.name,
-        fontSize = 32.sp,
-        fontWeight = FontWeight.Bold
+private fun PreviewCityWeatherSuccess(
+    palette: SimpleWeatherPalette,
+    description: String = "broken clouds",
+    isHighTempAlertActive: Boolean = false,
+    isOffline: Boolean = false,
+    isRefreshing: Boolean = false,
+    lastUpdatedTimestamp: String? = null,
+) {
+    val state = CityWeatherViewModel.UiState(
+        content = CityWeatherViewModel.CityContent.Success(
+            forecast = previewForecast(
+                palette = palette,
+                description = description,
+                isHighTempAlertActive = isHighTempAlertActive,
+                lastUpdatedTimestamp = lastUpdatedTimestamp,
+            ),
+        ),
+        isHighTempAlertActive = isHighTempAlertActive,
+        isOffline = isOffline,
+        isRefreshing = isRefreshing,
     )
 
-    Spacer(Modifier.height(dimensionResource(R.dimen.medium_spacer)))
-
-    AsyncImage(
-        model = ImageRequest.Builder(LocalContext.current)
-            .data(city.weatherIcon).crossfade(true).build(),
-        contentDescription = stringResource(R.string.weather_icon_description),
-        modifier = Modifier
-            .height(dimensionResource(R.dimen.weather_icon_size))
-            .width(dimensionResource(R.dimen.weather_icon_size)),
-        contentScale = ContentScale.Crop
-    )
-
-    city.weatherDescription?.let {
-        CityTextView(contentFix = it, fontWeight = FontWeight.Bold)
-    }
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        CityTextView(
-            showSpacer = false,
-            contentFix = stringResource(R.string.city_current_temperature),
-            contentDynamic = city.temperature.toString()
-        )
-        if (isHighTempAlertActive) {
-            Spacer(Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.Default.Warning,
-                contentDescription = stringResource(R.string.high_temp_alert_icon_description),
-                tint = Color.Red,
-                modifier = Modifier.size(24.dp)
+    MeteoMartoTheme(palette = palette) {
+        CompositionLocalProvider(
+            LocalInspectionMode provides true,
+            LocalAsyncImagePreviewHandler provides previewAsyncImageCoil,
+        ) {
+            CityWeatherContent(
+                state = state,
+                locationRationale = false,
+                notificationRationale = false,
+                onOpenSettings = {},
+                onOpenLocationSettings = {},
+                onRefresh = {},
+                onHideGpsDialog = {},
+                onHideRationale = {},
+                onLogoutConfirm = {},
+                onLogoutCancel = {},
             )
         }
     }
+}
 
-    CityTextView(
-        contentFix = stringResource(R.string.city_max_temperature),
-        contentDynamic = city.temperatureMax.toString(),
-        colorDynamic = Color.Red
-    )
+@MmPreview
+@MmDevicePreview
+@Composable
+private fun CityWeatherDayBaselinePreview() {
+    PreviewCityWeatherSuccess(palette = DayBaselinePalette)
+}
 
-    CityTextView(
-        contentFix = stringResource(R.string.city_min_temperature),
-        contentDynamic = city.temperatureMin.toString(),
-        colorDynamic = Color.Blue
-    )
-
-    CityTextView(
-        contentFix = stringResource(R.string.city_pressure),
-        contentDynamic = city.pressure.toString()
-    )
-
-    CityTextView(
-        contentFix = stringResource(R.string.city_rain),
-        contentDynamic = city.rain.toString(),
-        colorDynamic = Color.Blue
+@MmPreview
+@Composable
+private fun CityWeatherSunnyPreview() {
+    PreviewCityWeatherSuccess(
+        palette = SunnyPalette,
+        description = "clear sky",
     )
 }
 
-@Preview(showBackground = true)
+@MmPreview
 @Composable
-fun CityWeatherPreview() {
-    val dummyState = CityWeatherViewModel.UiState(
-        loadedForecast = true,
-        city = CityWeatherDomain(
-            name = "Sabadell",
-            temperature = 30.5,
-            temperatureMax = 32.0,
-            temperatureMin = 22.0,
-            weatherDescription = "Sunny",
-            pressure = 1012,
-            rain = 0.0
-        ),
-        isHighTempAlertActive = true
+private fun CityWeatherRainPreview() {
+    PreviewCityWeatherSuccess(
+        palette = RainPalette,
+        description = "light rain",
     )
+}
 
-    CityWeatherContent(
-        state = dummyState,
-        allPermissionsGranted = true,
-        locationRationale = false,
-        notificationRationale = false,
-        onPermissionAction = {},
-        onOpenSettings = {},
-        onOpenLocationSettings = {},
-        actions = CityWeatherActions(
+@MmPreview
+@Composable
+private fun CityWeatherNightPreview() {
+    PreviewCityWeatherSuccess(
+        palette = NightPalette,
+        description = "clear night",
+    )
+}
+
+@MmPreview
+@Composable
+private fun CityWeatherNightRefreshingPreview() {
+    PreviewCityWeatherSuccess(
+        palette = NightPalette,
+        description = "clear night",
+        isRefreshing = true,
+    )
+}
+
+@MmPreview
+@MmDevicePreview
+@Composable
+private fun CityWeatherExtremeAlertPreview() {
+    PreviewCityWeatherSuccess(
+        palette = ExtremeAlertPalette,
+        description = "clear sky",
+        isHighTempAlertActive = true,
+    )
+}
+
+@MmPreview
+@Composable
+private fun CityWeatherOfflinePreview() {
+    PreviewCityWeatherSuccess(
+        palette = SunnyPalette,
+        description = "clear sky",
+        isOffline = true,
+        lastUpdatedTimestamp = "11/14/23, 10:13 AM",
+    )
+}
+
+@MmPreview
+@MmDevicePreview
+@Composable
+private fun CityWeatherErrorPreview() {
+    MeteoMartoTheme {
+        CityWeatherContent(
+            state = CityWeatherViewModel.UiState(
+                content = CityWeatherViewModel.CityContent.Error(DomainError.Network.NoInternet),
+            ),
+            locationRationale = false,
+            notificationRationale = false,
+            onOpenSettings = {},
+            onOpenLocationSettings = {},
             onRefresh = {},
             onHideGpsDialog = {},
             onHideRationale = {},
             onLogoutConfirm = {},
-            onLogoutCancel = {}
+            onLogoutCancel = {},
         )
-    )
+    }
 }
+
+@MmPreview
+@Composable
+private fun CityWeatherNeedsLocationPreview() {
+    MeteoMartoTheme {
+        CityWeatherContent(
+            state = CityWeatherViewModel.UiState(
+                content = CityWeatherViewModel.CityContent.NeedsLocation,
+            ),
+            locationRationale = false,
+            notificationRationale = false,
+            onOpenSettings = {},
+            onOpenLocationSettings = {},
+            onRefresh = {},
+            onHideGpsDialog = {},
+            onHideRationale = {},
+            onLogoutConfirm = {},
+            onLogoutCancel = {},
+        )
+    }
+}
+
+@MmPreview
+@Composable
+private fun CityWeatherLoadingPreview() {
+    MeteoMartoTheme {
+        CityWeatherContent(
+            state = CityWeatherViewModel.UiState(isLoading = true),
+            locationRationale = false,
+            notificationRationale = false,
+            onOpenSettings = {},
+            onOpenLocationSettings = {},
+            onRefresh = {},
+            onHideGpsDialog = {},
+            onHideRationale = {},
+            onLogoutConfirm = {},
+            onLogoutCancel = {},
+        )
+    }
+}
+
+@MmPreview
+@Composable
+private fun LogoutDialogPalettesPreview() {
+    MeteoMartoTheme {
+        Column(verticalArrangement = Arrangement.spacedBy(MeteoMartoTheme.spacing.medium)) {
+            listOf(DayBaselinePalette, NightPalette, ExtremeAlertPalette).forEach { palette ->
+                MeteoMartoTheme(palette = palette) {
+                    Surface(color = MeteoMartoTheme.colors.background) {
+                        Surface(
+                            shape = MeteoMartoTheme.shapes.dialog,
+                            color = MeteoMartoTheme.colors.surface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(MeteoMartoTheme.spacing.medium),
+                        ) {
+                            MmDialogPreviewLayout(
+                                modifier = Modifier.padding(MeteoMartoTheme.spacing.large),
+                                title = {
+                                    MmText.HeadlineSmall(
+                                        text = stringResource(R.string.logout_title),
+                                        fontWeight = FontWeight.Bold,
+                                    )
+                                },
+                                text = {
+                                    MmText.BodyMedium(
+                                        text = stringResource(R.string.logout_explanation),
+                                    )
+                                },
+                                confirmButton = {
+                                    MmSecondaryButton(onClick = {}) {
+                                        MmText.LabelLarge(text = stringResource(R.string.logout_accept))
+                                    }
+                                },
+                                dismissButton = {
+                                    MmTertiaryButton(onClick = {}) {
+                                        MmText.LabelLarge(text = stringResource(R.string.logout_cancel))
+                                    }
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private const val REFRESH_INDICATOR_LABEL = "RefreshIndicatorAnimation"

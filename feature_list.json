@@ -1,0 +1,490 @@
+[
+  {
+    "id": "secrets-build-hygiene",
+    "title": "Migrate OpenWeather API credentials to secrets-gradle-plugin",
+    "depends_on": [],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": null,
+    "last_verified_sha": null
+  },
+  {
+    "id": "pragmatic-testing-cleanup",
+    "title": "Complete pragmatic testing & Roborazzi baseline cleanup",
+    "depends_on": [
+      "secrets-build-hygiene"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 5,
+    "last_verified_sha": "68037dd"
+  },
+  {
+    "id": "domain-error-contract",
+    "title": "Introduce pure DomainError hierarchy in domain layer",
+    "depends_on": [
+      "pragmatic-testing-cleanup"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 7,
+    "last_verified_sha": "9c6dfbd"
+  },
+  {
+    "id": "weather-condition-room-migration",
+    "title": "Persist OpenWeather condition ID and nocturnal state in Room",
+    "depends_on": [
+      "domain-error-contract"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 9,
+    "last_verified_sha": "a0c6074"
+  },
+  {
+    "id": "dynamic-weather-theme-tokens",
+    "title": "Implement five KISS weather palettes and Roboto Flex 12sp typography",
+    "depends_on": [
+      "weather-condition-room-migration"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 11,
+    "last_verified_sha": "1f902e4"
+  },
+  {
+    "id": "design-system-components-alignment",
+    "title": "Align Mm components and Roborazzi golden snapshots with DESIGN.md",
+    "depends_on": [
+      "dynamic-weather-theme-tokens"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 13,
+    "last_verified_sha": "d7e8601"
+  },
+  {
+    "id": "navigation-shell-unification",
+    "title": "Harden AppState navigation shell and route contracts",
+    "depends_on": [
+      "design-system-components-alignment"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 15,
+    "last_verified_sha": "c6c6c2e"
+  },
+  {
+    "id": "auth-splash-overhaul",
+    "title": "Rebuild Splash welcome screen and passive session startup routing",
+    "depends_on": [
+      "navigation-shell-unification"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 17,
+    "last_verified_sha": "ac76512"
+  },
+  {
+    "id": "auth-login-overhaul",
+    "title": "Rebuild Login screen and validation flow against Stitch layout",
+    "depends_on": [
+      "auth-splash-overhaul"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 20,
+    "last_verified_sha": "dabf801"
+  },
+  {
+    "id": "auth-terms-overhaul",
+    "title": "Retire Terms and Conditions screen and unused Auth route",
+    "depends_on": [
+      "auth-login-overhaul"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 22,
+    "last_verified_sha": "60c7105"
+  },
+  {
+    "id": "auth-signup-overhaul",
+    "title": "Rebuild SignUp screen and registration validation against Stitch layout",
+    "depends_on": [
+      "navigation-shell-unification"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 24,
+    "last_verified_sha": "6937c18"
+  },
+  {
+    "id": "city-forecast-threshold-and-weather-info",
+    "title": "Enforce strict threshold comparison and decouple MmWeatherInfo from domain",
+    "depends_on": [
+      "navigation-shell-unification"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 27,
+    "last_verified_sha": "3cae076"
+  },
+  {
+    "id": "city-forecast-state-and-palette",
+    "title": "Unify CityForecast state, UI mappers, and dynamic palette resolution",
+    "depends_on": [
+      "city-forecast-threshold-and-weather-info"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 28,
+    "last_verified_sha": "d7145b2"
+  },
+  {
+    "id": "city-forecast-screen-and-error-ui",
+    "title": "Rebuild dynamic CityForecastScreen, ErrorForecastScreen, and LogoutDialog",
+    "depends_on": [
+      "city-forecast-state-and-palette"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": null,
+    "pr": 30,
+    "last_verified_sha": "401e01a"
+  },
+  {
+    "id": "favorites-list-overhaul",
+    "title": "Rebuild neutral FavoritesScreen, FavoriteItem, and empty state",
+    "depends_on": [
+      "city-forecast-screen-and-error-ui"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "medium",
+    "pr": 32,
+    "last_verified_sha": "79e1e8f"
+  },
+  {
+    "id": "high-temp-alert-screen-overhaul",
+    "title": "Align HighTemperatureAlertScreen with ExtremeAlert palette",
+    "depends_on": [
+      "city-forecast-screen-and-error-ui"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "medium",
+    "pr": 34,
+    "last_verified_sha": "62e49ed"
+  },
+  {
+    "id": "foundation-v3-harness-migration",
+    "title": "Migrate project AI harness to Foundation v3.0.0",
+    "depends_on": [
+      "high-temp-alert-screen-overhaul"
+    ],
+    "status": "accepted",
+    "require_review_after": null,
+    "complexity": "low",
+    "pr": 35,
+    "last_verified_sha": "f27c71a"
+  },
+  {
+    "id": "crashlytics-integration",
+    "title": "Integrate Firebase Crashlytics fatal crash reporting",
+    "depends_on": [
+      "foundation-v3-harness-migration"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "low",
+    "pr": 36,
+    "last_verified_sha": "f455dea"
+  },
+  {
+    "id": "target-sdk-37-migration",
+    "title": "Migrate compileSdk and targetSdk to Android 17 (API 37)",
+    "depends_on": [
+      "crashlytics-integration"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "medium",
+    "pr": 39,
+    "last_verified_sha": "72e00fb"
+  },
+  {
+    "id": "splash-logo-fix",
+    "title": "Restore authentic MeteoMarto sun-cloud-lightning logo on Android SplashScreen",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "low",
+    "pr": 40,
+    "last_verified_sha": "3773f06"
+  },
+  {
+    "id": "auth-backgrounds-edge-to-edge",
+    "title": "Fix edge-to-edge atmospheric backgrounds on Login and SignUp screens",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "low",
+    "pr": 41,
+    "last_verified_sha": "e312adc"
+  },
+  {
+    "id": "auth-textfield-error-stability",
+    "title": "Eliminate vertical jump and focus shake on MmTextField validation errors",
+    "depends_on": [
+      "auth-backgrounds-edge-to-edge"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "low",
+    "pr": 42,
+    "last_verified_sha": "bf85238"
+  },
+  {
+    "id": "forecast-atmospheric-backdrop-unification",
+    "title": "Unify Forecast atmospheric gradient with Login/SignUp across all weather palettes",
+    "depends_on": [
+      "auth-backgrounds-edge-to-edge"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "low",
+    "pr": 43,
+    "last_verified_sha": "271fa3b"
+  },
+  {
+    "id": "favorites-title-and-background-polish",
+    "title": "Rename Favorites top bar to Favorite Cities and verify clean neutral background",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "low",
+    "pr": 44,
+    "last_verified_sha": "33862f8"
+  },
+  {
+    "id": "gps-recovery-fresh-location",
+    "title": "Request fresh GPS fix after enabling location services on Update forecast",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "medium",
+    "pr": 45,
+    "last_verified_sha": "005a642"
+  },
+  {
+    "id": "openweather-units-and-rain-parsing",
+    "title": "Fix OpenWeather Celsius temperature units and rain 1h JSON parsing",
+    "depends_on": [
+      "target-sdk-37-migration"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "medium",
+    "pr": 46,
+    "last_verified_sha": "d61a1f0"
+  },
+  {
+    "id": "offline-cached-forecast-staleness",
+    "title": "Show cached forecast with offline staleness banner and last-updated timestamp",
+    "depends_on": [
+      "gps-recovery-fresh-location"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 48,
+    "last_verified_sha": "5567a88"
+  },
+  {
+    "id": "weather-metric-units-display",
+    "title": "Display metric units (°C, hPa, mm) for weather telemetry across screens",
+    "depends_on": [
+      "openweather-units-and-rain-parsing"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "low",
+    "pr": 49,
+    "last_verified_sha": "f2dd81a"
+  },
+  {
+    "id": "catalan-i18n-localization",
+    "title": "Add Catalan (values-ca) localization across all app screens",
+    "depends_on": [
+      "favorites-title-and-background-polish",
+      "offline-cached-forecast-staleness",
+      "weather-metric-units-display"
+    ],
+    "status": "accepted",
+    "require_review_after": "planner",
+    "complexity": "low",
+    "pr": 50,
+    "last_verified_sha": "5d285f0"
+  },
+  {
+    "id": "cleanup-dead-code-and-unused-resources",
+    "title": "Remove unreferenced legacy theme, dead helpers, unused resources, and forbidden-zone KDoc bloat",
+    "depends_on": [
+      "auth-textfield-error-stability",
+      "forecast-atmospheric-backdrop-unification",
+      "catalan-i18n-localization"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "low",
+    "pr": 51,
+    "last_verified_sha": "80be5a1"
+  },
+  {
+    "id": "simplify-di-usecases-and-data-contracts",
+    "title": "Eliminate dead UseCase/DAO/DataSource methods and collapse trivial Interactors, Hilt modules, and single-impl SavedState stores",
+    "depends_on": [
+      "cleanup-dead-code-and-unused-resources"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 52,
+    "last_verified_sha": "691cf8b"
+  },
+  {
+    "id": "simplify-auth-ui-and-speculative-scaling",
+    "title": "Consolidate duplicated Login/SignUp form UI and remove unwired fontScale/UserPreferences/DataStore stack",
+    "depends_on": [
+      "simplify-di-usecases-and-data-contracts"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 53,
+    "last_verified_sha": "1c163c2"
+  },
+  {
+    "id": "forecast-ux-and-screen-transitions",
+    "title": "Eliminate unnecessary forecast scroll, extend update-forecast loading overlay over top bar, and add screen transition animations",
+    "depends_on": [
+      "simplify-auth-ui-and-speculative-scaling"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 54,
+    "last_verified_sha": "17ee7a2"
+  },
+  {
+    "id": "favorites-nocturnal-shell-theme",
+    "title": "Adapt FavoritesScreen shell to NightPalette at night while preserving per-city card palettes",
+    "depends_on": [
+      "forecast-ux-and-screen-transitions"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 55,
+    "last_verified_sha": "1b3ba7c"
+  },
+  {
+    "id": "offload-firebase-auth-startup",
+    "title": "Offload FirebaseAuth cold-start initialization from the main thread to eliminate startup ANRs",
+    "depends_on": [
+      "favorites-nocturnal-shell-theme"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 56,
+    "last_verified_sha": "afc4491"
+  },
+  {
+    "id": "defer-app-startup-di-graph",
+    "title": "Defer eager WorkScheduler, RemoteConfig, and Room DI graph construction off the main thread in MeteoMartoApp",
+    "depends_on": [
+      "offload-firebase-auth-startup"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 57,
+    "last_verified_sha": "7ff2714"
+  },
+  {
+    "id": "city-startup-cache-first-loading",
+    "title": "Eliminate cold-start white flash on CityWeatherScreen via cache-first stale-while-revalidate loading",
+    "depends_on": [
+      "favorites-nocturnal-shell-theme"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 59,
+    "last_verified_sha": "cae4164"
+  },
+  {
+    "id": "favorites-detail-hero-transition",
+    "title": "Add SharedTransitionLayout Hero container transform between FavoriteItem and FavoritesDetailScreen",
+    "depends_on": [
+      "favorites-nocturnal-shell-theme"
+    ],
+    "status": "accepted",
+    "require_review_after": [
+      "planner",
+      "implementer"
+    ],
+    "complexity": "medium",
+    "pr": 58,
+    "last_verified_sha": "e41e8ca"
+  }
+]
