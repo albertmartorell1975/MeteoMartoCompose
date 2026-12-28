@@ -533,6 +533,7 @@ class CityWeatherViewModel @Inject constructor(
                     persistedIsNight = forecast.isNight,
                 )
             }
+            observeCurrentCity()
         } else {
             _state.update { current ->
                 current.copy(
